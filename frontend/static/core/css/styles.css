@@ -320,3 +320,5 @@ select.chip.add-tag {appearance: none; -webkit-appearance: none; width: auto; ma
   .audience-options { flex-wrap: wrap; }
   .audience-options label { flex-basis: 100%; }
 }
+
+.avatar-blank { display: inline-block; background: #d9d9d9; border-radius: 50%; }
