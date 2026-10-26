@@ -5,11 +5,14 @@
     <h1>Edit Profile</h1>
     <div class="d-flex gap-2">
       <a class="btn btn-outline" href="{% url 'accounts:profile' %}">Cancel</a>
-      <button class="btn btn-gold" type="button" disabled>Save Changes</button>
+      <button class="btn btn-gold" type="submit" form="profile-form">Save Changes</button>
     </div>
   </header>
 {% endblock %}
 {% block content %}
+  <form id="profile-form" method="post">
+  {% csrf_token %}
+  {% if errors %}<div class="alert alert-danger">{% for e in errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
   <div class="profile-layout">
     <aside class="profile-summary edit-photo">
       <img class="profile-photo" src="{% static 'core/images/' %}{{ profile.photo }}" alt="Gigi Jones">
@@ -32,13 +35,18 @@
             Major
             <span>— required</span>
           </span>
-          <div class="input-chip-group">
+          <div id="major-tags" class="input-chip-group">
             {% for major in profile.majors %}
               <span class="chip chip-maroon">
                 {{ major }}
-                <button type="button" disabled aria-label="Remove {{ major }}">×</button>
+                <input type="hidden" name="majors" value="{{ major }}">
+                <button type="button" class="remove-major" aria-label="Remove {{ major }}">×</button>
               </span>
             {% endfor %}
+            <select id="add-major" class="chip add-tag" aria-label="Add a major">
+            <option value="">+ Add Major</option>
+            {% for major in all_majors %}<option value="{{ major }}">{{ major }}</option>{% endfor %}
+          </select>
           </div>
         </div>
       </div>
@@ -70,4 +78,6 @@
       </div>
     </section>
   </div>
+  </form>
+  <script src="{% static 'accounts/profile_edit.js' %}"></script>
 {% endblock %}
