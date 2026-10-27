@@ -1,13 +1,14 @@
 """Move each namespace to its future app without changing template links."""
 from django.urls import include, path
 from . import views
+from accounts import views as accounts_views
 
 urlpatterns = [
     path("", views.landing, name="landing"),
     path("home/", views.home, name="home"),
     path("profile/", include(([
-        path("", views.profile, name="profile"),
-        path("edit/", views.profile_edit, name="edit"),
+        path("", accounts_views.profile_view, name="profile"),
+        path("edit/", accounts_views.profile_edit, name="edit"),
     ], "accounts"))),
     path("clubs/", include(([path("", views.clubs, name="index")], "clubs"))),
     path("community/", views.community, name="community"),

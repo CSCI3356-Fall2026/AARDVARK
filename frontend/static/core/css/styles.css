@@ -59,6 +59,7 @@ textarea { resize: vertical; }
 .chip-gold { background: var(--bc-gold); color: var(--bc-maroon-dark); font-weight: 600; }
 .chip button { color: inherit; background: none; border: 0; padding: 0; line-height: 1; }
 .add-tag { border: 1px dashed var(--bc-gold); background: white; }
+select.chip.add-tag {appearance: none; -webkit-appearance: none; width: auto; max-width: 100%; display: inline-block; cursor: pointer;}
 /* Application shell */
 .sidebar { position: fixed; inset: 0 auto 0 0; width: var(--rail-width); background: var(--bc-maroon); display: flex; flex-direction: column; align-items: center; padding: 22px 0 16px; z-index: 10; }
 .brand-mark { display: inline-flex; width: 30px; height: 30px; align-items: center; justify-content: center; background: var(--bc-gold); color: var(--bc-maroon-dark); font-weight: 700; font-size: 15px; font-family: "Space Grotesk", Calibri, sans-serif; flex-shrink: 0; }
