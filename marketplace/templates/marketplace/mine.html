@@ -1,0 +1,7 @@
+{% extends 'marketplace/base.html' %}
+{% block marketplace_content %}
+<div class="market-section-heading"><h2>My Listings</h2><p class="muted">Select a listing to edit it, mark it sold, or delete it.</p></div>
+{% if listings %}<div class="browse-content marketplace-grid">{% for listing in listings %}{% include 'marketplace/components/listing_card.html' with own_listings=True %}{% endfor %}</div>
+{% else %}<div class="market-empty"><h2>You haven’t posted any listings yet</h2><a class="btn btn-gold" href="{% url 'marketplace:create' %}">+ New Listing</a></div>{% endif %}
+{% include 'marketplace/components/pagination.html' %}
+{% endblock %}

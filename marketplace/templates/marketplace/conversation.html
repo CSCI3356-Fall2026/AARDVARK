@@ -1,0 +1,20 @@
+{% extends 'marketplace/base.html' %}
+{% block main_class %}conversation-page market-conversation{% endblock %}
+{% block page_header %}
+<header class="conversation-header marketplace-conversation">
+  <a class="btn btn-outline" href="{% url 'messaging:marketplace' %}">‹ Back</a>
+  {% if conversation.listing %}{% include 'marketplace/components/photo.html' with listing=conversation.listing photo_class='conversation-avatar' %}{% endif %}
+  <div><h1>{% if conversation.listing %}<a href="{{ conversation.listing.get_absolute_url }}">{{ conversation.title }}</a>{% else %}{{ conversation.title }}{% endif %}</h1>
+    <p class="muted">Seller: {{ conversation.seller.get_full_name|default:conversation.seller.email }} · {% if conversation.listing %}{{ conversation.listing.get_status_display }}{% else %}Listing removed{% endif %}</p>
+  </div><strong class="price ms-auto">${{ conversation.price|floatformat:2 }}</strong>
+</header>
+{% endblock %}
+{% block marketplace_content %}
+<section class="conversation-messages" aria-label="Marketplace conversation">
+  {% for message in thread_messages %}<div class="message {% if message.sender_id == request.user.pk %}outgoing{% endif %}"><p class="message-sender muted">{{ message.sender.get_full_name|default:message.sender.email }}</p><p class="message-bubble market-description">{{ message.body }}</p><time class="message-receipt muted" datetime="{{ message.created_at|date:'c' }}">{{ message.created_at|date:'M j, g:i A' }}</time></div>
+  {% empty %}<p class="muted">No messages yet. Ask about the listing below.</p>{% endfor %}
+</section>
+<form method="post" class="message-composer market-composer">
+  {% csrf_token %}<div class="flex-grow-1">{{ form.body }}{% for error in form.body.errors %}<p class="field-error" role="alert">{{ error }}</p>{% endfor %}</div><button class="btn btn-maroon" type="submit">Send</button>
+</form>
+{% endblock %}

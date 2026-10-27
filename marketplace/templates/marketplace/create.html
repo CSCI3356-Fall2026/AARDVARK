@@ -1,0 +1,35 @@
+{% extends 'marketplace/base.html' %}
+{% load static %}
+{% block marketplace_content %}
+<div class="creation-layout market-create">
+  <section class="creation-preview listing-preview" aria-labelledby="preview-heading">
+    <h2 id="preview-heading" class="eyebrow">Listing preview</h2>
+    <img id="listing-preview-image" class="preview-image" {% if listing.photo %}src="{{ listing.photo.url }}"{% else %}hidden{% endif %} alt="Listing preview">
+    <span id="listing-preview-placeholder" class="market-photo-placeholder preview-image" {% if listing.photo %}hidden{% endif %}>No photo</span>
+    <div class="d-flex justify-content-between gap-3">
+      <h3 id="listing-preview-title">{{ form.title.value|default:'Listing title' }}</h3>
+      <span id="listing-preview-price" class="preview-price price">{% if form.price.value != None and form.price.value != '' %}${{ form.price.value }}{% else %}Price{% endif %}</span>
+    </div>
+    <p id="listing-preview-description" class="market-description">{{ form.description.value|default:'Description' }}</p>
+  </section>
+  <form method="post" enctype="multipart/form-data" class="creation-fields" id="listing-form">
+    {% csrf_token %}
+    <h2 class="eyebrow">{% if editing %}Edit listing{% else %}Post a new listing{% endif %}</h2>
+    {% if editing %}<p class="muted">Status: {{ listing.get_status_display }}</p>{% endif %}
+    {% if form.errors %}<div class="field-error" role="alert">Please correct the errors below. If you selected a new photo, select it again before submitting.</div>{% endif %}
+    {{ form.non_field_errors }}
+    {% include 'marketplace/components/field.html' with field=form.title %}
+    <div class="row g-3">
+      <div class="col-sm-6">{% include 'marketplace/components/field.html' with field=form.price %}</div>
+      <div class="col-sm-6">{% include 'marketplace/components/field.html' with field=form.category %}</div>
+    </div>
+    {% include 'marketplace/components/field.html' with field=form.description %}
+    {% include 'marketplace/components/field.html' with field=form.photo %}
+    <div class="market-form-actions">
+      <a class="btn btn-outline" href="{% if editing %}{{ listing.get_absolute_url }}{% else %}{% url 'marketplace:index' %}{% endif %}">Cancel</a>
+      <button class="btn btn-maroon" type="submit">{% if editing %}Save Changes{% else %}Post Listing{% endif %}</button>
+    </div>
+  </form>
+</div>
+{% endblock %}
+{% block extra_js %}<script src="{% static 'marketplace/js/listing_preview.js' %}" defer></script>{% endblock %}

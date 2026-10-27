@@ -22,6 +22,7 @@ INSTALLED_APPS = [
     "allauth.socialaccount.providers.google",
     "frontend.apps.FrontendConfig",
     "accounts",
+    "marketplace.apps.MarketplaceConfig",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -88,3 +89,7 @@ SOCIALACCOUNT_PROVIDERS = {
         "AUTH_PARAMS": {"hd": ALLOWED_EMAIL_DOMAIN, "prompt": "select_account"},
     }
 }
+
+# Uploaded listing photos; served by Django only during local development.
+MEDIA_URL = "/media/"
+MEDIA_ROOT = BASE_DIR / "media"
