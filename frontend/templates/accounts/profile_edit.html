@@ -15,7 +15,7 @@
   {% if errors %}<div class="alert alert-danger">{% for e in errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
   <div class="profile-layout">
     <aside class="profile-summary edit-photo">
-      <img class="profile-photo" src="{% static 'core/images/' %}{{ profile.photo }}" alt="Gigi Jones">
+      <span class="profile-photo avatar-blank"></span>
       <button class="btn btn-outline-maroon" type="button" disabled>Change Photo</button>
       <p class="muted">JPG or PNG, up to 5MB</p>
     </aside>

@@ -3,10 +3,14 @@
 {% block content %}
   <div class="profile-layout">
     <aside class="profile-summary">
-      <img class="profile-photo" src="{% static 'core/images/' %}{{ profile.photo }}" alt="Gigi Jones">
+      <span class="profile-photo avatar-blank"></span>
       <h2>{{ profile.name }}</h2>
       <p class="muted">{{ profile.email }}</p>
       <a class="btn btn-gold" href="{% url 'accounts:edit' %}">Edit Profile</a>
+      <form method="post" action="{% url 'account_logout' %}" class="mt-2">
+        {% csrf_token %}
+        <button class="btn btn-outline-maroon btn-small" type="submit">Sign out</button>
+      </form>
       <h3 class="eyebrow clubs-label">Clubs</h3>
       {% for name, role in profile.clubs %}
         <div class="club-role">
