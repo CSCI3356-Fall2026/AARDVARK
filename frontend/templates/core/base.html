@@ -8,10 +8,12 @@
     <title>{{ title }} | BC Social</title>
     <link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}">
     <link rel="stylesheet" href="{% static 'core/css/styles.css' %}">
+    {% block extra_css %}{% endblock %}
   </head>
   <body class="{% block body_class %}{% endblock %}">
     <a class="skip-link" href="#main-content">Skip to content</a>
     {% block body %}
     {% endblock %}
+    {% block extra_js %}{% endblock %}
   </body>
 </html>

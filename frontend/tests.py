@@ -19,7 +19,7 @@ SCREENS = [
     ("messaging:inbox", "messaging/inbox.html"),
     ("messaging:individual", "messaging/individual.html"),
     ("messaging:club", "messaging/club.html"),
-    ("messaging:marketplace", "messaging/marketplace.html"),
+    ("messaging:marketplace", "marketplace/inbox.html"),
     ("events:index", "events/index.html"),
     ("events:detail", "events/detail.html"),
     ("events:create", "events/create.html"),
@@ -71,6 +71,8 @@ class PrototypeScreensTests(TestCase):
 
     def test_screens_do_not_accept_post_requests(self):
         for name, _ in SCREENS:
+            if name in {"marketplace:create", "accounts:edit", "accounts:profile"}:
+                continue  # Marketplace creation and the existing accounts views accept POST.
             with self.subTest(screen=name):
                 self.assertEqual(self.client.post(reverse(name), {}).status_code, 405)
 

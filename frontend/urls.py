@@ -2,6 +2,7 @@
 from django.urls import include, path
 from . import views
 from accounts import views as accounts_views
+from marketplace import views as marketplace_views
 
 urlpatterns = [
     path("", views.landing, name="landing"),
@@ -17,16 +18,12 @@ urlpatterns = [
         path("", views.messages, name="inbox"),
         path("individual/", views.message_individual, name="individual"),
         path("club/", views.message_club, name="club"),
-        path("marketplace/", views.message_marketplace, name="marketplace"),
+        path("marketplace/", marketplace_views.inbox, name="marketplace"),
     ], "messaging"))),
     path("events/", include(([
         path("", views.events, name="index"),
         path("fall-concert/", views.event_detail, name="detail"),
         path("new/", views.event_create, name="create"),
     ], "events"))),
-    path("marketplace/", include(([
-        path("", views.marketplace, name="index"),
-        path("new/", views.listing_create, name="create"),
-    ], "marketplace"))),
     path("news/", include(([path("", views.news, name="index")], "news"))),
 ]

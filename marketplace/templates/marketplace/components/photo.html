@@ -1,0 +1,5 @@
+{% if listing.photo %}
+  <img class="{{ photo_class }}" src="{{ listing.photo.url }}" alt="{{ listing.title }}">
+{% else %}
+  <span class="market-photo-placeholder {{ photo_class }}" role="img" aria-label="No photo provided">No photo</span>
+{% endif %}

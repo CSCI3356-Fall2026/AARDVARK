@@ -45,17 +45,15 @@
           <h2>Fall Hackathon signups are open — teams of 2-4</h2>
         </div>
       </article>
+      {% for listing in marketplace_listings %}
       <article class="feed-post">
         <img class="avatar" src="{% static 'core/images/image39.png' %}" alt="">
-        <a class="d-flex align-items-center gap-3" href="{% url 'messaging:marketplace' %}">
-          <img class="feed-product" src="{% static 'core/images/image29.jpg' %}" alt="Mini-fridge">
-          <div>
-            <strong>Marketplace</strong>
-            <h2 class="mt-2">Mini-fridge, barely used — $40</h2>
-            <p class="muted">Posted 3h ago</p>
-          </div>
+        <a class="d-flex align-items-center gap-3" href="{{ listing.get_absolute_url }}">
+          {% if listing.photo %}<img class="feed-product" src="{{ listing.photo.url }}" alt="{{ listing.title }}">{% endif %}
+          <div><strong>Marketplace</strong><h2 class="mt-2">{{ listing.title }} — ${{ listing.price|floatformat:2 }}</h2><p class="muted">{{ listing.seller_name }} · {{ listing.created_at|timesince }} ago</p></div>
         </a>
       </article>
+      {% endfor %}
     </section>
     <aside class="suggestions">
       <h2 class="eyebrow">Suggested for you</h2>

@@ -219,3 +219,8 @@ __marimo__/
 .DS_Store
 staticfiles/
 db.sqlite3
+
+# Marketplace uploads and local SQLite files
+media/
+*.sqlite3
+*.sqlite3-*

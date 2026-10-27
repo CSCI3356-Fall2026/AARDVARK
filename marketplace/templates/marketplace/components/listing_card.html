@@ -1,0 +1,11 @@
+<article class="listing-card position-relative">
+  {% include 'marketplace/components/photo.html' with photo_class='market-card-photo' %}
+  <div class="card-caption">
+    <div class="d-flex justify-content-between gap-2">
+      <h2><a class="stretched-link" href="{{ listing.get_absolute_url }}">{{ listing.title }}</a></h2>
+      <strong class="price">${{ listing.price|floatformat:2 }}</strong>
+    </div>
+    <p class="muted">{{ listing.seller_name }}</p>
+    {% if own_listings %}<span class="chip chip-neutral">{{ listing.get_status_display }}</span>{% endif %}
+  </div>
+</article>

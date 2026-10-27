@@ -1,5 +1,7 @@
 # Frontend skeleton
 
+> Historical notes for the original static delivery. The project now includes BC-only Google OAuth and a functional Marketplace. Use [Marketplace setup and integration notes](marketplace.md) for current installation, migrations, permissions, uploads, and messaging behavior. The static limitations below describe the earlier prototype.
+
 This delivery implements slides 2–18 of **Team Aardvark BC Social — Delivery 1 Prototypes**. Slide 1 is the presentation cover. All people, dates, prices, and counts are static examples from the deck.
 
 ## Run locally
