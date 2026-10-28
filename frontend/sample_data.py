@@ -76,3 +76,12 @@ CONVERSATIONS = {
         "bubbles": [{"text": "is the fridge still available?"}, {"text": "yep! can do pickup tonight after 6 near Vanderslice", "outgoing": True}],
     },
 }
+
+# Placeholder "today" schedule for the home campus map. x/y are % positions on campus_plan.png.
+TODAY_AT_BC = [
+    {"time": "11:00 AM", "title": "Fall Career Fair", "place": "Corcoran Commons", "url": "events:index", "x": 53, "y": 60.5},
+    {"time": "12:30 PM", "title": "Philosophy Club Lunch", "place": "Stokes Hall N203", "url": "clubs:index", "x": 48.4, "y": 62.0},
+    {"time": "4:00 PM", "title": "Study Abroad Info Session", "place": "Gasson Hall 100", "url": "events:index", "x": 46.6, "y": 64.0},
+    {"time": "6:00 PM", "title": "Hackathon Kickoff", "place": "Stokes Hall S195", "url": "events:index", "x": 48.1, "y": 62.5},
+    {"time": "8:00 PM", "title": "UGBC Fall Concert", "place": "Conte Forum", "url": "events:detail", "x": 62.3, "y": 74},
+]

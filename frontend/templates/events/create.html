@@ -4,7 +4,7 @@
   <div class="creation-layout">
     <section class="creation-preview event-preview" aria-labelledby="preview-title">
       <h2 id="preview-title" class="eyebrow">Event preview</h2>
-      <img class="preview-image" src="{% static 'core/images/image114.jpg' %}" alt="Hackathon banner">
+      {% static 'core/images/image114.jpg' as banner_src %}{% include 'core/components/framed_image.html' with src=banner_src alt='Hackathon banner' frame_class='preview-image' %}
       <h3>Fall Hackathon Kickoff</h3>
       <p class="hosted-by">Hosted by CS Club</p>
       <span class="chip chip-gold">Open to all BC students</span>
@@ -27,6 +27,14 @@
           <label for="event-location">Location</label>
           <input id="event-location" class="form-control" placeholder="Building & room">
         </div>
+      </div>
+      {# Drag (or tap) to place the event on campus. Stored as % of the map image, so no building list is needed. #}
+      <label for="event-pin">Where on campus? <span class="muted">Drag the pin</span></label>
+      <div class="pin-picker" data-pin-picker>
+        {% include 'core/components/campus_map.html' %}
+        <button type="button" id="event-pin" class="campus-marker pin-handle" style="--x: 50%; --y: 62%" aria-label="Event pin. Use arrow keys to move.">●</button>
+        <input type="hidden" name="pin_x" value="50">
+        <input type="hidden" name="pin_y" value="62">
       </div>
       <label for="event-description">Description</label>
       <textarea id="event-description" class="form-control" rows="2" placeholder="What’s happening, what to bring…"></textarea>
@@ -60,4 +68,27 @@
       <button class="btn btn-maroon post-button" type="button" disabled>Post Event</button>
     </section>
   </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.querySelectorAll("[data-pin-picker]").forEach(function (box) {
+  var pin = box.querySelector(".pin-handle"), ix = box.querySelector("[name=pin_x]"), iy = box.querySelector("[name=pin_y]");
+  function place(x, y) {
+    x = Math.min(100, Math.max(0, x)); y = Math.min(100, Math.max(0, y));
+    pin.style.setProperty("--x", x + "%"); pin.style.setProperty("--y", y + "%");
+    ix.value = x.toFixed(1); iy.value = y.toFixed(1);
+  }
+  function fromEvent(e) {
+    var r = box.getBoundingClientRect();
+    place((e.clientX - r.left) / r.width * 100, (e.clientY - r.top) / r.height * 100);
+  }
+  box.addEventListener("pointerdown", function (e) { box.setPointerCapture(e.pointerId); fromEvent(e); e.preventDefault(); });
+  box.addEventListener("pointermove", function (e) { if (box.hasPointerCapture(e.pointerId)) fromEvent(e); });
+  pin.addEventListener("keydown", function (e) {
+    var d = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]}[e.key];
+    if (d) { place(+ix.value + d[0], +iy.value + d[1]); e.preventDefault(); }
+  });
+});
+</script>
 {% endblock %}

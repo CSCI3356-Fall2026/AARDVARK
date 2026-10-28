@@ -2,68 +2,69 @@
 {% load static %}
 {% block page_header %}
 {% endblock %}
+{% block extra_js %}
+<script>
+// Pins that would overlap at the current map size merge into one showing the combined count.
+(function () {
+  var plan = document.querySelector(".campus-plan");
+  if (!plan) return;
+  var pins = [].slice.call(plan.querySelectorAll("[data-pin]"));
+  pins.forEach(function (p) { p.dataset.x = parseFloat(p.style.getPropertyValue("--x")); p.dataset.y = parseFloat(p.style.getPropertyValue("--y")); p.dataset.title = p.title; });
+  function merge() {
+    var w = plan.clientWidth, h = plan.clientHeight, groups = [];
+    pins.forEach(function (p) {
+      var x = +p.dataset.x, y = +p.dataset.y, n = +p.dataset.count;
+      var g = groups.find(function (g) { return Math.hypot((g.x - x) * w / 100, (g.y - y) * h / 100) < 30; });
+      if (g) { g.x = (g.x * g.n + x * n) / (g.n + n); g.y = (g.y * g.n + y * n) / (g.n + n); g.n += n; g.pins.push(p); }
+      else groups.push({x: x, y: y, n: n, pins: [p]});
+    });
+    groups.forEach(function (g) {
+      g.pins.forEach(function (p, i) { p.hidden = i > 0; });
+      var lead = g.pins[0];
+      lead.style.setProperty("--x", g.x + "%"); lead.style.setProperty("--y", g.y + "%");
+      lead.textContent = g.n; lead.classList.toggle("is-cluster", g.n > 1);
+      lead.title = g.pins.map(function (p) { return p.dataset.title; }).join("\n");
+    });
+  }
+  merge();
+  window.addEventListener("resize", merge);
+})();
+</script>
+{% endblock %}
+{% block main_class %}home-main{% endblock %}
 {% block content %}
-  <div class="home-layout">
-    <section class="feed" aria-label="Home feed">
-      <header class="page-header">
-        <h1>Home</h1>
-        <span class="muted">Class of 2027 · Computer Science · Economics</span>
-      </header>
-      <div class="category-tabs">
-        <button class="btn btn-gold" type="button" disabled aria-current="true">All</button>
-        <button class="btn btn-outline-gold" type="button" disabled>Events</button>
-        <button class="btn btn-outline-gold" type="button" disabled>Clubs</button>
-        <button class="btn btn-outline-gold" type="button" disabled>Marketplace</button>
-        <button class="btn btn-outline-gold" type="button" disabled>News</button>
+  <div class="home-canvas">
+    <header class="home-greeting">
+      <p class="home-kicker">BC Social</p>
+      <h1>Hey {{ request.user.first_name|default:"Eagle" }}, <em>what's happening?</em></h1>
+      <p class="muted">Class of 2027 · Computer Science · Economics</p>
+    </header>
+
+    <div class="campus">
+      <div class="campus-plan">
+        {% include 'core/components/campus_map.html' %}
+        {# One pin per spot; events too close to tell apart merge into one pin showing how many. #}
+        {% for pin in pins %}
+          <a data-pin data-count="{{ pin.events|length }}" class="campus-marker{% if pin.events|length > 1 %} is-cluster{% endif %}" href="{% url 'events:index' %}" style="--x: {{ pin.x|stringformat:'.2f' }}%; --y: {{ pin.y|stringformat:'.2f' }}%" title="{% for e in pin.events %}{{ e.time }} · {{ e.title }}{% if not forloop.last %}&#10;{% endif %}{% endfor %}">{{ pin.events|length }}</a>
+        {% endfor %}
       </div>
-      <article class="feed-post">
-        <img class="avatar" src="{% static 'core/images/image93.jpg' %}" alt="">
-        <div>
-          <p>
-            <strong>UGBC</strong>
-            <span class="muted">is hosting an event · 2h</span>
-          </p>
-          <h2>
-            <a href="{% url 'events:detail' %}">Fall Concert — Friday, 8:00 PM, Conte Forum</a>
-          </h2>
-          <a href="{% url 'events:detail' %}">
-            {% include 'core/components/prototype_image.html' with image='image46.png' image_class='feed-banner' alt='BC Fall Concert' %}
-          </a>
-          <div class="d-flex align-items-center gap-4 mt-2">
-            <span class="muted">42 going</span>
-            <button class="btn btn-gold btn-small" type="button" disabled>RSVP</button>
-          </div>
-        </div>
-      </article>
-      <article class="feed-post">
-        <img class="avatar" src="{% static 'core/images/image44.jpg' %}" alt="">
-        <div>
-          <p>
-            <strong>CS Club</strong>
-            <span class="muted">posted · 5h</span>
-          </p>
-          <h2>Fall Hackathon signups are open — teams of 2-4</h2>
-        </div>
-      </article>
-      {% for listing in marketplace_listings %}
-      <article class="feed-post">
-        <img class="avatar" src="{% static 'core/images/image39.png' %}" alt="">
-        <a class="d-flex align-items-center gap-3" href="{{ listing.get_absolute_url }}">
-          {% if listing.photo %}<img class="feed-product" src="{{ listing.photo.url }}" alt="{{ listing.title }}">{% endif %}
-          <div><strong>Marketplace</strong><h2 class="mt-2">{{ listing.title }} — ${{ listing.price|floatformat:2 }}</h2><p class="muted">{{ listing.seller_name }} · {{ listing.created_at|timesince }} ago</p></div>
-        </a>
-      </article>
-      {% endfor %}
+    </div>
+
+    <section class="today" aria-labelledby="today-heading">
+      <h2 id="today-heading" class="today-date"><span>{% now "l" %}</span><strong>{% now "j" %}</strong><span>{% now "F" %}</span></h2>
+      <p class="today-summary">
+        <b>{{ today|length }}</b> on campus today
+        · <a href="{% url 'messaging:inbox' %}"><b>{{ unread_messages }}</b> unread</a>
+        · <a href="{% url 'marketplace:index' %}"><b>{{ new_listings }}</b> new listing{{ new_listings|pluralize }}</a>
+      </p>
+      <ol class="today-list">
+        {% for item in today %}
+          <li><a href="{% url item.url %}"><span class="today-num" aria-hidden="true"></span><span class="today-time">{{ item.time }}</span><strong>{{ item.title }}</strong><span class="today-place">{{ item.place }}</span></a></li>
+        {% endfor %}
+        {% for listing in marketplace_listings %}
+          <li><a href="{{ listing.get_absolute_url }}"><span class="today-num today-num-market" aria-hidden="true"></span><span class="today-time">New</span><strong>{{ listing.title }}</strong><span class="today-place">${{ listing.price|floatformat:2 }} · {{ listing.seller_name }}</span></a></li>
+        {% endfor %}
+      </ol>
     </section>
-    <aside class="suggestions">
-      <h2 class="eyebrow">Suggested for you</h2>
-      {% for person in people %}
-        {% include 'core/components/person_row.html' with suggested=True show_year=True %}
-      {% endfor %}
-      <h2 class="eyebrow suggested-clubs">Suggested clubs</h2>
-      <p>Boston College Club Cycling</p>
-      <p>Investment Club</p>
-      <p>Filmmakers Guild</p>
-    </aside>
   </div>
 {% endblock %}

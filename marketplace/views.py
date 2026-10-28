@@ -148,4 +148,5 @@ def conversation(request, pk):
     if request.method == "POST" and form.is_valid():
         messaging.send_message(conversation=thread, sender=request.user, body=form.cleaned_data["body"])
         return redirect(thread)
+    messaging.mark_read(conversation=thread, user=request.user)
     return _render(request, "conversation.html", title=thread.title, section="messages", conversation=thread, thread_messages=thread.messages.select_related("sender"), form=form)

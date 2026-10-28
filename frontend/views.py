@@ -1,9 +1,26 @@
 """GET-only prototype pages; feature templates keep stable, feature-owned paths."""
 from django.contrib.auth.decorators import login_not_required
 from django.shortcuts import redirect, render
+from datetime import timedelta
+
+from django.utils import timezone
 from django.views.decorators.http import require_GET
 from . import sample_data as samples
 from marketplace.models import Listing
+
+
+# Apps in the dock; "place" is the building each one sits on in the home campus map.
+DOCK_APPS = [
+    {"key": "home", "label": "Home", "url": "home"},
+    {"key": "search", "label": "Search", "url": "search", "place": "The Res"},
+    {"key": "clubs", "label": "Clubs", "url": "clubs:index", "place": "The Quad"},
+    {"key": "community", "label": "Community", "url": "community", "place": "Brighton Campus"},
+    {"key": "connections", "label": "Connections", "url": "connections:index", "place": "Newton Campus"},
+    {"key": "messages", "label": "Messages", "url": "messaging:inbox", "place": "Brookline Campus"},
+    {"key": "events", "label": "Events", "url": "events:index", "place": "Conte Forum"},
+    {"key": "marketplace", "label": "Marketplace", "url": "marketplace:index", "place": "The Mods"},
+    {"key": "news", "label": "News", "url": "news:index", "place": "McElroy"},
+]
 
 
 def _page(request, template, title, section, **context):
@@ -33,10 +50,31 @@ def profile_edit(request):
     return _page(request, "accounts/profile_edit.html", "Edit Profile", "profile", profile=_signed_in_profile(request.user))
 
 
+# Events closer than this (in % of map width) share one pin showing their count.
+PIN_MERGE_DISTANCE = 3.5
+
+
+def _cluster_pins(events):
+    """Greedy-merge nearby events into pins: [{"x", "y", "events": [...]}], centred on their members."""
+    pins = []
+    for event in events:
+        for pin in pins:
+            if ((pin["x"] - event["x"]) ** 2 + (pin["y"] - event["y"]) ** 2) ** 0.5 < PIN_MERGE_DISTANCE:
+                pin["events"].append(event)
+                pin["x"] = sum(e["x"] for e in pin["events"]) / len(pin["events"])
+                pin["y"] = sum(e["y"] for e in pin["events"]) / len(pin["events"])
+                break
+        else:
+            pins.append({"x": event["x"], "y": event["y"], "events": [event]})
+    return pins
+
+
 @require_GET
 def home(request):
-    return _page(request, "core/home.html", "Home", "home", people=samples.SUGGESTED_PEOPLE,
-                 marketplace_listings=Listing.objects.filter(status=Listing.Status.AVAILABLE).select_related("seller")[:1])
+    available = Listing.objects.filter(status=Listing.Status.AVAILABLE)
+    return _page(request, "core/home.html", "Home", "home", people=samples.SUGGESTED_PEOPLE, today=samples.TODAY_AT_BC, pins=_cluster_pins(samples.TODAY_AT_BC),
+                 marketplace_listings=available.select_related("seller")[:1],
+                 new_listings=available.filter(created_at__gte=timezone.now() - timedelta(days=1)).count())
 
 
 @require_GET
@@ -87,3 +125,34 @@ def event_create(request):
 @require_GET
 def news(request):
     return _page(request, "news/index.html", "News", "news", bc_news=samples.BC_NEWS, today_news=samples.TODAY_NEWS)
+
+
+def _matches(query, *fields):
+    return any(query in (field or "").lower() for field in fields)
+
+
+@require_GET
+def search(request):
+    """One search box across the app: real listings and students, plus the sample clubs, events and news."""
+    from django.contrib.auth import get_user_model
+    from django.db.models import Q
+    query = request.GET.get("q", "").strip()[:100]
+    groups = []
+    if query:
+        q = query.lower()
+        listings = Listing.objects.filter(status=Listing.Status.AVAILABLE).filter(
+            Q(title__icontains=query) | Q(description__icontains=query)).select_related("seller")[:8]
+        students = get_user_model().objects.filter(is_active=True).filter(
+            Q(first_name__icontains=query) | Q(last_name__icontains=query) | Q(email__icontains=query))[:8]
+        events = samples.CLUB_EVENTS + samples.CAMPUS_EVENTS
+        groups = [
+            ("Marketplace", "marketplace", [{"title": l.title, "meta": f"${l.price:.2f} · {l.seller_name}", "href": l.get_absolute_url()} for l in listings]),
+            ("Students", "community", [{"title": u.get_full_name() or u.email, "meta": u.email} for u in students]),
+            ("Clubs", "clubs", [{"title": c["name"], "meta": "Club", "url": "clubs:index"} for c in samples.CLUBS if _matches(q, c["name"])]),
+            ("Communities", "community", [{"title": c["name"], "meta": "Community", "url": "community"} for c in samples.COMMUNITIES if _matches(q, c["name"])]),
+            ("Events", "events", [{"title": e["title"], "meta": e["meta"], "url": e.get("url", "events:index")} for e in events if _matches(q, e["title"], e["meta"])]),
+            ("News", "news", [{"title": n["title"], "meta": n["meta"], "url": "news:index"} for n in samples.BC_NEWS + samples.TODAY_NEWS if _matches(q, n["title"])]),
+        ]
+        groups = [group for group in groups if group[2]]
+    return _page(request, "core/search.html", "Search", "search", query=query, groups=groups,
+                 total=sum(len(group[2]) for group in groups))
