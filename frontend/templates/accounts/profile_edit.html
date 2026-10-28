@@ -10,13 +10,15 @@
   </header>
 {% endblock %}
 {% block content %}
-  <form id="profile-form" method="post">
+  <form id="profile-form" method="post" enctype="multipart/form-data">
   {% csrf_token %}
   {% if errors %}<div class="alert alert-danger">{% for e in errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
   <div class="profile-layout">
     <aside class="profile-summary edit-photo">
-      <span class="profile-photo avatar-blank"></span>
-      <button class="btn btn-outline-maroon" type="button" disabled>Change Photo</button>
+      <img id="photo-preview" class="profile-photo" src="{{ profile.photo_url }}" alt="Profile photo" {% if not profile.photo_url %}hidden{% endif %}>
+      <span id="photo-blank" class="profile-photo avatar-blank" {% if profile.photo_url %}hidden{% endif %}></span>
+      <label for="photo-input" class="btn btn-outline-maroon">Change Photo</label>
+      <input type="file" id="photo-input" name="photo" accept="image/jpeg,image/png" hidden>
       <p class="muted">JPG or PNG, up to 5MB</p>
     </aside>
     <section class="profile-fields" aria-label="Edit profile">
@@ -26,8 +28,11 @@
             Class year
             <span>— required</span>
           </label>
-          <select id="class-year" class="form-select" required>
-            <option selected>2027</option>
+          <select id="class-year" name="class_year" class="form-select" required>
+            <option value="" disabled {% if not profile.year %}selected{% endif %}>Select year</option>
+            {% for value, label in class_year_choices %}
+            <option value="{{ value }}" {% if value == profile.year %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
           </select>
         </div>
         <div class="col-md-6">
@@ -54,19 +59,25 @@
         Bio
         <span>— optional</span>
       </label>
-      <textarea class="form-control" id="bio" rows="2">{{ profile.bio }}</textarea>
+      <textarea class="form-control" id="bio" name="bio" rows="2" maxlength="500">{{ profile.bio }}</textarea>
       <h2 class="eyebrow">
         Interest tags
         <span>— optional</span>
       </h2>
-      <div class="chip-row">
+      <div id="interest-tags" class="chip-row">
         {% for interest in profile.interests|slice:':3' %}
           <span class="chip">
             {{ interest }}
-            <button type="button" disabled aria-label="Remove {{ interest }}">×</button>
+            <input type="hidden" name="interests" value="{{ interest }}">
+            <button type="button" class="remove-interest" aria-label="Remove {{ interest }}">×</button>
           </span>
         {% endfor %}
-        <button type="button" class="chip add-tag" disabled>+ Add tag</button>
+        <input type="text" id="add-interest" class="chip add-tag" list="interest-suggestions" placeholder="+ Add tag" maxlength="100" autocomplete="off" aria-label="Add an interest tag">
+        <datalist id="interest-suggestions">
+          {% for tag in tag_suggestions %}
+            <option value="{{ tag }}">
+          {% endfor %}
+        </datalist>
       </div>
       <h2 class="eyebrow">
         Clubs &amp; eboard title
