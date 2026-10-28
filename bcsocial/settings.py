@@ -35,6 +35,7 @@ MIDDLEWARE = [
     "allauth.account.middleware.AccountMiddleware",
     # Every page requires sign-in unless its view is marked @login_not_required.
     "django.contrib.auth.middleware.LoginRequiredMiddleware",
+    "accounts.middleware.ProfileCompletionMiddleware",
 ]
 ROOT_URLCONF = "bcsocial.urls"
 TEMPLATES = [{
@@ -45,6 +46,7 @@ TEMPLATES = [{
         "django.template.context_processors.request",
         "django.contrib.auth.context_processors.auth",
         "django.contrib.messages.context_processors.messages",
+        "accounts.context_processors.profile_photo",
     ]},
 }]
 WSGI_APPLICATION = "bcsocial.wsgi.application"
