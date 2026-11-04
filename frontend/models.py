@@ -26,12 +26,12 @@ class Connection(models.Model):
             # 2nd req
             models.UniqueConstraint(fields=["from_user", "to_user"], name="unique_connection_pair"),
             # req to self
-            models.CheckConstraint(condition=models.Q(from_user=models.F("to_user")),
+            models.CheckConstraint(condition=~models.Q(from_user=models.F("to_user")),
                                 name="no_self_connection"),
         ]
     
-        def __str__(self):
-            return f"{self.from_user} -> {self.to_user} ({self.status})"
+    def __str__(self):
+        return f"{self.from_user} -> {self.to_user} ({self.status})"
 
 class DismissedSuggestion(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete = models.CASCADE, 
