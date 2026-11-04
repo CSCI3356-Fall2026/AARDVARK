@@ -1,0 +1,16 @@
+{% extends 'marketplace/base.html' %}
+{% block page_header %}<header class="page-header"><h1>Messages</h1></header>{% endblock %}
+{% block marketplace_content %}
+<nav class="line-tabs" aria-label="Message categories"><a href="{% url 'messaging:inbox' %}">Individual</a><a href="{% url 'messaging:club' %}">Club</a><span class="active" aria-current="page">Marketplace</span><button type="button" disabled>Requests</button></nav>
+<div class="inbox-list">
+{% for conversation in conversations %}
+  <article class="inbox-row position-relative">
+    {% if conversation.listing %}{% include 'marketplace/components/photo.html' with listing=conversation.listing photo_class='conversation-avatar' %}{% endif %}
+    <div><h2 class="market-thread-title"><a class="stretched-link" href="{{ conversation.get_absolute_url }}">{{ conversation.title }}</a></h2>
+      <p>{% if request.user.pk == conversation.seller_id %}Buyer: {{ conversation.buyer.get_full_name|default:conversation.buyer.email }}{% else %}Seller: {{ conversation.seller.get_full_name|default:conversation.seller.email }}{% endif %}</p>
+      <p class="muted">{% if conversation.listing %}{{ conversation.listing.get_status_display }}{% else %}Listing removed{% endif %} · ${{ conversation.price|floatformat:2 }}</p>
+    </div><time class="muted ms-auto" datetime="{{ conversation.updated_at|date:'c' }}">{{ conversation.updated_at|date:'M j, g:i A' }}</time>
+  </article>
+{% empty %}<div class="market-empty"><h2>No Marketplace conversations yet</h2><p>Use Contact Seller on a listing to start a conversation.</p><a class="btn btn-gold" href="{% url 'marketplace:index' %}">Browse Marketplace</a></div>{% endfor %}
+</div>
+{% endblock %}

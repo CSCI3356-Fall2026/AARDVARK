@@ -1,0 +1,25 @@
+{% extends 'marketplace/base.html' %}
+{% block marketplace_content %}
+<div class="creation-layout market-detail">
+  <section class="creation-preview listing-preview">
+    {% include 'marketplace/components/photo.html' with photo_class='preview-image' %}
+  </section>
+  <section class="market-detail-info">
+    <span class="chip {% if listing.status == 'available' %}chip-gold{% else %}chip-neutral{% endif %}">{{ listing.get_status_display }}</span>
+    <h2>{{ listing.title }}</h2><p class="market-detail-price price">${{ listing.price|floatformat:2 }}</p>
+    <dl><dt>Category</dt><dd>{{ listing.get_category_display }}</dd><dt>Seller</dt><dd>{{ listing.seller_name }}</dd><dt>Date posted</dt><dd><time datetime="{{ listing.created_at|date:'c' }}">{{ listing.created_at|date:'M j, Y' }}</time></dd></dl>
+    <h3>Description</h3><p class="market-description">{{ listing.description }}</p>
+    <div class="market-detail-actions">
+    {% if request.user.pk == listing.seller_id %}
+      <a class="btn btn-gold" href="{% url 'marketplace:edit' listing.pk %}">Edit Listing</a>
+      {% if listing.status == 'available' %}<form method="post" action="{% url 'marketplace:sold' listing.pk %}">{% csrf_token %}<button class="btn btn-outline-maroon" type="submit">Mark as Sold</button></form>{% endif %}
+      <a class="btn btn-outline-maroon" href="{% url 'marketplace:delete' listing.pk %}">Delete Listing</a>
+    {% elif listing.status == 'available' %}
+      <form method="post" action="{% url 'marketplace:contact' listing.pk %}">{% csrf_token %}<button class="btn btn-gold" type="submit">Contact Seller</button></form>
+    {% else %}
+      <p>This item has been sold. Existing conversations are still available in <a href="{% url 'messaging:marketplace' %}">Marketplace messages</a>.</p>
+    {% endif %}
+    </div>
+  </section>
+</div>
+{% endblock %}

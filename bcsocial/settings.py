@@ -22,6 +22,7 @@ INSTALLED_APPS = [
     "allauth.socialaccount.providers.google",
     "frontend.apps.FrontendConfig",
     "accounts",
+    "marketplace.apps.MarketplaceConfig",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -34,6 +35,7 @@ MIDDLEWARE = [
     "allauth.account.middleware.AccountMiddleware",
     # Every page requires sign-in unless its view is marked @login_not_required.
     "django.contrib.auth.middleware.LoginRequiredMiddleware",
+    "accounts.middleware.ProfileCompletionMiddleware",
 ]
 ROOT_URLCONF = "bcsocial.urls"
 TEMPLATES = [{
@@ -44,6 +46,7 @@ TEMPLATES = [{
         "django.template.context_processors.request",
         "django.contrib.auth.context_processors.auth",
         "django.contrib.messages.context_processors.messages",
+        "accounts.context_processors.profile_photo",
     ]},
 }]
 WSGI_APPLICATION = "bcsocial.wsgi.application"
@@ -88,3 +91,7 @@ SOCIALACCOUNT_PROVIDERS = {
         "AUTH_PARAMS": {"hd": ALLOWED_EMAIL_DOMAIN, "prompt": "select_account"},
     }
 }
+
+# Uploaded listing photos; served by Django only during local development.
+MEDIA_URL = "/media/"
+MEDIA_ROOT = BASE_DIR / "media"

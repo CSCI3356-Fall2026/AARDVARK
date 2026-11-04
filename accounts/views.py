@@ -4,18 +4,63 @@ from django.contrib.auth.decorators import login_required
 from frontend import sample_data
 from frontend.views import _page
 from .constants import MAJORS
-from .models import Major, Profile
+from .forms import ProfileForm
+from .models import Major, Profile, InterestTag
 
-def template_profile(majors):
-    profile = dict(sample_data.PROFILE)
-    profile["majors"] = majors
-    return profile
+MAX_TAGS = 10
+MAX_TAG_LENGTH = 100
+
+def clean_tags(initial_tags):
+    seen, tags = set(), []
+    for tag in initial_tags:
+        tag = " ".join(tag.split())[:MAX_TAG_LENGTH]
+        if tag and tag.lower() not in seen:
+            seen.add(tag.lower())
+            tags.append(tag)
+    return tags[:MAX_TAGS]
+
+def get_or_create_tag(name):
+    existing = InterestTag.objects.filter(name__iexact=name).first()
+    return existing or InterestTag.objects.create(name=name)
+
+def to_int(value):
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
+
+def photo_url(profile):
+    return profile.photo.url if profile.photo else ""
+
+def display_name(user):
+    if user.get_full_name():
+        return user.get_full_name()
+    if hasattr(user, "socialaccount_set"):
+        account = user.socialaccount_set.filter(provider="google").first()
+        if account and account.extra_data.get("name"):
+            return account.extra_data["name"]
+    return user.email or user.username
+
+def template_profile(profile, year, majors, bio, interests):
+    data = dict(sample_data.PROFILE)
+    data.update({
+        "name": display_name(profile.user),
+        "email": profile.user.email,
+        "photo_url": photo_url(profile),
+        "year": year,
+        "majors": majors,
+        "bio": bio,
+        "interests": interests,
+    })
+    return data
+
+def saved_values(profile):
+    return (profile.class_year, [major.name for major in profile.majors.all()], profile.bio, [tag.name for tag in profile.interests.all()])
 
 @login_required
 def profile_view(request):
     profile, _ = Profile.objects.get_or_create(user=request.user)
-    majors = [major.name for major in profile.majors.all()]
-    return _page(request, "accounts/profile.html", "Profile", "profile", profile=template_profile(majors))
+    return _page(request, "accounts/profile.html", "Profile", "profile", profile=template_profile(profile, *saved_values(profile))) 
     
 @login_required
 def profile_edit(request):
@@ -23,16 +68,31 @@ def profile_edit(request):
     errors = []
 
     if request.method == "POST":
-        submitted = list(dict.fromkeys(request.POST.getlist("majors")))
-        if any(major not in MAJORS for major in submitted):
+        form = ProfileForm(request.POST, request.FILES, instance=profile)
+        submitted_majors = list(dict.fromkeys(request.POST.getlist("majors")))
+        majors = [major for major in submitted_majors if major in MAJORS]
+        interests = clean_tags(request.POST.getlist("interests"))
+        form_ok = form.is_valid()
+        for field, field_errors in form.errors.items():
+            label = form.fields[field].label if field in form.fields else ""
+            errors.extend([f"{label}: {error}" if label else error for error in field_errors])
+        if any(major not in MAJORS for major in submitted_majors):
             errors.append("Only official BC majors are allowed.")
-        elif not submitted:
+        if not majors:
             errors.append("At least one major must be selected.")
-        else:
-            profile.majors.set([Major.objects.get_or_create(name=major)[0] for major in submitted])
+        if form_ok and not errors:
+            profile = form.save()
+            profile.majors.set([Major.objects.get_or_create(name=major)[0] for major in majors])
+            profile.interests.set([get_or_create_tag(name) for name in interests])
             return redirect("accounts:profile")
-        majors = [major.name for major in submitted if major in MAJORS]
+        profile.refresh_from_db()
+        year = to_int(request.POST.get("class_year"))
+        bio = request.POST.get("bio", "")
     else:
-        majors = [major.name for major in profile.majors.all()]
-
-    return _page(request, "accounts/profile_edit.html", "Edit Profile", "profile", profile=template_profile(majors), all_majors=MAJORS, errors=errors)
+        year, majors, bio, interests = saved_values(profile)
+    return _page(
+        request, "accounts/profile_edit.html", "Edit Profile", "profile", 
+        profile=template_profile(profile, year, majors, bio, interests), 
+        all_majors=MAJORS, class_year_choices=profile.CLASS_YEAR_CHOICES, 
+        tag_suggestions=InterestTag.objects.order_by("name").values_list("name", flat=True), 
+        errors=errors)

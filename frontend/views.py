@@ -3,6 +3,7 @@ from django.contrib.auth.decorators import login_not_required
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_GET
 from . import sample_data as samples
+from marketplace.models import Listing
 
 
 def _page(request, template, title, section, **context):
@@ -34,7 +35,8 @@ def profile_edit(request):
 
 @require_GET
 def home(request):
-    return _page(request, "core/home.html", "Home", "home", people=samples.SUGGESTED_PEOPLE)
+    return _page(request, "core/home.html", "Home", "home", people=samples.SUGGESTED_PEOPLE,
+                 marketplace_listings=Listing.objects.filter(status=Listing.Status.AVAILABLE).select_related("seller")[:1])
 
 
 @require_GET
@@ -68,11 +70,6 @@ def message_club(request):
 
 
 @require_GET
-def message_marketplace(request):
-    return _page(request, "messaging/marketplace.html", "Mini-Fridge conversation", "messages", conversation=samples.CONVERSATIONS["marketplace"])
-
-
-@require_GET
 def events(request):
     return _page(request, "events/index.html", "Events", "events", club_events=samples.CLUB_EVENTS, campus_events=samples.CAMPUS_EVENTS)
 
@@ -85,16 +82,6 @@ def event_detail(request):
 @require_GET
 def event_create(request):
     return _page(request, "events/create.html", "Events", "events")
-
-
-@require_GET
-def marketplace(request):
-    return _page(request, "marketplace/index.html", "Marketplace", "marketplace", listings=samples.LISTINGS)
-
-
-@require_GET
-def listing_create(request):
-    return _page(request, "marketplace/create.html", "Marketplace", "marketplace")
 
 
 @require_GET
