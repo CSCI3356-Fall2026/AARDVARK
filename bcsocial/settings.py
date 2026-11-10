@@ -23,6 +23,7 @@ INSTALLED_APPS = [
     "frontend.apps.FrontendConfig",
     "accounts",
     "marketplace.apps.MarketplaceConfig",
+    "connections.apps.ConnectionsConfig",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
