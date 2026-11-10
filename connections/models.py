@@ -32,6 +32,10 @@ class Connection(models.Model):
     
     def __str__(self):
         return f"{self.from_user} -> {self.to_user} ({self.status})"
+    
+    def other_user(self,me):
+        #The other side of the connection
+        return self.to_user if self.from_user_id == me.id else self.from_user
 
 class DismissedSuggestion(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete = models.CASCADE, 
