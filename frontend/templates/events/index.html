@@ -1,4 +1,6 @@
 {% extends 'core/app_base.html' %}
+{% load static %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'events/browse.css' %}">{% endblock %}
 {% block page_header %}{% include 'core/components/page_header.html' with action_url='events:create' action_label='+ New Event' %}{% endblock %}
 {% block content %}
 <div class="browse-content">
