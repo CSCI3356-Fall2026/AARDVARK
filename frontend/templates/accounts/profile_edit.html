@@ -17,8 +17,8 @@
     <aside class="profile-summary edit-photo">
       <img id="photo-preview" class="profile-photo" src="{{ profile.photo_url }}" alt="Profile photo" {% if not profile.photo_url %}hidden{% endif %}>
       <span id="photo-blank" class="profile-photo avatar-blank" {% if profile.photo_url %}hidden{% endif %}></span>
-      <label for="photo-input" class="btn btn-outline-maroon">Change Photo</label>
-      <input type="file" id="photo-input" name="photo" accept="image/jpeg,image/png" hidden>
+      <label for="id_photo" class="btn btn-outline-maroon">Change Photo</label>
+      <input type="file" id="id_photo" name="photo" accept="image/jpeg,image/png" hidden>
       <p class="muted">JPG or PNG, up to 5MB</p>
     </aside>
     <section class="profile-fields" aria-label="Edit profile">

@@ -1,31 +1,13 @@
 {% extends 'core/app_base.html' %}
-{% block page_header %}
-  {% include 'core/components/page_header.html' with action_url='events:create' action_label='+ New Event' %}
-{% endblock %}
+{% block page_header %}{% include 'core/components/page_header.html' with action_url='events:create' action_label='+ New Event' %}{% endblock %}
 {% block content %}
-  <div class="search-toolbar">
-    {% include 'core/components/search_bar.html' with label='Search events' placeholder='Search events — “hackathon”, “concert”…' filter=True %}
-  </div>
-  <div class="browse-content">
-    <section>
-      <h2 class="eyebrow">Your clubs</h2>
-      <div class="row g-3">
-        {% for event in club_events %}
-          <div class="col-md-4">
-            {% include 'events/components/event_card.html' %}
-          </div>
-        {% endfor %}
-      </div>
-    </section>
-    <section class="mt-4">
-      <h2 class="eyebrow">Events on campus</h2>
-      <div class="row g-3">
-        {% for event in campus_events %}
-          <div class="col-md-4">
-            {% include 'events/components/event_card.html' %}
-          </div>
-        {% endfor %}
-      </div>
-    </section>
-  </div>
+<div class="browse-content">
+  <form method="get" class="row g-3 mb-4">
+    {{ filters.non_field_errors }}
+    {% for field in filters %}<div class="col-sm-6 col-lg-4"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}</div>{% endfor %}
+    <div class="col-12"><button class="btn btn-maroon">Apply filters</button> <a class="btn btn-outline-maroon" href="{% url 'events:index' %}">Clear</a></div>
+  </form>
+  <h2 class="eyebrow">Events on campus</h2>
+  <div class="row g-3">{% for event in events %}<div class="col-md-4">{% include 'events/components/event_card.html' %}</div>{% empty %}<p>No events found.</p>{% endfor %}</div>
+</div>
 {% endblock %}

@@ -14,6 +14,8 @@ from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
+from accounts.models import Major, Profile
+
 from . import messaging
 from .forms import ListingForm
 from .models import Listing, MarketplaceConversation, MarketplaceMessage
@@ -32,6 +34,10 @@ class MarketplaceTests(TestCase):
         cls.seller = User.objects.create_user("seller", "seller@bc.edu", first_name="Seller")
         cls.buyer = User.objects.create_user("buyer", "buyer@bc.edu", first_name="Buyer")
         cls.outsider = User.objects.create_user("outsider", "outsider@bc.edu")
+        major = Major.objects.create(name="Computer Science")
+        for user in (cls.seller, cls.buyer, cls.outsider):
+            profile = Profile.objects.create(user=user, class_year=2027)
+            profile.majors.add(major)
 
     def setUp(self):
         self.media = TemporaryDirectory()
