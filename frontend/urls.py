@@ -21,10 +21,6 @@ urlpatterns = [
         path("club/", views.message_club, name="club"),
         path("marketplace/", marketplace_views.inbox, name="marketplace"),
     ], "messaging"))),
-    path("events/", include(([
-        path("", views.events, name="index"),
-        path("fall-concert/", views.event_detail, name="detail"),
-        path("new/", views.event_create, name="create"),
-    ], "events"))),
+    path("events/", include("events.urls")),
     path("news/", include(([path("", views.news, name="index")], "news"))),
 ]

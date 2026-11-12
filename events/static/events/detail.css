@@ -1,0 +1,18 @@
+.event-page { max-width: 1400px; margin: 0 auto; grid-template-columns: minmax(0, 1fr) 300px; min-height: auto; }
+.event-page .event-detail { min-width: 0; padding: 32px; }
+.event-cover-photo { display: block; width: 100%; aspect-ratio: 5.2; height: auto; object-fit: cover; background: var(--bc-paper); border: 1px solid var(--bc-line); }
+.event-page .event-category { color: var(--bc-maroon); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; margin-top: 28px; }
+.event-page h2 { font-size: clamp(28px, 3.5vw, 44px); line-height: 1.15; margin: 10px 0 28px; overflow-wrap: anywhere; }
+.event-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; padding: 24px 0; border-top: 1px solid var(--bc-line); border-bottom: 1px solid var(--bc-line); }
+.event-facts dt { font-size: 12px; color: #625c57; margin-bottom: 6px; font-weight: 500; }
+.event-facts dd { font-size: 16px; line-height: 1.6; margin: 0; overflow-wrap: anywhere; }
+.event-description { margin: 32px 0; max-width: 72ch; }
+.event-description h3 { font-size: 21px; margin-bottom: 16px; }
+.event-description p { font-size: 16px; line-height: 1.8; margin-bottom: 16px; overflow-wrap: anywhere; }
+.event-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.event-page .attendees { align-self: start; margin: 32px 20px 32px 0; padding: 24px; border: 1px solid var(--bc-line); background: var(--bc-cream); gap: 16px; }
+.event-page .attendees h3 { font-size: 21px; }
+.event-count { color: var(--bc-maroon); font-size: 18px; font-weight: 600; }
+.event-rsvp-note { font-size: 14px; line-height: 1.6; }
+.event-page .rsvp-button { margin-top: 8px; width: 100%; font-size: 14px; }
+@media (max-width: 767px) { .event-page { grid-template-columns: minmax(0, 1fr); } .event-page .event-detail { padding: 24px 18px; } .event-page .attendees { margin: 0 18px 32px; } .event-facts { grid-template-columns: minmax(0, 1fr); gap: 16px; } }

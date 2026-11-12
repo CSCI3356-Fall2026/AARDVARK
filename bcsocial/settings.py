@@ -22,6 +22,7 @@ INSTALLED_APPS = [
     "allauth.socialaccount.providers.google",
     "frontend.apps.FrontendConfig",
     "accounts",
+    "events.apps.EventsConfig",
     "marketplace.apps.MarketplaceConfig",
 ]
 MIDDLEWARE = [

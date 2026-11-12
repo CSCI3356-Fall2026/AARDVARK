@@ -1,94 +1,48 @@
 {% extends 'core/app_base.html' %}
 {% load static %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'events/crop.css' %}?v=4">{% endblock %}
 {% block content %}
-  <div class="creation-layout">
-    <section class="creation-preview event-preview" aria-labelledby="preview-title">
-      <h2 id="preview-title" class="eyebrow">Event preview</h2>
-      {% static 'core/images/image114.jpg' as banner_src %}{% include 'core/components/framed_image.html' with src=banner_src alt='Hackathon banner' frame_class='preview-image' %}
-      <h3>Fall Hackathon Kickoff</h3>
-      <p class="hosted-by">Hosted by CS Club</p>
-      <span class="chip chip-gold">Open to all BC students</span>
-      <div class="preview-placeholders muted">
-        <p>Date &amp; time</p>
-        <p>Location</p>
-        <p>Description</p>
-      </div>
-    </section>
-    <section class="creation-fields" aria-labelledby="form-title">
-      <h2 id="form-title" class="eyebrow">Post a new event</h2>
-      <label for="event-title">Title</label>
-      <input id="event-title" class="form-control" value="Fall Hackathon Kickoff">
-      <div class="row g-3">
-        <div class="col-sm-6">
-          <label for="event-date">Date &amp; time</label>
-          <input id="event-date" class="form-control" placeholder="Select date & time ▾">
+<div class="creation-layout">
+  <section class="creation-preview event-preview">
+    <h2 class="eyebrow">{% if event %}Edit event{% else %}New event{% endif %}</h2>
+    {% if event.photo %}<img id="saved-cover-preview" class="preview-image" src="{{ event.photo.url }}" alt="Cover for {{ event.title }}">{% endif %}
+    <canvas id="crop-preview" hidden aria-label="Cropped cover preview"></canvas>
+    <h3>{{ event.title|default:"Bring BC students together" }}</h3>
+    <p class="hosted-by">Hosted by {{ request.user.get_full_name|default:request.user.email }}</p>
+    <span class="chip chip-gold">Open to all BC students</span>
+    <p class="mt-3 muted">Enter the date and time in Boston local time. Students can RSVP on the event page.</p>
+  </section>
+  <section class="creation-fields">
+    <h2 class="eyebrow">{% if event %}Edit event details{% else %}Post a new event{% endif %}</h2>
+    <form method="post" enctype="multipart/form-data">{% csrf_token %}
+      {{ form.non_field_errors }}
+      {% for field in form.hidden_fields %}{{ field }}{{ field.errors }}{% endfor %}
+      {% for field in form.visible_fields %}<label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.help_text %}<p class="muted">{{ field.help_text }}</p>{% endif %}{{ field.errors }}{% endfor %}
+      <section id="photo-cropper" hidden data-photo="{% if event.original_photo %}{{ event.original_photo.url }}{% elif event.photo %}{{ event.photo.url }}{% endif %}" aria-label="Crop cover photo">
+        <p>Drag any edge or corner to crop your photo. Drag inside the selection to reposition it. Use arrow keys for fine adjustments.</p>
+        <div class="crop-stage">
+          <img id="crop-source" alt="Photo to crop" draggable="false">
+          <div id="crop-box">
+            <button id="crop-move" type="button" aria-label="Move crop area"></button>
+            <button id="crop-n" class="crop-handle crop-n" type="button" aria-label="Resize crop from top"></button>
+<button id="crop-ne" class="crop-handle crop-ne" type="button" aria-label="Resize crop from top right"></button>
+<button id="crop-e" class="crop-handle crop-e" type="button" aria-label="Resize crop from right"></button>
+<button id="crop-se" class="crop-handle crop-se" type="button" aria-label="Resize crop from bottom right"></button>
+<button id="crop-s" class="crop-handle crop-s" type="button" aria-label="Resize crop from bottom"></button>
+<button id="crop-sw" class="crop-handle crop-sw" type="button" aria-label="Resize crop from bottom left"></button>
+<button id="crop-w" class="crop-handle crop-w" type="button" aria-label="Resize crop from left"></button>
+<button id="crop-nw" class="crop-handle crop-nw" type="button" aria-label="Resize crop from top left"></button>
+          </div>
         </div>
-        <div class="col-sm-6">
-          <label for="event-location">Location</label>
-          <input id="event-location" class="form-control" placeholder="Building & room">
-        </div>
-      </div>
-      {# Drag (or tap) to place the event on campus. Stored as % of the map image, so no building list is needed. #}
-      <label for="event-pin">Where on campus? <span class="muted">Drag the pin</span></label>
-      <div class="pin-picker" data-pin-picker>
-        {% include 'core/components/campus_map.html' %}
-        <button type="button" id="event-pin" class="campus-marker pin-handle" style="--x: 50%; --y: 62%" aria-label="Event pin. Use arrow keys to move.">●</button>
-        <input type="hidden" name="pin_x" value="50">
-        <input type="hidden" name="pin_y" value="62">
-      </div>
-      <label for="event-description">Description</label>
-      <textarea id="event-description" class="form-control" rows="2" placeholder="What’s happening, what to bring…"></textarea>
-      <label for="hosting-club">Hosting club — leave blank if this isn’t a club event</label>
-      <select id="hosting-club" class="form-select">
-        <option selected>CS Club</option>
-        <option value="">—</option>
-      </select>
-      <fieldset>
-        <legend>
-          Who should attend?
-        </legend>
-        <div class="audience-options">
-          <label>
-            <input type="radio" name="audience" value="all" checked>
-            <span>Open to all BC students</span>
-          </label>
-          <label>
-            <input type="radio" name="audience" value="club">
-            <span>Club members only</span>
-          </label>
-        </div>
-      </fieldset>
-      <span class="form-label">Cover photo — optional</span>
-      <button type="button" class="upload-placeholder" disabled>
-        <img src="{% static 'core/images/image140.png' %}" alt="">
-        Upload photo: hackathon_banner.png uploaded
-      </button>
-      <label for="rsvp-link">RSVP Form Link — optional</label>
-      <input id="rsvp-link" type="url" class="form-control">
-      <button class="btn btn-maroon post-button" type="button" disabled>Post Event</button>
-    </section>
-  </div>
+        <button id="crop-reset" class="btn btn-outline-maroon mt-2" type="button">Use full picture</button>
+        <p id="crop-status" class="muted" aria-live="polite"></p>
+      </section>
+      <p id="crop-error" class="text-danger" role="alert"></p>
+      <button class="btn btn-maroon post-button">{% if event %}Save Changes{% else %}Post Event{% endif %}</button>
+      <a class="btn btn-outline-maroon" href="{% if event %}{{ event.get_absolute_url }}{% else %}{% url 'events:index' %}{% endif %}">Cancel</a>
+    </form>
+  </section>
+</div>
 {% endblock %}
 
-{% block extra_js %}
-<script>
-document.querySelectorAll("[data-pin-picker]").forEach(function (box) {
-  var pin = box.querySelector(".pin-handle"), ix = box.querySelector("[name=pin_x]"), iy = box.querySelector("[name=pin_y]");
-  function place(x, y) {
-    x = Math.min(100, Math.max(0, x)); y = Math.min(100, Math.max(0, y));
-    pin.style.setProperty("--x", x + "%"); pin.style.setProperty("--y", y + "%");
-    ix.value = x.toFixed(1); iy.value = y.toFixed(1);
-  }
-  function fromEvent(e) {
-    var r = box.getBoundingClientRect();
-    place((e.clientX - r.left) / r.width * 100, (e.clientY - r.top) / r.height * 100);
-  }
-  box.addEventListener("pointerdown", function (e) { box.setPointerCapture(e.pointerId); fromEvent(e); e.preventDefault(); });
-  box.addEventListener("pointermove", function (e) { if (box.hasPointerCapture(e.pointerId)) fromEvent(e); });
-  pin.addEventListener("keydown", function (e) {
-    var d = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]}[e.key];
-    if (d) { place(+ix.value + d[0], +iy.value + d[1]); e.preventDefault(); }
-  });
-});
-</script>
-{% endblock %}
+{% block extra_js %}<script src="{% static 'events/crop.js' %}?v=4" defer></script>{% endblock %}

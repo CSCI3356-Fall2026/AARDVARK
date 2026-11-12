@@ -1,5 +1,8 @@
 """Smoke checks for the prototype screens and bc.edu-only Google sign-in."""
 from html.parser import HTMLParser
+from urllib.parse import urlsplit
+
+from accounts.models import Major, Profile
 
 from django.contrib.staticfiles import finders
 from django.contrib.auth import get_user_model
@@ -21,7 +24,6 @@ SCREENS = [
     ("messaging:club", "messaging/club.html"),
     ("messaging:marketplace", "marketplace/inbox.html"),
     ("events:index", "events/index.html"),
-    ("events:detail", "events/detail.html"),
     ("events:create", "events/create.html"),
     ("marketplace:index", "marketplace/index.html"),
     ("marketplace:create", "marketplace/create.html"),
@@ -39,7 +41,7 @@ class PageReferences(HTMLParser):
         attrs = dict(attrs)
         source = attrs.get("src") if tag == "img" else attrs.get("href")
         if source and source.startswith("/static/"):
-            self.assets.add(source.removeprefix("/static/"))
+            self.assets.add(urlsplit(source).path.removeprefix("/static/"))
         if tag == "a" and source and source.startswith("/"):
             self.links.add(source)
 
@@ -48,6 +50,8 @@ class PrototypeScreensTests(TestCase):
     def setUp(self):
         self.user = get_user_model().objects.create_user(
             "eagle", "eagle@bc.edu", first_name="Baldwin", last_name="Eagle")
+        profile = Profile.objects.create(user=self.user, class_year=2027)
+        profile.majors.add(Major.objects.create(name="Computer Science"))
         self.client.force_login(self.user)
 
     def test_all_screens_render_with_resolvable_assets_and_links(self):
@@ -71,7 +75,7 @@ class PrototypeScreensTests(TestCase):
 
     def test_screens_do_not_accept_post_requests(self):
         for name, _ in SCREENS:
-            if name in {"marketplace:create", "accounts:edit", "accounts:profile"}:
+            if name in {"marketplace:create", "events:create", "accounts:edit", "accounts:profile"}:
                 continue  # Marketplace creation and the existing accounts views accept POST.
             with self.subTest(screen=name):
                 self.assertEqual(self.client.post(reverse(name), {}).status_code, 405)

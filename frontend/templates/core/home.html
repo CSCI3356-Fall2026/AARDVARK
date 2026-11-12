@@ -53,14 +53,14 @@
     <section class="today" aria-labelledby="today-heading">
       <h2 id="today-heading" class="today-date"><span>{% now "l" %}</span><strong>{% now "j" %}</strong><span>{% now "F" %}</span></h2>
       <p class="today-summary">
-        <b>{{ today|length }}</b> on campus today
+        <b>{{ today|length }}</b> upcoming on campus
         · <a href="{% url 'messaging:inbox' %}"><b>{{ unread_messages }}</b> unread</a>
         · <a href="{% url 'marketplace:index' %}"><b>{{ new_listings }}</b> new listing{{ new_listings|pluralize }}</a>
       </p>
       <ol class="today-list">
         {% for item in today %}
-          <li><a href="{% url item.url %}"><span class="today-num" aria-hidden="true"></span><span class="today-time">{{ item.time }}</span><strong>{{ item.title }}</strong><span class="today-place">{{ item.place }}</span></a></li>
-        {% endfor %}
+          <li><a href="{{ item.href }}"><span class="today-num" aria-hidden="true"></span><span class="today-time">{{ item.time }}</span><strong>{{ item.title }}</strong><span class="today-place">{{ item.place }}</span></a></li>
+        {% empty %}<li>No upcoming events.</li>{% endfor %}
         {% for listing in marketplace_listings %}
           <li><a href="{{ listing.get_absolute_url }}"><span class="today-num today-num-market" aria-hidden="true"></span><span class="today-time">New</span><strong>{{ listing.title }}</strong><span class="today-place">${{ listing.price|floatformat:2 }} · {{ listing.seller_name }}</span></a></li>
         {% endfor %}

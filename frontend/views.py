@@ -7,6 +7,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_GET
 from . import sample_data as samples
 from marketplace.models import Listing
+from events.models import Event
 
 
 # Apps in the dock; "place" is the building each one sits on in the home campus map.
@@ -72,7 +73,19 @@ def _cluster_pins(events):
 @require_GET
 def home(request):
     available = Listing.objects.filter(status=Listing.Status.AVAILABLE)
-    return _page(request, "core/home.html", "Home", "home", people=samples.SUGGESTED_PEOPLE, today=samples.TODAY_AT_BC, pins=_cluster_pins(samples.TODAY_AT_BC),
+    upcoming = Event.objects.filter(starts_at__gte=timezone.now()).select_related("organizer")[:8]
+    today = [{"title": e.title, "time": timezone.localtime(e.starts_at).strftime("%b %d · %I:%M %p"),
+              "place": e.location, "href": e.get_absolute_url()} for e in upcoming]
+    # Reuse the prototype's known campus positions; never invent a pin for an unknown location.
+    places = {"corcoran commons": (53, 60.5), "stokes hall": (48.4, 62),
+              "gasson hall": (46.6, 64), "conte forum": (62.3, 74)}
+    mapped = []
+    for item in today:
+        for place, (x, y) in places.items():
+            if item["place"].lower().startswith(place):
+                mapped.append({**item, "x": x, "y": y})
+                break
+    return _page(request, "core/home.html", "Home", "home", people=samples.SUGGESTED_PEOPLE, today=today, pins=_cluster_pins(mapped),
                  marketplace_listings=available.select_related("seller")[:1],
                  new_listings=available.filter(created_at__gte=timezone.now() - timedelta(days=1)).count())
 
@@ -108,21 +121,6 @@ def message_club(request):
 
 
 @require_GET
-def events(request):
-    return _page(request, "events/index.html", "Events", "events", club_events=samples.CLUB_EVENTS, campus_events=samples.CAMPUS_EVENTS)
-
-
-@require_GET
-def event_detail(request):
-    return _page(request, "events/detail.html", "Events", "events", people=samples.CONNECTIONS)
-
-
-@require_GET
-def event_create(request):
-    return _page(request, "events/create.html", "Events", "events")
-
-
-@require_GET
 def news(request):
     return _page(request, "news/index.html", "News", "news", bc_news=samples.BC_NEWS, today_news=samples.TODAY_NEWS)
 
@@ -144,13 +142,13 @@ def search(request):
             Q(title__icontains=query) | Q(description__icontains=query)).select_related("seller")[:8]
         students = get_user_model().objects.filter(is_active=True).filter(
             Q(first_name__icontains=query) | Q(last_name__icontains=query) | Q(email__icontains=query))[:8]
-        events = samples.CLUB_EVENTS + samples.CAMPUS_EVENTS
+        events = Event.objects.filter(Q(title__icontains=query) | Q(description__icontains=query) | Q(location__icontains=query))[:8]
         groups = [
             ("Marketplace", "marketplace", [{"title": l.title, "meta": f"${l.price:.2f} · {l.seller_name}", "href": l.get_absolute_url()} for l in listings]),
             ("Students", "community", [{"title": u.get_full_name() or u.email, "meta": u.email} for u in students]),
             ("Clubs", "clubs", [{"title": c["name"], "meta": "Club", "url": "clubs:index"} for c in samples.CLUBS if _matches(q, c["name"])]),
             ("Communities", "community", [{"title": c["name"], "meta": "Community", "url": "community"} for c in samples.COMMUNITIES if _matches(q, c["name"])]),
-            ("Events", "events", [{"title": e["title"], "meta": e["meta"], "url": e.get("url", "events:index")} for e in events if _matches(q, e["title"], e["meta"])]),
+            ("Events", "events", [{"title": e.title, "meta": e.location, "href": e.get_absolute_url()} for e in events]),
             ("News", "news", [{"title": n["title"], "meta": n["meta"], "url": "news:index"} for n in samples.BC_NEWS + samples.TODAY_NEWS if _matches(q, n["title"])]),
         ]
         groups = [group for group in groups if group[2]]
