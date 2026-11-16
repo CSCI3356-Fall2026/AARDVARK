@@ -1,0 +1,56 @@
+{% extends 'core/app_base.html' %}
+{% block page_header %}
+<header class="page-header">
+  <h1>Browse Clubs</h1>
+  <a class="btn btn-outline" href="{% url 'clubs:index' %}">Back to My Clubs</a>
+</header>
+{% endblock %}
+{% block content %}
+<form class="search-toolbar" method="get" action="{% url 'clubs:browse' %}" role="search">
+  <input class="form-control flex-grow-1" type="search" name="q" value="{{ query }}"
+         placeholder="Search clubs by name or description" aria-label="Search clubs">
+  <button class="btn btn-gold" type="submit">Search</button>
+  {% if query %}<a class="btn btn-outline" href="{% url 'clubs:browse' %}">Clear</a>{% endif %}
+</form>
+<div class="browse-content">
+  {% if query and clubs %}
+    <p class="muted mb-3">{{ clubs|length }} club{{ clubs|length|pluralize }} matching "{{ query }}"</p>
+  {% endif %}
+  <div class="row g-3">
+    {% for club in clubs %}
+      <div class="col-md-6 col-xl-4">
+        <article class="club-card">
+          <header class="club-card-heading">
+            {% if club.logo %}<img src="{{ club.logo.url }}" alt="">{% endif %}
+            <div>
+              <h2>{{ club.name }}</h2>
+              <p class="muted">{{ club.member_count }} member{{ club.member_count|pluralize }}{% if club.founded_year %} · Founded {{ club.founded_year }}{% endif %}</p>
+            </div>
+            {% if club.id in my_club_ids %}<span class="chip chip-gold ms-auto">Member</span>{% endif %}
+          </header>
+
+          <p>{{ club.description }}</p>
+
+          {% if club.join_info or club.join_link %}
+            <h3 class="eyebrow">How to join</h3>
+            {% if club.join_info %}<p>{{ club.join_info|linebreaksbr }}</p>{% endif %}
+            {% if club.join_link %}
+              <a class="btn btn-outline-maroon btn-small align-self-start" href="{{ club.join_link }}" target="_blank" rel="noopener">Application or interest form</a>
+            {% endif %}
+          {% endif %}
+
+          {% if club.contact_email or club.contact_link %}
+            <h3 class="eyebrow">Contact</h3>
+            {% if club.contact_email %}<a href="mailto:{{ club.contact_email }}">{{ club.contact_email }}</a>{% endif %}
+            {% if club.contact_link %}<a href="{{ club.contact_link }}" target="_blank" rel="noopener">Website or social</a>{% endif %}
+          {% endif %}
+
+          <a class="club-card-link" href="{% url 'clubs:detail' club.slug %}">View club page →</a>
+        </article>
+      </div>
+    {% empty %}
+      <p class="muted">{% if query %}No clubs match "{{ query }}".{% else %}No clubs have been added yet.{% endif %}</p>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

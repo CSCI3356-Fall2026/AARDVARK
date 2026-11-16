@@ -6,6 +6,7 @@ from frontend.views import _page
 from .constants import MAJORS
 from .forms import ProfileForm
 from .models import Major, Profile, InterestTag
+from clubs.models import ClubMembership
 
 MAX_TAGS = 10
 MAX_TAG_LENGTH = 100
@@ -41,11 +42,22 @@ def display_name(user):
             return account.extra_data["name"]
     return user.email or user.username
 
+def user_clubs(user):
+    """Lists every club and title within the club this user belongs to."""
+    memberships = (
+        ClubMembership.objects.filter(user=user)
+        .select_related("club", "role")
+        .order_by("club__name")
+    )
+    return [(m.club.name, m.title) for m in memberships]
+
+
 def template_profile(profile, values):
     data = dict(sample_data.PROFILE)
     data.update({
         "name": display_name(profile.user),
         "email": profile.user.email,
+        "clubs": user_clubs(profile.user),
         "photo_url": photo_url(profile),
         "school_label": dict(Profile.School.choices).get(values["school"], ""),
         **values,

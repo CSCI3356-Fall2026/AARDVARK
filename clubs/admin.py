@@ -18,6 +18,13 @@ class ClubAdmin(admin.ModelAdmin):
     autocomplete_fields = ["manager"]
     inlines = [ClubRoleInline, ClubMembershipInline]
 
+    def save_related(self, request, form, formsets, change):
+        """After roles and memberships are saved, make sure the manager is a member."""
+        super().save_related(request, form, formsets, change)
+        club = form.instance
+        if club.manager_id:
+            ClubMembership.objects.get_or_create(club=club, user_id=club.manager_id)
+
 @admin.register(ClubMembership)
 class ClubMembershipAdmin(admin.ModelAdmin):
     list_display = ["user", "club", "role", "joined_at"]

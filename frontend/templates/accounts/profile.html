@@ -21,6 +21,8 @@
           <strong>{{ name }}</strong>
           <span class="{% if role != 'Member' %}role-badge{% else %}muted{% endif %}">{{ role }}</span>
         </div>
+        {% empty %}
+        <p class="muted">Not in any clubs yet.</p>
       {% endfor %}
     </aside>
     <section class="profile-fields" aria-label="Profile details">

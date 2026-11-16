@@ -1,0 +1,130 @@
+{% extends 'core/app_base.html' %}
+{% block page_header %}
+<header class="page-header">
+  <h1>Manage {{ club.name }}</h1>
+  <a class="btn btn-outline" href="{% url 'clubs:detail' club.slug %}">Back to club</a>
+</header>
+{% endblock %}
+{% block content %}
+<div class="browse-content manage-page">
+
+  {% for message in messages %}
+    <div class="alert {% if message.level_tag == 'error' %}alert-danger{% elif message.level_tag == 'info' %}alert-secondary{% else %}alert-success{% endif %} py-2">{{ message }}</div>
+  {% endfor %}
+
+  <section class="manage-section">
+    <h2 class="eyebrow">Add members</h2>
+    <form class="d-flex gap-2" method="get" action="{% url 'clubs:manage' club.slug %}" role="search">
+      <input class="form-control flex-grow-1" type="search" name="q" value="{{ query }}"
+             placeholder="Search students by name or email" aria-label="Search students">
+      <button class="btn btn-gold" type="submit">Search</button>
+    </form>
+    {% if query and query|length < 2 %}
+      <p class="muted mt-2">Type at least 2 characters.</p>
+    {% endif %}
+    {% for student in results %}
+      <div class="manage-row">
+        <div class="manage-person">
+          <strong>{{ student.get_full_name|default:student.email }}</strong>
+          <p class="muted">{{ student.email }}</p>
+        </div>
+        <form method="post" action="{% url 'clubs:add_member' club.slug %}">
+          {% csrf_token %}
+          <input type="hidden" name="user_id" value="{{ student.pk }}">
+          <input type="hidden" name="q" value="{{ query }}">
+          <select class="form-select" name="role_id" aria-label="Title for {{ student.get_full_name|default:student.email }}">
+            <option value="">Member</option>
+            {% for role in roles %}<option value="{{ role.pk }}">{{ role.name }}</option>{% endfor %}
+          </select>
+          <button class="btn btn-gold btn-small" type="submit">Add</button>
+        </form>
+      </div>
+    {% empty %}
+      {% if query|length >= 2 %}
+        <p class="muted mt-2">No students found who aren't already members. Students appear here after they've signed in at least once.</p>
+      {% endif %}
+    {% endfor %}
+  </section>
+
+  <section class="manage-section">
+    <h2 class="eyebrow">Members ({{ memberships|length }})</h2>
+    {% for m in memberships %}
+      <div class="manage-row">
+        <div class="manage-person">
+          <strong>{{ m.user.get_full_name|default:m.user.email }}</strong>
+          {% if m.user_id == club.manager_id %}<span class="chip chip-gold ms-1">Manager</span>{% endif %}
+          <p class="muted">{{ m.user.email }}</p>
+        </div>
+        <form method="post" action="{% url 'clubs:set_role' club.slug m.pk %}">
+          {% csrf_token %}
+          <select class="form-select" name="role_id" aria-label="Title for {{ m.user.get_full_name|default:m.user.email }}">
+            <option value="">Member</option>
+            {% for role in roles %}
+              <option value="{{ role.pk }}" {% if role.pk == m.role_id %}selected{% endif %}>{{ role.name }}</option>
+            {% endfor %}
+          </select>
+          <button class="btn btn-outline btn-small" type="submit">Save title</button>
+        </form>
+        {% if m.user_id != club.manager_id %}
+          <form method="post" action="{% url 'clubs:remove_member' club.slug m.pk %}"
+                onsubmit="return confirm('Remove {{ m.user.get_full_name|default:m.user.email|escapejs }} from {{ club.name|escapejs }}?');">
+            {% csrf_token %}
+            <button class="btn btn-outline btn-small" type="submit">Remove</button>
+          </form>
+        {% endif %}
+      </div>
+    {% endfor %}
+  </section>
+
+  <section class="manage-section">
+    <h2 class="eyebrow">Roles</h2>
+    <p class="muted mb-2">Members with a role appear on the e-board, lowest order number first. Deleting a role makes anyone who held it a regular member.</p>
+    {% for role in roles %}
+      <div class="manage-row">
+        <div class="manage-person">
+          <strong>{{ role.name }}</strong>
+          <p class="muted">Order {{ role.order }} · {{ role.holder_count }} holder{{ role.holder_count|pluralize }}</p>
+        </div>
+        <form method="post" action="{% url 'clubs:delete_role' club.slug role.pk %}"
+              onsubmit="return confirm('Delete the {{ role.name|escapejs }} role?');">
+          {% csrf_token %}
+          <button class="btn btn-outline btn-small" type="submit">Delete</button>
+        </form>
+      </div>
+    {% empty %}
+      <p class="muted">No roles yet.</p>
+    {% endfor %}
+    <form class="d-flex gap-2 mt-3" method="post" action="{% url 'clubs:add_role' club.slug %}">
+      {% csrf_token %}
+      <input class="form-control" name="name" maxlength="60" required placeholder="New role, e.g. Treasurer" aria-label="New role name">
+      <input class="form-control manage-order" name="order" type="number" min="0" value="{{ roles|length|add:1 }}" aria-label="E-board order">
+      <button class="btn btn-gold" type="submit">Add role</button>
+    </form>
+  </section>
+
+  <section class="manage-section" id="transfer">
+    <h2 class="eyebrow">Transfer manager role</h2>
+    <p class="muted mb-2">The new manager can add members, set titles, and edit {{ club.name }}. You'll lose those abilities, and stay in the club as a regular member unless you choose to leave. Managers must transfer the role before leaving.</p>
+    {% if transfer_choices %}
+      <form class="d-flex flex-wrap align-items-center gap-2" method="post" action="{% url 'clubs:transfer' club.slug %}"
+            onsubmit="return confirm('Transfer the manager role? Only the new manager can give it back.');">
+        {% csrf_token %}
+        <select class="form-select w-auto" name="membership_id" required aria-label="New manager">
+          <option value="">Choose a member</option>
+          {% for m in transfer_choices %}
+            <option value="{{ m.pk }}">{{ m.user.get_full_name|default:m.user.email }}</option>
+          {% endfor %}
+        </select>
+        <label class="d-flex align-items-center gap-2 muted">
+          <input type="checkbox" name="leave" value="yes">
+          Leave the club after transferring
+        </label>
+        <button class="btn btn-maroon" type="submit">Transfer</button>
+      </form>
+    {% else %}
+      <p class="muted">Add at least one other member before you can transfer the manager role.</p>
+    {% endif %}
+  </section>
+
+</div>
+{% endblock %}

@@ -3,18 +3,38 @@
 {% block subtitle %}
   Registered BC organizations
 {% endblock %}
+{% block directory_action %}
+  <a class="btn btn-gold browse-clubs" href="{% url 'clubs:browse' %}">Browse Clubs</a>
+{% endblock %}
 {% block directory_detail %}
+{% for message in messages %}
+  <div class="alert {% if message.level_tag == 'error' %}alert-danger{% else %}alert-success{% endif %} py-2 mb-3">{{ message }}</div>
+{% endfor %}
+{% if club %}
   <header class="group-heading">
-    <img src="{% static 'core/images/image44.jpg' %}" alt="CS Club">
+    {% if club.logo %}<img src="{{ club.logo.url }}" alt="{{ club.name }}">{% endif %}
     <div>
-      <h2>CS Club</h2>
-      <p class="muted">112 members · Founded 2014</p>
+      <h2>{{ club.name }}</h2>
+      <p class="muted">{{ member_count }} member{{ member_count|pluralize }}{% if club.founded_year %} · Founded {{ club.founded_year }}{% endif %}</p>
     </div>
-    <button class="btn btn-gold ms-auto" type="button" disabled>Join Club Group Chat</button>
+    <div class="ms-auto d-flex gap-2">
+      <button class="btn btn-gold" type="button" disabled>Join Club Group Chat</button>
+      {% if is_manager %}
+      <a class="btn btn-outline-maroon" href="{% url 'clubs:manage' club.slug %}">Add Members</a>
+      <a class="btn btn-outline-maroon" href="{% url 'clubs:edit' club.slug %}">Edit Club</a>
+      {% endif %}
+      {% if is_member and not is_manager %}
+      <form method="post" action="{% url 'clubs:leave' club.slug %}" onsubmit="return confirm('Leave {{ club.name|escapejs }}?');">
+        {% csrf_token %}
+        <button class="btn btn-outline" type="submit">Leave Club</button>
+      </form>
+      {% endif %}
+      {% if is_manager %}
+      <a class="btn btn-outline" href="{% url 'clubs:manage' club.slug %}#transfer">Leave Club</a>
+      {% endif %}
+    </div>
   </header>
-  <p class="group-description">
-    BC's home for everything software: weekly workshops, a fall hackathon, and industry speaker nights. Open to all majors — no experience required.
-  </p>
+  <p class="group-description">{{ club.description }}</p>
   <h3 class="eyebrow">E-board</h3>
   <div class="row g-3">
     {% for name, role in officers %}
@@ -24,21 +44,14 @@
           <p class="muted">{{ role }}</p>
         </div>
       </div>
+    {% empty %}
+      <p class="muted">No e-board listed yet.</p>
     {% endfor %}
   </div>
   <h3 class="eyebrow mt-4">Upcoming events</h3>
-  <div class="row g-3">
-    <div class="col-md-6">
-      <div class="small-event">
-        <strong>Fall Hackathon signups</strong>
-        <p class="muted">42 going</p>
-      </div>
-    </div>
-    <div class="col-md-6">
-      <div class="small-event">
-        <strong>Resume Workshop w/ Career Center</strong>
-        <p class="muted">28 going</p>
-      </div>
-    </div>
-  </div>
+  <p class="muted">No upcoming events yet.</p>
+{% else %}
+  <h2>You're not in any clubs yet</h2>
+  <p class="muted">When a club adds you, it will appear here. <a href="{% url 'clubs:browse' %}">Browse clubs</a> to see what's on campus and how to join.</p>
+{% endif %}
 {% endblock %}
