@@ -1,0 +1,122 @@
+{% extends 'core/app_base.html' %}
+{% block page_header %}
+  <header class="page-header">
+    <h1>Connections</h1>
+    <a class="btn btn-gold" href="#suggested">+ New Connection</a>
+  </header>
+{% endblock %}
+{% block content %}
+  {# Everything inside #connections-live is refreshed every few seconds (see the script below). #}
+  <div id="connections-live">
+    {% if messages %}
+      <div class="connections-messages">
+        {% for message in messages %}
+          <p class="connections-message connections-message-{{ message.tags }}" role="status">{{ message }}</p>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    {# Search only looks inside the tab you're on, so the tab travels with the search. #}
+    <form class="connections-search" method="get" action="{% url 'connections:index' %}" role="search">
+      <input type="hidden" name="tab" value="{{ tab }}">
+      <input type="hidden" name="sort" value="{{ sort }}">
+      <input class="form-control" type="search" name="q" value="{{ query }}"
+             placeholder="Search {% if tab == 'received' %}received{% elif tab == 'sent' %}sent{% else %}connections{% endif %} by name, major or year"
+             aria-label="Search this tab">
+      <button class="btn btn-maroon" type="submit">Search</button>
+      {% if query %}
+        <a class="btn btn-outline" href="?tab={{ tab }}&sort={{ sort }}">Clear</a>
+      {% endif %}
+    </form>
+
+    <nav class="line-tabs" aria-label="Connection categories">
+      <a href="?tab=connections" {% if tab == 'connections' %}class="active" aria-current="page"{% endif %}>Connections</a>
+      <a href="?tab=received" {% if tab == 'received' %}class="active" aria-current="page"{% endif %}>Received ({{ received_count }})</a>
+      <a href="?tab=sent" {% if tab == 'sent' %}class="active" aria-current="page"{% endif %}>Sent ({{ sent_count }})</a>
+    </nav>
+
+    {% if tab == 'connections' and not query %}
+      <div class="connections-sort" aria-label="Sort connections">
+        <span class="muted">Sort:</span>
+        <a href="?tab=connections&sort=az" {% if sort == 'az' %}class="active" aria-current="true"{% endif %}>A–Z</a>
+        <a href="?tab=connections&sort=recent" {% if sort == 'recent' %}class="active" aria-current="true"{% endif %}>Most recent</a>
+      </div>
+    {% endif %}
+
+    <div class="connections-list">
+      {% for row in rows %}
+        {% include 'connections/components/connection_row.html' %}
+      {% empty %}
+        <p class="connections-empty muted">
+          {% if query %}
+            No one in this tab matches “{{ query }}”.
+          {% elif tab == 'received' %}
+            No pending requests right now.
+          {% elif tab == 'sent' %}
+            You haven't sent any requests that are still waiting.
+          {% else %}
+            No connections yet. Try someone from “Suggested for you” below.
+          {% endif %}
+        </p>
+      {% endfor %}
+    </div>
+
+    <section id="suggested" class="connections-suggested" aria-labelledby="suggested-title">
+      <h2 id="suggested-title" class="eyebrow">Suggested for you</h2>
+      {% for suggestion in suggestions %}
+        <div class="person-row">
+          {% if suggestion.photo_url %}
+            <img class="avatar" src="{{ suggestion.photo_url }}" alt="">
+          {% else %}
+            <span class="avatar avatar-blank"></span>
+          {% endif %}
+          <span class="person-name">
+            {{ suggestion.name }}{% if suggestion.year %} '{{ suggestion.year|slice:"-2:" }}{% endif %}
+            {% if suggestion.reason %}<span class="muted d-block">{{ suggestion.reason }}</span>{% endif %}
+          </span>
+          <div class="connection-actions ms-auto">
+            <form method="post" action="{% url 'connections:send' suggestion.person.id %}">
+              {% csrf_token %}
+              <input type="hidden" name="next" value="{{ request.get_full_path }}">
+              <button class="btn btn-small btn-gold" type="submit">Connect</button>
+            </form>
+            <form method="post" action="{% url 'connections:dismiss' suggestion.person.id %}">
+              {% csrf_token %}
+              <input type="hidden" name="next" value="{{ request.get_full_path }}">
+              <button class="btn btn-small btn-outline" type="submit" aria-label="Dismiss {{ suggestion.name }}">Dismiss</button>
+            </form>
+          </div>
+        </div>
+      {% empty %}
+        <p class="muted">No new suggestions right now.</p>
+      {% endfor %}
+    </section>
+  </div>
+
+  {# Keeps the page up to date: every 10 seconds, quietly fetch this same page and swap in the new lists. #}
+  {# It pauses while you're typing in the search box so it never wipes out what you typed. #}
+  <script>
+    (function () {
+      const REFRESH_MS = 10000;
+      setInterval(async function () {
+        const live = document.getElementById("connections-live");
+        if (!live || document.hidden || live.contains(document.activeElement) &&
+            document.activeElement.matches("input")) {
+          return;
+        }
+        try {
+          const response = await fetch(window.location.href, {headers: {"X-Requested-With": "fetch"}});
+          if (!response.ok || response.redirected) return;
+          const page = new DOMParser().parseFromString(await response.text(), "text/html");
+          const fresh = page.getElementById("connections-live");
+          if (fresh) {
+            fresh.querySelectorAll(".connections-messages").forEach(function (el) { el.remove(); });
+            live.innerHTML = fresh.innerHTML;
+          }
+        } catch (error) {
+          // Offline or the server restarted: just try again next time.
+        }
+      }, REFRESH_MS);
+    })();
+  </script>
+{% endblock %}
