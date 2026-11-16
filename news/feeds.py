@@ -41,7 +41,7 @@ SPORTS_WORDS = _words(
     "football", "basketball", "hockey", "baseball", "softball", "soccer", "lacrosse", "volleyball", "tennis",
     "swimming", "track and field", "cross country", "golf", "rowing", "sailing", "fencing", "skiing",
     "athletics", "athlete", "student-athlete", "coach", "quarterback", "running back", "ncaa", "acc", "bowl",
-    "playoff", "season", "roster", "recruit", "eagles", "game", "pre-game", "postgame", "win", "loss", "defeat",
+    "playoff", "season", "roster", "recruit", "eagles", "game", "pre-game", "postgame", "defeat",
     "tournament", "championship", "scoreboard", "tale of the tape", "report card", "cfp", "fenway", "conte forum",
     "hoop", "rally", "rallies", "victory", "victories", "touchdown", "td", "rushing", "defense", "offense",
     "streak", "knocks off", "pull away", "fall short", "falls short", "overtime", "halftime", "fighting irish",
