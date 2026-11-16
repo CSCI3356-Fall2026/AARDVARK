@@ -61,7 +61,7 @@
       <h2 class="eyebrow">Sources</h2>
       <p class="muted">
         Every story comes from a credited outlet and links to the original. BC Social doesn't publish its own news.
-        {% if refreshing %}Checking for new stories now.{% elif last_refreshed %}Last checked {{ last_refreshed|timesince }} ago.{% endif %}
+        {% if refreshing %}Checking for new stories now.{% elif last_checked %}Last checked {{ last_checked }}.{% endif %}
       </p>
       <ul>
         {% for s in sources %}
