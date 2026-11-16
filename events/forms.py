@@ -23,8 +23,9 @@ class EventForm(forms.ModelForm):
 
     class Meta:
         model = Event
-        fields = ["title", "date", "time", "location", "description", "category", "photo"]
-        widgets = {"description": forms.Textarea(attrs={"rows": 4}),
+        fields = ["title", "date", "time", "location", "map_x", "map_y", "description", "category", "photo"]
+        widgets = {"map_x": forms.HiddenInput, "map_y": forms.HiddenInput,
+                   "description": forms.Textarea(attrs={"rows": 4}),
                    "photo": EventPhotoInput(attrs={"accept": "image/jpeg,image/png,image/webp"})}
         labels = {"photo": "Cover photo (optional)"}
         help_texts = {"photo": "JPG, PNG, or WebP. Up to 5 MB and 20 megapixels."}
@@ -78,6 +79,8 @@ class EventForm(forms.ModelForm):
             if starts_at <= timezone.now():
                 raise forms.ValidationError("Choose a future date and time.")
             self.instance.starts_at = starts_at
+        if (data.get("map_x") is None) != (data.get("map_y") is None):
+            raise forms.ValidationError("Please place the map pin again.")
         names = ("crop_x", "crop_y", "crop_width", "crop_height")
         values = [data.get(name) for name in names]
         if any(value is not None for value in values):

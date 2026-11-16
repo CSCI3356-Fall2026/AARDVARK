@@ -17,7 +17,17 @@
     <form method="post" enctype="multipart/form-data">{% csrf_token %}
       {{ form.non_field_errors }}
       {% for field in form.hidden_fields %}{{ field }}{{ field.errors }}{% endfor %}
-      {% for field in form.visible_fields %}<label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.help_text %}<p class="muted">{{ field.help_text }}</p>{% endif %}{{ field.errors }}{% endfor %}
+      {% for field in form.visible_fields %}<label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.help_text %}<p class="muted">{{ field.help_text }}</p>{% endif %}{{ field.errors }}
+        {% if field.name == "location" %}
+          {# Optional: tap or drag to put the event on the homepage map. Saved as % of the map image. #}
+          <p class="pin-label">Where on campus? <span class="muted">Tap the map to drop a pin, then drag to adjust. Optional.</span></p>
+          <div class="pin-picker" data-pin-picker>
+            {% include 'core/components/campus_map.html' %}
+            <button type="button" class="campus-marker pin-handle" aria-label="Event pin. Use arrow keys to move." {% if form.map_x.value is None or form.map_x.value == "" %}hidden{% endif %} style="--x: {{ form.map_x.value|default:50 }}%; --y: {{ form.map_y.value|default:62 }}%"></button>
+          </div>
+          <button type="button" class="btn btn-outline-maroon btn-sm mb-3" data-pin-clear {% if form.map_x.value is None or form.map_x.value == "" %}hidden{% endif %}>Remove pin</button>
+        {% endif %}
+      {% endfor %}
       <section id="photo-cropper" hidden data-photo="{% if event.original_photo %}{{ event.original_photo.url }}{% elif event.photo %}{{ event.photo.url }}{% endif %}" aria-label="Crop cover photo">
         <p>Drag any edge or corner to crop your photo. Drag inside the selection to reposition it. Use arrow keys for fine adjustments.</p>
         <div class="crop-stage">
@@ -45,4 +55,4 @@
 </div>
 {% endblock %}
 
-{% block extra_js %}<script src="{% static 'events/crop.js' %}?v=4" defer></script>{% endblock %}
+{% block extra_js %}<script src="{% static 'events/crop.js' %}?v=4" defer></script><script src="{% static 'events/pin.js' %}" defer></script>{% endblock %}

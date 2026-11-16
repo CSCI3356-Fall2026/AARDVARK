@@ -54,6 +54,35 @@
           </select>
           </div>
         </div>
+        <div class="col-md-6">
+          <label class="eyebrow" for="school">School <span>— optional</span></label>
+          <select id="school" name="school" class="form-select">
+            <option value="">Select school</option>
+            {% for value, label in school_choices %}
+            <option value="{{ value }}" {% if value == profile.school %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-6">
+          <span class="eyebrow">Minor <span>— optional</span></span>
+          <div id="minor-tags" class="input-chip-group">
+            {% for minor in profile.minors %}
+              <span class="chip chip-outline">
+                {{ minor }}
+                <input type="hidden" name="minors" value="{{ minor }}">
+                <button type="button" class="remove-major" aria-label="Remove {{ minor }}">×</button>
+              </span>
+            {% endfor %}
+            <select id="add-minor" class="chip add-tag" aria-label="Add a minor">
+              <option value="">+ Add Minor</option>
+              {% for major in all_majors %}<option value="{{ major }}">{{ major }}</option>{% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <label class="eyebrow" for="pronouns">Pronouns <span>— optional</span></label>
+          <input id="pronouns" name="pronouns" class="form-control" maxlength="40" placeholder="e.g. she/her, they/them" value="{{ profile.pronouns }}">
+        </div>
       </div>
       <label class="eyebrow" for="bio">
         Bio
@@ -93,5 +122,5 @@
     </section>
   </div>
   </form>
-  <script src="{% static 'accounts/profile_edit.js' %}"></script>
+  <script src="{% static 'accounts/profile_edit.js' %}?v=2"></script>
 {% endblock %}

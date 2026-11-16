@@ -31,6 +31,8 @@
           <h3 class="eyebrow">Class year</h3>
           <p class="field-value">{{ profile.year }}</p>
         </div>
+        {% if profile.school_label %}<div class="col-md-6"><h3 class="eyebrow">School</h3><p class="field-value">{{ profile.school_label }}</p></div>{% endif %}
+        {% if profile.pronouns %}<div class="col-md-6"><h3 class="eyebrow">Pronouns</h3><p class="field-value">{{ profile.pronouns }}</p></div>{% endif %}
         <div class="col-md-6">
           <h3 class="eyebrow">Major</h3>
           <div class="chip-row">
@@ -39,6 +41,12 @@
             {% endfor %}
           </div>
         </div>
+        {% if profile.minors %}
+        <div class="col-md-6">
+          <h3 class="eyebrow">Minor</h3>
+          <div class="chip-row">{% for minor in profile.minors %}<span class="chip chip-outline">{{ minor }}</span>{% endfor %}</div>
+        </div>
+        {% endif %}
       </div>
       <h3 class="eyebrow">Bio</h3>
       <p>{{ profile.bio }}</p>

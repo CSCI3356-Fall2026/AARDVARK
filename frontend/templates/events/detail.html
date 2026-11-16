@@ -23,6 +23,13 @@
     {% if going %}<p>You’re going.</p><form method="post" action="{% url 'events:cancel_rsvp' event.pk %}">{% csrf_token %}<button class="btn btn-outline-maroon rsvp-button">Cancel RSVP</button></form>
     {% elif event.has_started %}<p>This event has already started.</p>
     {% else %}<form method="post" action="{% url 'events:rsvp' event.pk %}">{% csrf_token %}<button class="btn btn-gold rsvp-button">RSVP — I'm going</button></form>{% endif %}
+    {% if event.map_x is not None %}
+      <h3 class="mt-4">Where on campus</h3>
+      <div class="event-map">
+        {% include 'core/components/campus_map.html' %}
+        <span class="campus-marker" style="--x: {{ event.map_x|stringformat:'.2f' }}%; --y: {{ event.map_y|stringformat:'.2f' }}%" role="img" aria-label="{{ event.location }} on the campus map"></span>
+      </div>
+    {% endif %}
   </aside>
 </div>
 {% endblock %}

@@ -41,6 +41,17 @@
         const chip = makeChip(value, "majors", "chip chip-maroon", "remove-major");
         majorContainer.insertBefore(chip, majorSelect);
     });
+// Minor chips (same list as majors)
+    const minorSelect = document.getElementById("add-minor");
+    const minorContainer = document.getElementById("minor-tags");
+
+    minorSelect.addEventListener("change", function() {
+        const value = minorSelect.value;
+        minorSelect.value = "";
+        if (!value || alreadyAdded(minorContainer, "minors", value)) return;
+        const chip = makeChip(value, "minors", "chip chip-outline", "remove-major");
+        minorContainer.insertBefore(chip, minorSelect);
+    });
 // Interest chips
     const MAX_TAGS = 10;
     const tagInput = document.getElementById("add-interest");

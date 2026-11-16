@@ -1,6 +1,7 @@
 from pathlib import Path
 from uuid import uuid4
 from django.conf import settings
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.urls import reverse
 from django.utils import timezone
@@ -26,6 +27,9 @@ class Event(models.Model):
     organizer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="organized_events")
     photo = models.ImageField(upload_to=event_photo_path, blank=True)
     original_photo = models.ImageField(upload_to=event_photo_path, blank=True)
+    # Where the organizer dropped the pin, as % of the campus map image (core/images/campus_plan.png).
+    map_x = models.FloatField(null=True, blank=True, validators=[MinValueValidator(0), MaxValueValidator(100)])
+    map_y = models.FloatField(null=True, blank=True, validators=[MinValueValidator(0), MaxValueValidator(100)])
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
