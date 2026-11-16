@@ -61,6 +61,8 @@ LOCAL_WORDS = _words(
     "boston", "brighton", "newton", "chestnut hill", "brookline", "massachusetts", "mbta", "green line",
     "mayor", "city council", "neighborhood", "metro",
 )
+# A Google News headline must name BC to be shown.
+ABOUT_BC = re.compile(r"\b(?:boston college|bc|eagles|chestnut hill|heights)\b")
 CATEGORY_TOPICS = {
     "sports": Topic.SPORTS,
     "metro": Topic.LOCAL,
@@ -145,11 +147,31 @@ def page_details(url):
 
     title = re.search(r"<title[^>]*>([^<]*)", page, re.I)
     image = meta("og:image:secure_url") or meta("og:image")
+    # BC News bylines end with the month only: "Kathleen Sullivan | University Communications | November 2026".
+    byline = re.search(r"\|\s*([A-Z][a-z]+ \d{4})\s*<", page)
+    try:
+        month = datetime.strptime(byline.group(1), "%B %Y").date() if byline else None
+    except ValueError:
+        month = None
     return {
         "title": clean_text(title.group(1)) if title else "",
         "description": meta("og:description") or meta("description"),
         "image": urljoin(url, image) if image else "",
+        "month": month,
     }
+
+
+def estimated_date(month, position, now):
+    """A date for a story that only says which month it ran, keeping the list's newest-first order.
+    This month's stories are spread between the 1st and now; older months sit mid-month."""
+    if month is None:
+        return now - timedelta(minutes=position)
+    local_now = timezone.localtime(now)
+    if (month.year, month.month) != (local_now.year, local_now.month):
+        return timezone.make_aware(datetime(month.year, month.month, 15, 12))
+    month_start = local_now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    step = min((local_now - month_start) / 12, timedelta(days=1))
+    return max(now - step * position, month_start)
 
 
 def _find(element, *paths):
@@ -217,6 +239,8 @@ def read_google_news(source):
         title = clean_text(_text(item, "title"))
         if title.endswith(f" - {publisher}"):
             title = title[: -len(publisher) - 3]
+        if not ABOUT_BC.search(title.lower()):
+            continue  # Search hits that only mention BC in passing (e.g. league-wide rankings).
         stories.append({
             "title": title,
             "url": _text(item, "link"),
@@ -276,6 +300,7 @@ def save_stories(source, stories):
                 story["title"] = details["title"]
                 story["summary"] = details.get("description") or story.get("summary", "")
             story["image"] = story.get("image") or details.get("image", "")
+            story["month"] = details.get("month")
         if not story.get("title"):
             continue
         summary = clean_text(story.get("summary", ""), limit=280)
@@ -292,8 +317,7 @@ def save_stories(source, stories):
             author=story.get("author", "")[:200],
             image_url=story.get("image", "")[:1000],
             topic=topic,
-            # Undated stories keep their homepage order: each one a minute older than the one above it.
-            published_at=story.get("published") or now - timedelta(minutes=position),
+            published_at=story.get("published") or estimated_date(story.get("month"), position, now),
         ))
     Article.objects.bulk_create(added, ignore_conflicts=True)
     return len(added)
