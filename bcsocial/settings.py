@@ -25,6 +25,7 @@ INSTALLED_APPS = [
     "events.apps.EventsConfig",
     "marketplace.apps.MarketplaceConfig",
     "clubs",
+    "news.apps.NewsConfig",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
