@@ -12,7 +12,11 @@
         </p>
       </header>
       {% for group in groups %}
-        {% include 'clubs/components/directory_item.html' with selected=forloop.first %}
+        {% if group.url %}
+          {% include 'clubs/components/directory_item.html' with selected=group.selected %}
+        {% else %}
+          {% include 'clubs/components/directory_item.html' with selected=forloop.first %}
+        {% endif %}
       {% endfor %}
       {% block directory_action %}
       {% endblock %}

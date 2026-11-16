@@ -12,7 +12,7 @@ urlpatterns = [
         path("", accounts_views.profile_view, name="profile"),
         path("edit/", accounts_views.profile_edit, name="edit"),
     ], "accounts"))),
-    path("clubs/", include(([path("", views.clubs, name="index")], "clubs"))),
+    path("clubs/", include("clubs.urls")),
     path("community/", views.community, name="community"),
     path("connections/", include(([path("", views.connections, name="index")], "connections"))),
     path("messages/", include(([

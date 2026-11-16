@@ -86,7 +86,7 @@ select.chip.add-tag {appearance: none; -webkit-appearance: none; width: auto; ma
 .clubs-label { margin-top: 28px; }
 .club-role { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 10px; width: 100%; font-size: 11px; }
 .club-role strong { font-weight: 600; }
-.role-badge { background: var(--bc-maroon); color: white; font-size: 9px; padding: 2px 8px; }
+.role-badge { background: var(--bc-maroon); color: white; font-size: 9px; padding: 2px 8px; white-space: nowrap; flex-shrink: 0; }
 .profile-fields { padding: 40px 36px; }
 .profile-fields > .eyebrow { margin-top: 24px; }
 .field-value { font-weight: 600; font-size: 16px; }
@@ -129,11 +129,29 @@ select.chip.add-tag {appearance: none; -webkit-appearance: none; width: auto; ma
 .officer { padding: 18px 16px; background: #f8f5ee; min-height: 62px; font-size: 12px; }
 .officer p, .small-event p { margin-top: 4px; }
 .small-event { border: 1px solid var(--bc-line); padding: 14px 16px; font-size: 12px; }
-.create-community { margin: auto 26px 18px; }
+.create-community, .browse-clubs { margin: auto 26px 18px; }
 .community-event { background: #f8f5ee; padding: 16px; display: flex; align-items: center; gap: 16px; }
 .community-event > img { width: 44px; height: 44px; object-fit: cover; }
 .community-event h3 { font-size: 13px; margin-bottom: 6px; }
 .community-note { margin-top: auto; padding-top: 32px; font-size: 10px; }
+.club-card { border: 1px solid var(--bc-line); padding: 18px; height: 100%; display: flex; flex-direction: column; gap: 8px; }
+.club-card-heading { display: flex; align-items: center; gap: 12px; }
+.club-card-heading img { width: 44px; height: 44px; object-fit: contain; flex-shrink: 0; }
+.club-card-heading h2 { font-size: 16px; }
+.club-card .eyebrow { margin: 10px 0 0; }
+.club-card-link { margin-top: auto; padding-top: 10px; font-weight: 600; color: var(--bc-maroon); }
+.manage-page { max-width: 860px; }
+.manage-section { margin-bottom: 40px; }
+.manage-section .alert { margin-bottom: 12px; }
+.manage-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 0; border-bottom: 1px solid var(--bc-line); }
+.manage-person { flex: 1; min-width: 200px; }
+.manage-row form { display: flex; align-items: center; gap: 8px; }
+.manage-row .form-select { width: auto; padding-top: 6px; padding-bottom: 6px; }
+.manage-order { width: 90px; flex: none; }
+.edit-club { max-width: 720px; }
+.edit-field { margin-bottom: 20px; }
+.edit-field .eyebrow { margin-bottom: 6px; }
+.current-logo { display: block; width: 66px; height: 66px; object-fit: contain; margin-bottom: 8px; }
 /* Connections and inbox (slides 8–9) */
 .line-tabs { display: flex; gap: 28px; align-items: stretch; padding: 0 var(--page-padding); border-bottom: 1px solid var(--bc-line); }
 .line-tabs > * { display: block; border: 0; border-bottom: 2px solid transparent; padding: 14px 0 12px; color: var(--bc-muted); font-size: 12px; background: none; }
@@ -285,7 +303,7 @@ select.chip.add-tag {appearance: none; -webkit-appearance: none; width: auto; ma
   .suggested-clubs { margin-top: 24px; }
   .directory-rail header { padding: 20px; }
   .directory-item { min-height: 50px; padding: 10px 20px; }
-  .create-community { margin: 18px 20px; align-self: flex-start; }
+  .create-community, .browse-clubs { margin: 18px 20px; align-self: flex-start; }
   .directory-detail { padding: 24px 20px; }
   .group-heading h2 { font-size: 22px; }
   .group-heading > img { width: 52px; height: 52px; }

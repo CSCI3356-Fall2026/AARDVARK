@@ -27,8 +27,6 @@ class Club(models.Model):
         if not self.slug:
             self.slug = slugify(self.name)
         super().save(*args, **kwargs)
-        if self.manager_id:
-            ClubMember.objects.get_or_create(club=self, user_id=self.manager_id)
 
     def is_manager(self, user):
         return user.is_authenticated and self.manager_id == user.id

@@ -84,8 +84,11 @@
         <span>— set from the Clubs page, shown here read-only</span>
       </h2>
       <div class="chip-row">
-        <span class="chip chip-neutral">CS Club — VP</span>
-        <span class="chip chip-neutral">Boston College Club Cycling — Member</span>
+        {% for name, role in profile.clubs %}
+          <span class="chip chip-neutral">{{ name }} — {{ role }}</span>
+        {% empty %}
+          <p class="muted">Not in any clubs yet.</p>
+        {% endfor %}
       </div>
     </section>
   </div>
