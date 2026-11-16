@@ -22,5 +22,5 @@ urlpatterns = [
         path("marketplace/", marketplace_views.inbox, name="marketplace"),
     ], "messaging"))),
     path("events/", include("events.urls")),
-    path("news/", include(([path("", views.news, name="index")], "news"))),
+    path("news/", include("news.urls")),
 ]

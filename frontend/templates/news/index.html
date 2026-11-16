@@ -1,35 +1,73 @@
 {% extends 'core/app_base.html' %}
+{% load static %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'news/news.css' %}">{% endblock %}
 {% block content %}
   <div class="search-toolbar news-toolbar">
-    {% include 'core/components/search_bar.html' with label='Search news' placeholder='Search news…' %}
-    <div class="category-tabs">
-      <button class="btn btn-gold" type="button" disabled aria-current="true">All</button>
-      <button class="btn btn-outline" type="button" disabled>Academics</button>
-      <button class="btn btn-outline" type="button" disabled>Sports</button>
-      <button class="btn btn-outline" type="button" disabled>Campus Life</button>
-      <button class="btn btn-outline" type="button" disabled>Local</button>
-    </div>
+    <form class="search-control" method="get" role="search">
+      <img src="{% static 'core/images/image120.png' %}" alt="">
+      <input class="form-control" type="search" name="q" value="{{ query }}" aria-label="Search news" placeholder="Search news…">
+      {% if topic %}<input type="hidden" name="topic" value="{{ topic }}">{% endif %}
+      {% if source %}<input type="hidden" name="source" value="{{ source.key }}">{% endif %}
+    </form>
+    <nav class="category-tabs" aria-label="Topics">
+      {% for tab in topic_tabs %}
+        <a class="btn {% if tab.active %}btn-gold{% else %}btn-outline{% endif %}" href="{{ tab.url }}"{% if tab.active %} aria-current="page"{% endif %}>{{ tab.label }}</a>
+      {% endfor %}
+    </nav>
   </div>
+
   <div class="browse-content news-content">
-    <section>
-      <h2 class="eyebrow">Boston College</h2>
+    <nav class="news-sources" aria-label="Sources">
+      {% for chip in source_chips %}
+        <a class="news-source-chip{% if chip.active %} active{% endif %}" href="{{ chip.url }}"{% if chip.active %} aria-current="page"{% endif %}>
+          {{ chip.label }}{% if chip.count %} <span>{{ chip.count }}</span>{% endif %}
+        </a>
+      {% endfor %}
+    </nav>
+
+    <h2 class="eyebrow">
+      {% if query %}Results for “{{ query }}”{% elif source %}{{ source.name }} <span>· {{ source.about }}</span>{% else %}Latest from around Boston College{% endif %}
+      <span>· {{ page.paginator.count }} stor{{ page.paginator.count|pluralize:"y,ies" }}</span>
+    </h2>
+
+    {% if articles %}
       <div class="row g-3">
-        {% for article in bc_news %}
-          <div class="col-md-4">
+        {% for article in articles %}
+          <div class="col-sm-6 col-lg-4">
             {% include 'news/components/news_card.html' %}
           </div>
         {% endfor %}
       </div>
-    </section>
-    <section class="mt-4">
-      <h2 class="eyebrow">Today</h2>
-      <div class="row g-3">
-        {% for article in today_news %}
-          <div class="col-md-4">
-            {% include 'news/components/news_card.html' %}
-          </div>
-        {% endfor %}
+      {% if previous_url or next_url %}
+        <nav class="news-pages" aria-label="Pages">
+          {% if previous_url %}<a class="btn btn-outline" href="{{ previous_url }}">← Newer</a>{% endif %}
+          <span class="muted">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+          {% if next_url %}<a class="btn btn-outline" href="{{ next_url }}">Older →</a>{% endif %}
+        </nav>
+      {% endif %}
+    {% elif not has_any %}
+      <div class="news-empty">
+        <p><strong>Getting the latest stories…</strong></p>
+        <p class="muted">This takes a few seconds the first time. Refresh the page in a moment.</p>
       </div>
-    </section>
+    {% else %}
+      <div class="news-empty">
+        <p><strong>No stories match.</strong></p>
+        <p class="muted">Try another search or topic, or <a href="?">see all news</a>.</p>
+      </div>
+    {% endif %}
+
+    <footer class="news-credits">
+      <h2 class="eyebrow">Sources</h2>
+      <p class="muted">
+        Every story comes from a credited outlet and links to the original. BC Social doesn't publish its own news.
+        {% if refreshing %}Checking for new stories now.{% elif last_refreshed %}Last checked {{ last_refreshed|timesince }} ago.{% endif %}
+      </p>
+      <ul>
+        {% for s in sources %}
+          <li><a href="{{ s.homepage }}" target="_blank" rel="noopener noreferrer">{{ s.name }}</a> <span class="muted">— {{ s.about }}</span></li>
+        {% endfor %}
+      </ul>
+    </footer>
   </div>
 {% endblock %}

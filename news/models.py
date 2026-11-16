@@ -1,4 +1,5 @@
 from django.db import models
+from django.utils import timezone
 
 
 class Topic(models.TextChoices):
@@ -27,3 +28,17 @@ class Article(models.Model):
 
     def __str__(self):
         return f"{self.publisher}: {self.title}"
+
+    @property
+    def age(self):
+        """Short label for how old the story is: "just now", "3h ago", "2d ago", then the date."""
+        seconds = (timezone.now() - self.published_at).total_seconds()
+        if seconds < 60 * 60:
+            minutes = int(seconds // 60)
+            return f"{minutes}m ago" if minutes > 0 else "just now"
+        if seconds < 24 * 60 * 60:
+            return f"{int(seconds // 3600)}h ago"
+        if seconds < 7 * 24 * 60 * 60:
+            return f"{int(seconds // 86400)}d ago"
+        local = timezone.localtime(self.published_at)
+        return f"{local:%b} {local.day}" if local.year == timezone.localtime().year else f"{local:%b} {local.day}, {local.year}"

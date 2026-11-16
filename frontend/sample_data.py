@@ -52,16 +52,6 @@ LISTINGS = [
     {"title": "Bluetooth Speaker", "price": "$30", "image": "image155.jpg"},
     {"title": "Longboard", "price": "$60", "image": "image162.jpg"},
 ]
-BC_NEWS = [
-    {"title": "BC Eagles clinch bid for ACC tournament", "meta": "The Heights · 3h ago", "image": "image184.png"},
-    {"title": "UGBC announces fall concert lineup", "meta": "BC Social News · 6h ago", "image": "image179.jpg"},
-    {"title": "Dining hall hours extend for finals week", "meta": "BC Social News · 1d ago", "image": "image188.jpg"},
-]
-TODAY_NEWS = [
-    {"title": "MBTA announces Green Line weekend closures", "meta": "Wire · 4h ago", "image": "image183.png"},
-    {"title": "Fed holds rates steady, cites slowing inflation", "meta": "Wire · 8h ago", "image": "image180.png"},
-    {"title": "Nor’easter expected to bring snow this weekend", "meta": "Wire · 10h ago", "image": "image186.png"},
-]
 CONVERSATIONS = {
     "individual": {
         "title": "Walter Waverly '27", "subtitle": "Connection since Sept 2026", "is_person": True, "placeholder": "Write a message…",

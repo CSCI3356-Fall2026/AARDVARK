@@ -1,8 +1,19 @@
-{% load static %}
-<article class="news-card">
-  {% include 'core/components/prototype_image.html' with image=article.image image_class='news-image' %}
-  <div class="card-caption">
-    <h3>{{ article.title }}</h3>
-    <p class="muted">{{ article.meta }}</p>
-  </div>
-</article>
+{# One story. Opens the original article on the outlet's own site. #}
+<a class="news-card-link" href="{{ article.url }}" target="_blank" rel="noopener noreferrer">
+  <article class="news-card">
+    {% if article.image_url %}
+      {% include 'core/components/framed_image.html' with src=article.image_url frame_class='news-image' %}
+    {% else %}
+      <div class="news-image news-image-text" aria-hidden="true"><span>{{ article.publisher }}</span></div>
+    {% endif %}
+    <div class="card-caption">
+      <p class="news-topic">{{ article.get_topic_display }}</p>
+      <h3>{{ article.title }}</h3>
+      {% if article.summary %}<p class="news-summary">{{ article.summary }}</p>{% endif %}
+      <p class="muted">
+        <strong>{{ article.publisher }}</strong>{% if article.author %} · {{ article.author }}{% endif %}
+        · <time datetime="{{ article.published_at|date:'c' }}">{{ article.age }}</time>
+      </p>
+    </div>
+  </article>
+</a>
