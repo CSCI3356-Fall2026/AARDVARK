@@ -6,12 +6,15 @@ MAX_PHOTO_MB = 5
 class ProfileForm(forms.ModelForm):
     class Meta:
         model = Profile
-        fields = ["photo", "class_year", "bio"]
-        labels = {"class_year": "Class Year"}
+        fields = ["photo", "class_year", "school", "pronouns", "bio"]
+        labels = {"class_year": "Class Year", "school": "School", "pronouns": "Pronouns"}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["class_year"].required = True
+
+    def clean_pronouns(self):
+        return " ".join(self.cleaned_data.get("pronouns", "").split())
 
     def clean_photo(self):
         photo = self.cleaned_data.get("photo")

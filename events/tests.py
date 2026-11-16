@@ -42,6 +42,22 @@ class EventTests(TestCase):
         self.assertContains(response, 'Meet other students.')
         self.assertContains(response, '0 going')
 
+    def test_map_pin_saved_and_shown_on_home(self):
+        self.client.post(reverse('events:create'), {**self.data, 'map_x': '62.3', 'map_y': '74'})
+        event = Event.objects.get(title='New gathering')
+        self.assertEqual((event.map_x, event.map_y), (62.3, 74))
+        response = self.client.get(reverse('home'))
+        self.assertContains(response, '--x: 62.30%; --y: 74.00%')
+        self.assertEqual(len(response.context['pins']), 1)  # The unpinned study session stays off the map.
+        self.assertContains(self.client.get(event.get_absolute_url()), 'Where on campus')
+        self.assertNotContains(self.client.get(self.url('detail')), 'Where on campus')
+
+    def test_invalid_map_pin_is_rejected(self):
+        for bad in ({'map_x': '50'}, {'map_x': '150', 'map_y': '50'}, {'map_x': '-1', 'map_y': '50'}, {'map_x': 'x', 'map_y': '5'}):
+            with self.subTest(bad=bad):
+                self.client.post(reverse('events:create'), {**self.data, **bad})
+                self.assertFalse(Event.objects.filter(title='New gathering').exists())
+
     def test_invalid_dates_and_required_fields(self):
         for bad in ({'title': ' '}, {'location': ''}, {'description': ''}, {'date': 'invalid'},
                     {'time': '25:00'}, {'category': 'bad'}, {'date': '2020-01-01'},
@@ -104,7 +120,9 @@ class EventTests(TestCase):
 
     def test_home_and_global_search_use_real_events(self):
         past = Event.objects.create(title='Past meeting', starts_at=timezone.now()-timedelta(days=1),
-            location='Conte Forum', description='Already happened', organizer=self.owner)
+            location='Conte Forum', description='Already happened', organizer=self.owner, map_x=60, map_y=70)
+        self.event.map_x, self.event.map_y = 46.6, 64
+        self.event.save()
         response = self.client.get(reverse('home'))
         self.assertContains(response, self.event.get_absolute_url())
         self.assertNotContains(response, past.title)

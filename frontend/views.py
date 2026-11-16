@@ -70,22 +70,28 @@ def _cluster_pins(events):
     return pins
 
 
+def _profile_line(user):
+    """"Class of 2027 · Computer Science · Minor in Economics" from the student's own profile."""
+    profile = getattr(user, "profile", None)
+    if profile is None:
+        return ""
+    parts = [f"Class of {profile.class_year}"] if profile.class_year else []
+    parts += [major.name for major in profile.majors.all()]
+    minors = [minor.name for minor in profile.minors.all()]
+    if minors:
+        parts.append("Minor in " + " & ".join(minors))
+    return " · ".join(parts)
+
+
 @require_GET
 def home(request):
     available = Listing.objects.filter(status=Listing.Status.AVAILABLE)
     upcoming = Event.objects.filter(starts_at__gte=timezone.now()).select_related("organizer")[:8]
     today = [{"title": e.title, "time": timezone.localtime(e.starts_at).strftime("%b %d · %I:%M %p"),
-              "place": e.location, "href": e.get_absolute_url()} for e in upcoming]
-    # Reuse the prototype's known campus positions; never invent a pin for an unknown location.
-    places = {"corcoran commons": (53, 60.5), "stokes hall": (48.4, 62),
-              "gasson hall": (46.6, 64), "conte forum": (62.3, 74)}
-    mapped = []
-    for item in today:
-        for place, (x, y) in places.items():
-            if item["place"].lower().startswith(place):
-                mapped.append({**item, "x": x, "y": y})
-                break
-    return _page(request, "core/home.html", "Home", "home", people=samples.SUGGESTED_PEOPLE, today=today, pins=_cluster_pins(mapped),
+              "place": e.location, "href": e.get_absolute_url(), "x": e.map_x, "y": e.map_y} for e in upcoming]
+    # Only events whose organizer dropped a pin go on the map; the rest still show in the list.
+    mapped = [item for item in today if item["x"] is not None]
+    return _page(request, "core/home.html", "Home", "home", profile_line=_profile_line(request.user), people=samples.SUGGESTED_PEOPLE, today=today, pins=_cluster_pins(mapped),
                  marketplace_listings=available.select_related("seller")[:1],
                  new_listings=available.filter(created_at__gte=timezone.now() - timedelta(days=1)).count())
 
