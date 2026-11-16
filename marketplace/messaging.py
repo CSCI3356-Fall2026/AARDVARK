@@ -6,7 +6,7 @@ operations with their shared conversation API without changing listing views.
 """
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Exists, OuterRef, Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 
@@ -15,6 +15,22 @@ from .models import Listing, MarketplaceConversation, MarketplaceMessage
 
 def conversations_for(user):
     return MarketplaceConversation.objects.filter(Q(buyer=user) | Q(seller=user)).select_related("listing", "buyer", "seller")
+
+
+def unread_count(user):
+    """Conversations with a message from the other participant since this user last opened them."""
+    from_other = MarketplaceMessage.objects.filter(conversation=OuterRef("pk")).exclude(sender=user)
+    count = 0
+    for role in ("buyer", "seller"):
+        mine = MarketplaceConversation.objects.filter(**{role: user})
+        count += mine.filter(**{f"{role}_read_at__isnull": True}).filter(Exists(from_other)).count()
+        count += mine.filter(Exists(from_other.filter(created_at__gt=OuterRef(f"{role}_read_at")))).count()
+    return count
+
+
+def mark_read(*, conversation, user):
+    role = "buyer" if user.pk == conversation.buyer_id else "seller"
+    MarketplaceConversation.objects.filter(pk=conversation.pk).update(**{f"{role}_read_at": timezone.now()})
 
 
 @transaction.atomic

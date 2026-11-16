@@ -1,5 +1,9 @@
 {% if listing.photo %}
-  <img class="{{ photo_class }}" src="{{ listing.photo.url }}" alt="{{ listing.title }}">
+  {% if photo_class == 'conversation-avatar' %}
+    <img class="{{ photo_class }}" src="{{ listing.photo.url }}" alt="{{ listing.title }}">
+  {% else %}
+    {% include 'core/components/framed_image.html' with src=listing.photo.url alt=listing.title frame_class=photo_class %}
+  {% endif %}
 {% else %}
   <span class="market-photo-placeholder {{ photo_class }}" role="img" aria-label="No photo provided">No photo</span>
 {% endif %}

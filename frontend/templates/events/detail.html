@@ -1,33 +1,35 @@
 {% extends 'core/app_base.html' %}
 {% load static %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'events/detail.css' %}?v=2">{% endblock %}
 {% block content %}
-  <div class="event-detail-layout">
-    <article class="event-detail">
-      {% include 'core/components/prototype_image.html' with image='image46.png' image_class='concert-banner' alt='BC Fall Concert' %}
-      <h2>UGBC Fall Concert</h2>
-      <div class="event-meta">
-        <span>
-          <img src="{% static 'core/images/image129.png' %}" alt="">
-          Friday, Oct 3 · 8:00 PM
-        </span>
-        <span>
-          <img src="{% static 'core/images/image130.png' %}" alt="">
-          Conte Forum
-        </span>
+{% for message in messages %}<p class="alert alert-info">{{ message }}</p>{% endfor %}
+<div class="event-detail-layout event-page">
+  <article class="event-detail">
+    {% if event.photo %}<img class="event-cover-photo" src="{{ event.photo.url }}" alt="Cover for {{ event.title }}">{% endif %}
+    <p class="event-category">{{ event.get_category_display }}</p>
+    <h2>{{ event.title }}</h2>
+    <dl class="event-facts"><div><dt>Date &amp; time</dt><dd>{{ event.starts_at|date:"l, F j, Y" }}<br>{{ event.starts_at|date:"g:i A" }} · Boston time</dd></div><div><dt>Location</dt><dd>{{ event.location }}</dd></div><div><dt>Organized by</dt><dd>{{ event.organizer_name }}</dd></div></dl>
+    <section class="event-description"><h3>About this event</h3>{{ event.description|linebreaks }}</section>
+    <div class="event-actions">
+    <a class="btn btn-outline-maroon" href="{% url 'events:index' %}">All events</a>
+    {% if event.organizer_id == request.user.pk %}
+      <a class="btn btn-outline-maroon" href="{% url 'events:edit' event.pk %}">Edit Event</a>
+      <a class="btn btn-outline-maroon" href="{% url 'events:delete' event.pk %}">Delete Event</a>
+    {% endif %}
+    </div>
+  </article>
+  <aside class="attendees">
+    <h3>Join the event</h3><p class="event-count">{{ event.attendee_count }} going</p><p class="event-rsvp-note">Open to BC students. Let the organizer know you’re coming.</p>
+    {% if going %}<p>You’re going.</p><form method="post" action="{% url 'events:cancel_rsvp' event.pk %}">{% csrf_token %}<button class="btn btn-outline-maroon rsvp-button">Cancel RSVP</button></form>
+    {% elif event.has_started %}<p>This event has already started.</p>
+    {% else %}<form method="post" action="{% url 'events:rsvp' event.pk %}">{% csrf_token %}<button class="btn btn-gold rsvp-button">RSVP — I'm going</button></form>{% endif %}
+    {% if event.map_x is not None %}
+      <h3 class="mt-4">Where on campus</h3>
+      <div class="event-map">
+        {% include 'core/components/campus_map.html' %}
+        <span class="campus-marker" style="--x: {{ event.map_x|stringformat:'.2f' }}%; --y: {{ event.map_y|stringformat:'.2f' }}%" role="img" aria-label="{{ event.location }} on the campus map"></span>
       </div>
-      <p>
-        Annual UGBC-hosted concert to kick off the fall semester — student performers, food trucks, and a surprise headliner. Open to all BC students, RSVP appreciated for headcount.
-      </p>
-    </article>
-    <aside class="attendees">
-      <h3 class="eyebrow">Connections going (3)</h3>
-      {% for person in people %}
-        {% include 'core/components/person_row.html' %}
-      {% endfor %}
-      <button type="button" class="btn btn-gold rsvp-button" disabled>
-        <img src="{% static 'core/images/image128.png' %}" alt="">
-        RSVP — I'm going
-      </button>
-    </aside>
-  </div>
+    {% endif %}
+  </aside>
+</div>
 {% endblock %}

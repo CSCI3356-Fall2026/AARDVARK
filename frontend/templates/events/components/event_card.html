@@ -1,22 +1,10 @@
-{% load static %}
 <article class="event-card position-relative">
-  <div class="event-cover {{ event.tone }}">
-    {% if event.image %}
-      {% include 'core/components/prototype_image.html' with image=event.image image_class='event-image' %}
-    {% endif %}
-    <div class="date-badge">
-      <span>{{ event.month }}</span>
-      <strong>{{ event.day }}</strong>
-    </div>
-  </div>
+  <div class="event-cover">{% if event.photo %}<img class="event-image" src="{{ event.photo.url }}" alt="Cover for {{ event.title }}">{% endif %}<div class="date-badge"><span>{{ event.starts_at|date:"M" }}</span><strong>{{ event.starts_at|date:"j" }}</strong></div></div>
   <div class="card-caption">
-    <h3>
-      {% if event.url %}
-        <a class="stretched-link" href="{% url event.url %}">{{ event.title }}</a>
-      {% else %}
-        {{ event.title }}
-      {% endif %}
-    </h3>
-    <p class="muted">{{ event.meta }}</p>
+    <h3><a class="stretched-link" href="{{ event.get_absolute_url }}">{{ event.title }}</a></h3>
+    <p>{{ event.starts_at|date:"D, M j, Y · g:i A" }} · {{ event.location }}</p>
+    <p class="muted">{{ event.get_category_display }} · Hosted by {{ event.organizer_name }}</p>
+    <p class="event-card-description">{{ event.description|truncatechars:180 }}</p>
+    <p class="muted">{{ event.attendee_count }} going</p>
   </div>
 </article>

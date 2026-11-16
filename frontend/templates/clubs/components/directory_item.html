@@ -1,5 +1,12 @@
 {% load static %}
+{% if group.url %}
+<a class="directory-item {% if selected %}selected{% endif %}" href="{{ group.url }}" {% if selected %}aria-current="true"{% endif %}>
+  {% if group.image_url %}<img src="{{ group.image_url }}" alt="">{% endif %}
+  <span>{{ group.name }}</span>
+</a>
+{% else %}
 <div class="directory-item {% if selected %}selected{% endif %}" {% if selected %}aria-current="true"{% endif %}>
   <img src="{% static 'core/images/' %}{{ group.image }}" alt="">
   <span>{{ group.name }}</span>
 </div>
+{% endif %}

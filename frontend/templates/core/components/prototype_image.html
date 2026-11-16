@@ -1,4 +1,3 @@
 {% load static %}
-<span class="prototype-image {{ image_class }}" data-source="{{ image }}">
-  <img src="{% static 'core/images/' %}{{ image }}" alt="{{ alt|default:'' }}">
-</span>
+{% static 'core/images/' as image_root %}
+{% with src=image_root|add:image %}{% include 'core/components/framed_image.html' with frame_class=image_class %}{% endwith %}

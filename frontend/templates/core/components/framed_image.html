@@ -1,0 +1,4 @@
+{# Shows the whole image at any frame shape: never stretched or cropped; a blurred copy fills the gaps. #}
+<span class="framed-image {{ frame_class }}" style="--framed-src: url('{{ src }}')">
+  <img src="{{ src }}" alt="{{ alt|default:'' }}" loading="lazy">
+</span>

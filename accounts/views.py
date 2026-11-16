@@ -6,6 +6,7 @@ from frontend.views import _page
 from .constants import MAJORS
 from .forms import ProfileForm
 from .models import Major, Profile, InterestTag
+from clubs.models import ClubMembership
 
 MAX_TAGS = 10
 MAX_TAG_LENGTH = 100
@@ -41,26 +42,48 @@ def display_name(user):
             return account.extra_data["name"]
     return user.email or user.username
 
-def template_profile(profile, year, majors, bio, interests):
+def user_clubs(user):
+    """Lists every club and title within the club this user belongs to."""
+    memberships = (
+        ClubMembership.objects.filter(user=user)
+        .select_related("club", "role")
+        .order_by("club__name")
+    )
+    return [(m.club.name, m.title) for m in memberships]
+
+
+def template_profile(profile, values):
     data = dict(sample_data.PROFILE)
     data.update({
         "name": display_name(profile.user),
         "email": profile.user.email,
+        "clubs": user_clubs(profile.user),
         "photo_url": photo_url(profile),
-        "year": year,
-        "majors": majors,
-        "bio": bio,
-        "interests": interests,
+        "school_label": dict(Profile.School.choices).get(values["school"], ""),
+        **values,
     })
     return data
 
 def saved_values(profile):
-    return (profile.class_year, [major.name for major in profile.majors.all()], profile.bio, [tag.name for tag in profile.interests.all()])
+    return {
+        "year": profile.class_year,
+        "majors": [major.name for major in profile.majors.all()],
+        "minors": [minor.name for minor in profile.minors.all()],
+        "school": profile.school,
+        "pronouns": profile.pronouns,
+        "bio": profile.bio,
+        "interests": [tag.name for tag in profile.interests.all()],
+    }
+
+def clean_majors(submitted):
+    """Keep official BC programs, in order, without duplicates. Returns (kept, had_invalid)."""
+    submitted = list(dict.fromkeys(submitted))
+    return [name for name in submitted if name in MAJORS], any(name not in MAJORS for name in submitted)
 
 @login_required
 def profile_view(request):
     profile, _ = Profile.objects.get_or_create(user=request.user)
-    return _page(request, "accounts/profile.html", "Profile", "profile", profile=template_profile(profile, *saved_values(profile))) 
+    return _page(request, "accounts/profile.html", "Profile", "profile", profile=template_profile(profile, saved_values(profile))) 
     
 @login_required
 def profile_edit(request):
@@ -69,30 +92,33 @@ def profile_edit(request):
 
     if request.method == "POST":
         form = ProfileForm(request.POST, request.FILES, instance=profile)
-        submitted_majors = list(dict.fromkeys(request.POST.getlist("majors")))
-        majors = [major for major in submitted_majors if major in MAJORS]
+        majors, bad_majors = clean_majors(request.POST.getlist("majors"))
+        minors, bad_minors = clean_majors(request.POST.getlist("minors"))
+        minors = [minor for minor in minors if minor not in majors]
         interests = clean_tags(request.POST.getlist("interests"))
         form_ok = form.is_valid()
         for field, field_errors in form.errors.items():
             label = form.fields[field].label if field in form.fields else ""
             errors.extend([f"{label}: {error}" if label else error for error in field_errors])
-        if any(major not in MAJORS for major in submitted_majors):
-            errors.append("Only official BC majors are allowed.")
+        if bad_majors or bad_minors:
+            errors.append("Only official BC majors and minors are allowed.")
         if not majors:
             errors.append("At least one major must be selected.")
         if form_ok and not errors:
             profile = form.save()
             profile.majors.set([Major.objects.get_or_create(name=major)[0] for major in majors])
+            profile.minors.set([Major.objects.get_or_create(name=minor)[0] for minor in minors])
             profile.interests.set([get_or_create_tag(name) for name in interests])
             return redirect("accounts:profile")
         profile.refresh_from_db()
-        year = to_int(request.POST.get("class_year"))
-        bio = request.POST.get("bio", "")
+        values = {"year": to_int(request.POST.get("class_year")), "majors": majors, "minors": minors,
+                  "school": request.POST.get("school", ""), "pronouns": request.POST.get("pronouns", ""),
+                  "bio": request.POST.get("bio", ""), "interests": interests}
     else:
-        year, majors, bio, interests = saved_values(profile)
+        values = saved_values(profile)
     return _page(
         request, "accounts/profile_edit.html", "Edit Profile", "profile", 
-        profile=template_profile(profile, year, majors, bio, interests), 
-        all_majors=MAJORS, class_year_choices=profile.CLASS_YEAR_CHOICES, 
+        profile=template_profile(profile, values),
+        all_majors=MAJORS, class_year_choices=profile.CLASS_YEAR_CHOICES, school_choices=Profile.School.choices,
         tag_suggestions=InterestTag.objects.order_by("name").values_list("name", flat=True), 
         errors=errors)

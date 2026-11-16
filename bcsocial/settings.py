@@ -22,8 +22,10 @@ INSTALLED_APPS = [
     "allauth.socialaccount.providers.google",
     "frontend.apps.FrontendConfig",
     "accounts",
+    "events.apps.EventsConfig",
     "marketplace.apps.MarketplaceConfig",
     "connections.apps.ConnectionsConfig",
+    "clubs.apps.ClubsConfig",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -48,6 +50,7 @@ TEMPLATES = [{
         "django.contrib.auth.context_processors.auth",
         "django.contrib.messages.context_processors.messages",
         "accounts.context_processors.profile_photo",
+        "frontend.context_processors.dock_apps",
     ]},
 }]
 WSGI_APPLICATION = "bcsocial.wsgi.application"
