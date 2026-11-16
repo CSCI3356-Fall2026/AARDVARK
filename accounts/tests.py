@@ -22,7 +22,7 @@ class ProfileIntegrationTests(TestCase):
         response = self.client.get("/profile/edit/")
         self.assertTemplateUsed(response, "accounts/profile_edit.html")
         self.assertTemplateUsed(response, "core/base.html")
-        self.assertContains(response, '/static/core/css/styles.css?v=dock-1')
+        self.assertContains(response, '/static/core/css/styles.css?v=theme-1')
         self.assertContains(response, '/static/vendor/bootstrap/bootstrap.min.css')
         for field in ('id="profile-form"', 'name="photo"', 'name="class_year"',
                       'id="add-major"', 'id="interest-tags"', 'id="id_photo"', 'for="id_photo"'):
