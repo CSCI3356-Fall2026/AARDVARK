@@ -1,5 +1,6 @@
 """Local development settings. Google OAuth credentials are read from .env."""
 import os
+import sys
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -26,6 +27,7 @@ INSTALLED_APPS = [
     "marketplace.apps.MarketplaceConfig",
     "connections.apps.ConnectionsConfig",
     "clubs.apps.ClubsConfig",
+    "news.apps.NewsConfig",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -99,3 +101,8 @@ SOCIALACCOUNT_PROVIDERS = {
 # Uploaded listing photos; served by Django only during local development.
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
+
+# News: refresh stories in the background when the News page is opened and they are older than this.
+# Off while running tests so tests never reach the internet.
+NEWS_AUTO_REFRESH = "test" not in sys.argv
+NEWS_REFRESH_MINUTES = 30

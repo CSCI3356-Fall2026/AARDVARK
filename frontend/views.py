@@ -8,6 +8,7 @@ from django.views.decorators.http import require_GET
 from . import sample_data as samples
 from marketplace.models import Listing
 from events.models import Event
+from news.models import Article
 
 
 # Apps in the dock; "place" is the building each one sits on in the home campus map.
@@ -121,18 +122,13 @@ def message_club(request):
     return _page(request, "messaging/club.html", "CS Club — Fall Hackathon", "messages", conversation=samples.CONVERSATIONS["club"])
 
 
-@require_GET
-def news(request):
-    return _page(request, "news/index.html", "News", "news", bc_news=samples.BC_NEWS, today_news=samples.TODAY_NEWS)
-
-
 def _matches(query, *fields):
     return any(query in (field or "").lower() for field in fields)
 
 
 @require_GET
 def search(request):
-    """One search box across the app: real listings and students, plus the sample clubs, events and news."""
+    """One search box across the app: real listings, students, events and news, plus the sample clubs."""
     from django.contrib.auth import get_user_model
     from django.db.models import Q
     query = request.GET.get("q", "").strip()[:100]
@@ -144,13 +140,14 @@ def search(request):
         students = get_user_model().objects.filter(is_active=True).filter(
             Q(first_name__icontains=query) | Q(last_name__icontains=query) | Q(email__icontains=query))[:8]
         events = Event.objects.filter(Q(title__icontains=query) | Q(description__icontains=query) | Q(location__icontains=query))[:8]
+        news = Article.objects.filter(Q(title__icontains=query) | Q(summary__icontains=query) | Q(publisher__icontains=query))[:8]
         groups = [
             ("Marketplace", "marketplace", [{"title": l.title, "meta": f"${l.price:.2f} · {l.seller_name}", "href": l.get_absolute_url()} for l in listings]),
             ("Students", "community", [{"title": u.get_full_name() or u.email, "meta": u.email} for u in students]),
             ("Clubs", "clubs", [{"title": c["name"], "meta": "Club", "url": "clubs:index"} for c in samples.CLUBS if _matches(q, c["name"])]),
             ("Communities", "community", [{"title": c["name"], "meta": "Community", "url": "community"} for c in samples.COMMUNITIES if _matches(q, c["name"])]),
             ("Events", "events", [{"title": e.title, "meta": e.location, "href": e.get_absolute_url()} for e in events]),
-            ("News", "news", [{"title": n["title"], "meta": n["meta"], "url": "news:index"} for n in samples.BC_NEWS + samples.TODAY_NEWS if _matches(q, n["title"])]),
+            ("News", "news", [{"title": a.title, "meta": f"{a.publisher} · {a.age}", "href": a.url} for a in news]),
         ]
         groups = [group for group in groups if group[2]]
     return _page(request, "core/search.html", "Search", "search", query=query, groups=groups,
