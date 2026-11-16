@@ -24,9 +24,19 @@
       lead.style.setProperty("--x", g.x + "%"); lead.style.setProperty("--y", g.y + "%");
       lead.textContent = g.n; lead.classList.toggle("is-cluster", g.n > 1);
       lead.title = g.pins.map(function (p) { return p.dataset.title; }).join("\n");
+      lead.dataset.group = g.pins.map(function (p) { return p.dataset.hrefs; }).join(" ");
     });
   }
   merge();
+  // Hovering or focusing an event in the Today list lights up its pin.
+  document.querySelectorAll(".today-list a").forEach(function (link) {
+    var href = link.getAttribute("href");
+    function light(on) {
+      pins.forEach(function (p) { if (!p.hidden && (" " + p.dataset.group).indexOf(" " + href + " ") > -1) p.classList.toggle("is-lit", on); });
+    }
+    ["mouseenter", "focus"].forEach(function (t) { link.addEventListener(t, function () { light(true); }); });
+    ["mouseleave", "blur"].forEach(function (t) { link.addEventListener(t, function () { light(false); }); });
+  });
   window.addEventListener("resize", merge);
 })();
 </script>
@@ -37,7 +47,7 @@
     <header class="home-greeting">
       <p class="home-kicker">BC Social</p>
       <h1>Hey {{ request.user.first_name|default:"Eagle" }}, <em>what's happening?</em></h1>
-      <p class="muted">Class of 2027 · Computer Science · Economics</p>
+      {% if profile_line %}<p class="muted">{{ profile_line }}</p>{% endif %}
     </header>
 
     <div class="campus">
@@ -45,7 +55,7 @@
         {% include 'core/components/campus_map.html' %}
         {# One pin per spot; events too close to tell apart merge into one pin showing how many. #}
         {% for pin in pins %}
-          <a data-pin data-count="{{ pin.events|length }}" class="campus-marker{% if pin.events|length > 1 %} is-cluster{% endif %}" href="{% url 'events:index' %}" style="--x: {{ pin.x|stringformat:'.2f' }}%; --y: {{ pin.y|stringformat:'.2f' }}%" title="{% for e in pin.events %}{{ e.time }} · {{ e.title }}{% if not forloop.last %}&#10;{% endif %}{% endfor %}">{{ pin.events|length }}</a>
+          <a data-pin data-hrefs="{% for e in pin.events %}{{ e.href }} {% endfor %}" data-count="{{ pin.events|length }}" class="campus-marker{% if pin.events|length > 1 %} is-cluster{% endif %}" href="{% if pin.events|length == 1 %}{{ pin.events.0.href }}{% else %}{% url 'events:index' %}{% endif %}" style="--x: {{ pin.x|stringformat:'.2f' }}%; --y: {{ pin.y|stringformat:'.2f' }}%" title="{% for e in pin.events %}{{ e.time }} · {{ e.title }}{% if not forloop.last %}&#10;{% endif %}{% endfor %}">{{ pin.events|length }}</a>
         {% endfor %}
       </div>
     </div>

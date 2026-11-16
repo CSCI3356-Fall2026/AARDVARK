@@ -15,13 +15,26 @@ class InterestTag(models.Model):
         return self.name
 
 class Profile(models.Model):
-    CLASS_YEAR_CHOICES = [(year, year) for year in range(2027, 2031)]
+    # Undergrads through 2030 plus grad and professional students finishing later.
+    CLASS_YEAR_CHOICES = [(year, year) for year in range(2026, 2035)]
+
+    class School(models.TextChoices):
+        MCAS = "mcas", "Morrissey College of Arts and Sciences"
+        CSOM = "csom", "Carroll School of Management"
+        LYNCH = "lynch", "Lynch School of Education and Human Development"
+        CONNELL = "connell", "Connell School of Nursing"
+        WOODS = "woods", "Woods College of Advancing Studies"
+        GRAD = "grad", "Graduate or professional school"
+
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="profile"
     )
     photo = models.ImageField(upload_to="profile_photos/", blank=True)
     class_year = models.PositiveIntegerField(choices=CLASS_YEAR_CHOICES, null=True, blank=True)
     majors = models.ManyToManyField(Major, blank=True)
+    minors = models.ManyToManyField(Major, blank=True, related_name="minor_profiles")
+    school = models.CharField(max_length=20, choices=School.choices, blank=True)
+    pronouns = models.CharField(max_length=40, blank=True)
     bio = models.TextField(max_length=500, blank=True)
     interests = models.ManyToManyField(InterestTag, blank=True)
     @property

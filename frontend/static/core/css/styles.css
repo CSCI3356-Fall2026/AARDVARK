@@ -414,6 +414,8 @@ select.chip.add-tag {appearance: none; -webkit-appearance: none; width: auto; ma
 @keyframes drift { 0%,100% { translate: 0 0; } 50% { translate: 0 -5px; } }
 .campus-marker { position: absolute; left: var(--x); top: var(--y); z-index: 4; transform: translate(-50%,-50%); display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: var(--bc-maroon); color: #fff; border: 2px solid #f3efe6; font: 700 11px var(--swiss); }
 .campus-marker.is-cluster { width: 32px; height: 32px; font-size: 13px; box-shadow: 0 0 0 4px rgba(128,0,0,.22); }
+.campus-marker.is-lit { background: var(--ink); transform: translate(-50%,-50%) scale(1.35); z-index: 5; }
+.campus-marker { transition: transform .15s ease, background .15s ease; }
 .campus-marker:hover { color: #fff; background: var(--ink); }
 /* Today at BC: the date is the headline, the list maps to the numbered markers. */
 .today { position: absolute; left: 6%; top: 44%; width: var(--text-w); }
@@ -461,4 +463,10 @@ select.chip.add-tag {appearance: none; -webkit-appearance: none; width: auto; ma
 .pin-picker { position: relative; aspect-ratio: 2000 / 1639; margin-bottom: 12px; border: 2px solid var(--ink); background: #f3efe6; cursor: crosshair; touch-action: none; user-select: none; }
 .pin-picker .campus-map { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .pin-handle { border: 0; cursor: grab; }
+.pin-handle[hidden] { display: none; }
+.pin-label { margin: 4px 0 6px; font-weight: 600; }
 .pin-handle:active { cursor: grabbing; }
+
+/* Event page: read-only campus map with the event's pin. */
+.event-map { position: relative; aspect-ratio: 2000 / 1639; border: 2px solid var(--ink); background: #f3efe6; }
+.event-map .campus-map { position: absolute; inset: 0; width: 100%; height: 100%; }
