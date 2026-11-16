@@ -25,7 +25,8 @@ INSTALLED_APPS = [
     "accounts",
     "events.apps.EventsConfig",
     "marketplace.apps.MarketplaceConfig",
-    "clubs",
+    "connections.apps.ConnectionsConfig",
+    "clubs.apps.ClubsConfig",
     "news.apps.NewsConfig",
 ]
 MIDDLEWARE = [

@@ -1,0 +1,50 @@
+{# One person in a tab. Expects `row` (built in connection_views.build_rows) and `tab`. #}
+<div class="person-row">
+  {% if row.photo_url %}
+    <img class="avatar" src="{{ row.photo_url }}" alt="">
+  {% else %}
+    <span class="avatar avatar-blank"></span>
+  {% endif %}
+  <span class="person-name">
+    {{ row.name }}{% if row.year %} '{{ row.year|slice:"-2:" }}{% endif %}
+    {% if row.majors %}<span class="muted d-block">{{ row.majors|join:" · " }}</span>{% endif %}
+  </span>
+
+  <span class="muted ms-auto connection-date">
+    {% if tab == 'connections' %}
+      Connected {{ row.date|date:"M j, Y" }}
+    {% elif tab == 'received' %}
+      Requested {{ row.date|date:"M j" }}
+    {% else %}
+      Sent {{ row.date|date:"M j" }}
+    {% endif %}
+  </span>
+
+  <div class="connection-actions">
+    {% if tab == 'received' %}
+      <form method="post" action="{% url 'connections:accept' row.connection.pk %}">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <button class="btn btn-small btn-gold" type="submit">Accept</button>
+      </form>
+      <form method="post" action="{% url 'connections:decline' row.connection.pk %}">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <button class="btn btn-small btn-outline" type="submit">Decline</button>
+      </form>
+    {% elif tab == 'sent' %}
+      <form method="post" action="{% url 'connections:cancel' row.connection.pk %}">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <button class="btn btn-small btn-outline" type="submit">Cancel request</button>
+      </form>
+    {% else %}
+      <form method="post" action="{% url 'connections:remove' row.connection.pk %}"
+            onsubmit="return confirm('Remove {{ row.name|escapejs }} from your connections?');">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <button class="btn btn-small btn-outline" type="submit">Remove</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
