@@ -50,11 +50,6 @@ def community(request):
 
 
 @require_GET
-def connections(request):
-    return _page(request, "connections/index.html", "Connections", "connections", people=samples.CONNECTIONS)
-
-
-@require_GET
 def messages(request):
     return _page(request, "messaging/inbox.html", "Messages", "messages", people=samples.CONNECTIONS[:2])
 

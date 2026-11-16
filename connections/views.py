@@ -13,7 +13,7 @@ from .models import Connection, DismissedSuggestion
 
 User = get_user_model()
 
-Tabs = ["connections", "received", "sent"]
+TABS = ["connections", "received", "sent"]
 SUGGESTION_LIMIT = 5
 
 
@@ -74,7 +74,7 @@ def build_rows(me, tab):
         
     queryset = queryset.select_related(
         "from_user__profile", "to_user__profile").prefetch_related(
-        "from_user__profile__majors", "to_user__proifle__majors")
+        "from_user__profile__majors", "to_user__profile__majors")
         
     rows = []
     
@@ -97,7 +97,7 @@ def filter_and_sort(rows, query, sort):
     if query:
         ranked = []
         for row in rows:
-            rank = search_rank(row["person", query])
+            rank = search_rank(row["person"], query)
             if rank is not None:
                 ranked.append((rank,row))
                 
@@ -133,19 +133,19 @@ def build_suggestions(me):
     my_majors = set(majors_of(me))
     my_interests = {name.lower() for name in interests_of(me)}
     candidates = (User.objects.filter(is_active=True)
-        .exlcude(id=me.id).exclude(id__in=linked_ids).exclude(id__in=dismissed_ids)
-        .select_related("profile").prefetch_related("profiles__majors", "profile_interests")
+        .exclude(id=me.id).exclude(id__in=linked_ids).exclude(id__in=dismissed_ids)
+        .select_related("profile").prefetch_related("profile__majors", "profile__interests")
         )
     
     suggestions = []
     for person in candidates:
-        mutual = mutual.counts.get(person.id, 0)
+        mutual = mutual_counts.get(person.id, 0)
         shared_majors = sorted(my_majors.intersection(majors_of(person)))
         shared_interests = sorted(tag for tag in interests_of(person) if tag.lower() in my_interests)
         
         score = (mutual, len(shared_majors), len(shared_interests))
         if mutual:
-            reason = f"{mutual} mutual connections {'s' if mutual != 1 else ''}"
+            reason = f"{mutual} mutual connection{'s' if mutual != 1 else ''}"
         elif shared_majors:
             reason= f"Also studies {shared_majors[0]}"
         elif shared_interests:
@@ -158,8 +158,8 @@ def build_suggestions(me):
         
         # sort by score first, then alphabetically
         
-        suggestions.sort(key=lambda s: (tuple(-n for n in s["score"]), s["name"].lower()))
-        return suggestions[:SUGGESTION_LIMIT]
+    suggestions.sort(key=lambda s: (tuple(-n for n in s["score"]), s["name"].lower()))
+    return suggestions[:SUGGESTION_LIMIT]
     
 @require_GET
 def connections_page(request):
@@ -171,7 +171,7 @@ def connections_page(request):
     query = request.GET.get("q", "").strip()
     sort = "recent" if request.GET.get("sort") == "recent" else "az"
     
-    rows = filter_and_sort(build_rows(me, tab, query, sort))
+    rows = filter_and_sort(build_rows(me, tab), query, sort)
     return _page(
         request, "connections/index.html", "Connections", "connections",
         tab = tab, query = query, sort = sort, rows = rows,

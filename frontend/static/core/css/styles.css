@@ -150,6 +150,20 @@ select.chip.add-tag {appearance: none; -webkit-appearance: none; width: auto; ma
 .line-tabs .active { color: var(--bc-maroon); border-bottom-color: var(--bc-maroon); font-weight: 600; }
 .connections-list .person-row { margin: 0 var(--page-padding); border-bottom: 1px solid var(--bc-line); min-height: 60px; }
 .connections-list .person-row:last-child { border-bottom: 0; }
+.line-tabs a:hover { color: var(--bc-maroon); }
+.connections-search { display: flex; gap: 8px; padding: 16px var(--page-padding) 0; }
+.connections-search .form-control { flex: 1; min-width: 0; }
+.connections-sort { display: flex; gap: 14px; align-items: center; padding: 12px var(--page-padding) 4px; font-size: 11px; }
+.connections-sort a { color: var(--bc-muted); }
+.connections-sort a.active { color: var(--bc-maroon); font-weight: 600; }
+.connection-actions { display: flex; gap: 6px; flex-shrink: 0; }
+.connection-actions form { margin: 0; }
+.connections-empty { padding: 24px var(--page-padding); }
+.connections-messages { padding: 12px var(--page-padding) 0; }
+.connections-message { margin: 0; padding: 8px 12px; font-size: 11px; background: var(--bc-tint); color: var(--bc-maroon-dark); }
+.connections-message-error { background: #f8e1e4; color: var(--bc-maroon); }
+.connections-suggested { margin-top: 24px; padding: 18px var(--page-padding) 32px; border-top: 1px solid var(--bc-line); }
+.connections-suggested .person-row { border-bottom: 1px solid var(--bc-line); min-height: 56px; }
 .inbox-row { display: flex; align-items: center; gap: 14px; padding: 18px var(--page-padding); border-bottom: 1px solid var(--bc-line); }
 .inbox-row p { font-size: 11px; margin-top: 3px; }
 .favorite-button { border: 0; background: none; padding: 0; margin-left: 3px; }
@@ -302,7 +316,9 @@ select.chip.add-tag {appearance: none; -webkit-appearance: none; width: auto; ma
   .line-tabs { gap: 18px; flex-wrap: wrap; }
   .line-tabs > * { font-size: 11px; }
   .connection-date { font-size: 9px; text-align: right; }
-  .connections-list .person-row { gap: 8px; }
+  .connections-list .person-row { gap: 8px; flex-wrap: wrap; }
+  .connections-list .connection-actions { width: 100%; justify-content: flex-end; }
+  .connections-search { flex-wrap: wrap; }
   .conversation-header { padding: 16px; gap: 10px; flex-wrap: wrap; }
   .conversation-header .btn { padding: 7px 10px; }
   .conversation-messages { padding: 20px 16px; }
