@@ -3,16 +3,16 @@
   --bc-maroon: #7a1428;
   --bc-maroon-dark: #5c0f1f;
   --bc-gold: #c7a252;
-  --bc-cream: #f8f3e7;
+  --bc-cream: #f3efe6;
   --bc-tint: #f1e7d2;
-  --bc-paper: #f4f4f2;
+  --bc-paper: #fbf8f1;
   --bc-text: #241812;
-  --bc-muted: #8a8f98;
-  --bc-line: #ebebeb;
+  --bc-muted: #6f6a62;
+  --bc-line: rgba(20,20,20,.14);
   --dock-space: 92px;
   --header-height: 68px;
   --page-padding: 36px;
-  --bs-body-font-family: Inter, Calibri, Arial, sans-serif;
+  --bs-body-font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
   --bs-body-color: var(--bc-text);
   --bs-border-radius: 0;
   --bs-border-color: var(--bc-line);
@@ -470,3 +470,54 @@ select.chip.add-tag {appearance: none; -webkit-appearance: none; width: auto; ma
 /* Event page: read-only campus map with the event's pin. */
 .event-map { position: relative; aspect-ratio: 2000 / 1639; border: 2px solid var(--ink); background: #f3efe6; }
 .event-map .campus-map { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* ------------------------------------------------------------------
+   Site theme: the homepage's Swiss look everywhere. Cream paper with a
+   dot grid, Helvetica, ink rules, square cards with hard ink shadows.
+   ------------------------------------------------------------------ */
+body, .app-main { background-color: var(--bc-cream); }
+.app-main { background-image: radial-gradient(rgba(20,20,20,.07) 1.2px, transparent 1.4px); background-size: 26px 26px; background-attachment: fixed; }
+h1, h2, h3, .brand-mark { font-family: var(--swiss); letter-spacing: -.02em; }
+
+/* Page header: big Helvetica title over a heavy ink rule, like the greeting. */
+.page-header { min-height: 0; margin: 0 var(--page-padding); padding: 34px 0 16px; border-bottom: 2px solid var(--ink); align-items: flex-end; }
+.page-header h1 { font: 700 clamp(30px, 3.4vw, 48px)/.95 var(--swiss); letter-spacing: -.045em; color: var(--ink); }
+.page-header h1::before { content: "BC Social"; display: block; margin-bottom: 12px; font: 700 11px var(--swiss); letter-spacing: .24em; text-transform: uppercase; color: var(--bc-maroon); }
+
+/* Labels read like the homepage's date line. */
+.eyebrow { color: var(--ink); font: 700 10px var(--swiss); letter-spacing: .18em; }
+.eyebrow span { color: var(--bc-muted); font-weight: 400; letter-spacing: 0; }
+
+/* Cards and panels: paper on cream, ink outline, hard shadow. */
+.event-card, .listing-card, .news-card, .small-event, .officer, .community-event, .event-page .attendees, .search-group {
+  background: var(--bc-paper); border: 2px solid var(--ink); box-shadow: 5px 5px 0 var(--ink); transition: transform .15s ease, box-shadow .15s ease; }
+a.event-card:hover, a.listing-card:hover, a.news-card:hover, a:hover > .event-card, a:hover > .listing-card, a:hover > .news-card { transform: translate(-2px,-2px); box-shadow: 7px 7px 0 var(--ink); }
+.date-badge { border: 2px solid var(--ink); background: var(--bc-paper); }
+.directory-item.selected { background: var(--bc-paper); box-shadow: inset 4px 0 0 var(--bc-maroon); }
+.directory-rail, .creation-preview, .profile-summary, .feed { border-color: var(--ink); }
+
+/* Buttons: square, ink-edged, press down on click. */
+.btn { border-width: 2px; font-family: var(--swiss); letter-spacing: .08em; text-transform: uppercase; }
+.btn-maroon, .btn-gold { box-shadow: 3px 3px 0 var(--ink); --bs-btn-border-color: var(--ink); --bs-btn-hover-border-color: var(--ink); }
+.btn-outline, .btn-outline-maroon, .btn-outline-gold { --bs-btn-bg: var(--bc-paper); --bs-btn-disabled-bg: var(--bc-paper); }
+.btn:active { transform: translate(2px,2px); box-shadow: none; }
+
+/* Fields: paper with an ink hairline; gold focus like before. */
+.form-control, .form-select, .input-chip-group { background-color: var(--bc-paper); border: 1px solid rgba(20,20,20,.35); }
+.form-control:focus, .form-select:focus { background-color: #fff; border-color: var(--ink); box-shadow: 3px 3px 0 var(--bc-gold); }
+
+/* Chips and tabs. */
+.chip { font-family: var(--swiss); }
+.chip-outline { background: var(--bc-paper); }
+.line-tabs { margin: 0 var(--page-padding); padding: 0; }
+.line-tabs > * { font: 700 11px var(--swiss); letter-spacing: .14em; text-transform: uppercase; }
+.line-tabs .active { color: var(--ink); border-bottom: 3px solid var(--bc-maroon); }
+
+/* Messages: ink bubbles. */
+.message-bubble { background: var(--bc-paper); border: 1px solid rgba(20,20,20,.25); }
+.outgoing .message-bubble { border-color: var(--ink); box-shadow: 3px 3px 0 var(--ink); }
+.marketplace-conversation { background: transparent; }
+.conversation-header, .message-composer, .search-toolbar { border-color: var(--ink); }
+
+/* Landing: same cream + ink instead of a flat maroon block. */
+.signin-panel { background: var(--bc-cream); }
