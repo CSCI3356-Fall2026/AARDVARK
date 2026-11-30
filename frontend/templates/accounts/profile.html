@@ -24,6 +24,14 @@
         {% empty %}
         <p class="muted">Not in any clubs yet.</p>
       {% endfor %}
+      <h3 class="eyebrow clubs-label">Communities</h3>
+        {% for name in profile.communities %}
+          <div class="club-role">
+            <strong>{{ name }}</strong>
+          </div>
+          {% empty %}
+          <p class="muted">Not in any communities yet.</p>
+        {% endfor %}
     </aside>
     <section class="profile-fields" aria-label="Profile details">
       <div class="row g-4">

@@ -6,7 +6,10 @@ app_name = "communities"
 
 urlpatterns = [
     path("", views.index, name="index"),
+    path("browse/", views.browse, name="browse"),
+    path("create/", views.create, name="create"),
     path("<slug:slug>/", views.detail, name="detail"),
     path("<slug:slug>/join/", views.join, name="join"),
     path("<slug:slug>/leave/", views.leave, name="leave"),
+    path("<slug:slug>/edit/", views.edit, name="edit"),
 ]

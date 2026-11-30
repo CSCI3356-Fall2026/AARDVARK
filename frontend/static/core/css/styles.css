@@ -140,6 +140,15 @@ select.chip.add-tag {appearance: none; -webkit-appearance: none; width: auto; ma
 .club-card-heading h2 { font-size: 16px; }
 .club-card .eyebrow { margin: 10px 0 0; }
 .club-card-link { margin-top: auto; padding-top: 10px; font-weight: 600; color: var(--bc-maroon); }
+.directory-actions { margin: auto 26px 18px; display: flex; flex-direction: column; align-items: stretch; gap: 10px; }
+.directory-actions .btn { margin: 0; padding-left: 10px; padding-right: 10px; text-align: center; }
+.club-card-heading form { flex-shrink: 0; }
+.community-form { max-width: 756px; margin: 32px 0 40px; padding-left: 36px; }
+.community-form .form-label { display: block; margin: 18px 0 6px; }
+.community-form .form-actions { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; margin-top: 24px; }
+.community-form .post-button { width: 100%; }
+.community-form .current-logo-row { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; }
+.community-form .current-logo-row .form-check { margin: 0; }
 .manage-page { max-width: 860px; }
 .manage-section { margin-bottom: 40px; }
 .manage-section .alert { margin-bottom: 12px; }
@@ -318,6 +327,8 @@ select.chip.add-tag {appearance: none; -webkit-appearance: none; width: auto; ma
   .directory-rail header { padding: 20px; }
   .directory-item { min-height: 50px; padding: 10px 20px; }
   .create-community, .browse-clubs { margin: 18px 20px; align-self: flex-start; }
+  .community-form { margin-top: 20px; padding-left: 0; }
+  .directory-actions { margin: 18px 20px; }
   .directory-detail { padding: 24px 20px; }
   .group-heading h2 { font-size: 22px; }
   .group-heading > img { width: 52px; height: 52px; }

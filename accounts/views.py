@@ -7,6 +7,7 @@ from .constants import MAJORS
 from .forms import ProfileForm
 from .models import Major, Profile, InterestTag
 from clubs.models import ClubMembership
+from communities.models import CommunityMembership
 
 MAX_TAGS = 10
 MAX_TAG_LENGTH = 100
@@ -51,6 +52,13 @@ def user_clubs(user):
     )
     return [(m.club.name, m.title) for m in memberships]
 
+def user_communities(user):
+    """Names of every community this user belongs to."""
+    return list(
+        CommunityMembership.objects.filter(user=user)
+        .order_by("community__name")
+        .values_list("community__name", flat=True)
+    )
 
 def template_profile(profile, values):
     data = dict(sample_data.PROFILE)
@@ -58,6 +66,7 @@ def template_profile(profile, values):
         "name": display_name(profile.user),
         "email": profile.user.email,
         "clubs": user_clubs(profile.user),
+        "communities": user_communities(profile.user),
         "photo_url": photo_url(profile),
         "school_label": dict(Profile.School.choices).get(values["school"], ""),
         **values,
