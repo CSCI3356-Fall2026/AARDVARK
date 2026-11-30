@@ -72,10 +72,10 @@ class MarketplaceTests(TestCase):
             with self.subTest(changes=changes):
                 response = self.client.post(reverse("marketplace:create"), {**self.data, **changes})
                 self.assertEqual(response.status_code, 200)
-                self.assertTrue(response.context["form"].errors)
+                self.assertContains(response, "role=\"alert\"")
                 self.assertEqual(Listing.objects.count(), 1)
         response = self.client.post(reverse("marketplace:create"), {})
-        self.assertTrue(response.context["form"].errors)
+        self.assertContains(response, "role=\"alert\"")
 
     def test_zero_price_is_valid(self):
         response = self.client.post(reverse("marketplace:create"), {**self.data, "price": "0"})
@@ -156,7 +156,7 @@ class MarketplaceTests(TestCase):
             with self.subTest(query=query):
                 response = self.client.get(reverse("marketplace:index"), query)
                 self.assertEqual(response.status_code, 200)
-                self.assertTrue(response.context["form"].errors)
+                self.assertContains(response, "role=\"alert\"")
                 self.assertFalse(response.context["listings"])
 
     def test_empty_state_and_pagination(self):
@@ -298,7 +298,7 @@ class MarketplaceTests(TestCase):
         self.client.force_login(self.buyer)
         for body in ["   ", "x" * 5001]:
             response = self.client.post(thread.get_absolute_url(), {"body": body})
-            self.assertTrue(response.context["form"].errors)
+            self.assertContains(response, "role=\"alert\"")
             self.assertEqual(MarketplaceMessage.objects.count(), 0)
         self.client.post(thread.get_absolute_url(), {"body": "<script>bad()</script>"})
         self.assertContains(self.client.get(thread.get_absolute_url()), "&lt;script&gt;bad()&lt;/script&gt;")
@@ -307,7 +307,7 @@ class MarketplaceTests(TestCase):
         thread = self.create_thread()
         self.client.force_login(self.buyer)
         self.assertContains(self.client.get(reverse("messaging:marketplace")), thread.get_absolute_url())
-        self.assertNotContains(self.client.get(reverse("messaging:inbox")), thread.get_absolute_url())
+        self.assertContains(self.client.get(reverse("messaging:inbox")), thread.get_absolute_url())
         self.client.force_login(self.outsider)
         self.assertNotContains(self.client.get(reverse("messaging:marketplace")), thread.get_absolute_url())
 
