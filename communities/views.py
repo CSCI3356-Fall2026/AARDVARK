@@ -1,9 +1,12 @@
 from django.contrib import messages
+from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
-from django.views.decorators.http import require_GET, require_POST
+from django.db import transaction
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from frontend.views import _page
+from .forms import CommunityForm, CommunityEditForm
 from .models import Community, CommunityMembership
 
 # Create your views here.
@@ -62,3 +65,46 @@ def leave(request, slug):
     if deleted:
         messages.success(request, f"You left {community.name}.")
     return redirect("communities:index")
+
+@require_GET
+def browse(request):
+    """Every community, optionally filtered by a search term."""
+    query = request.GET.get("q", "").strip()[:100]
+    communities = Community.objects.annotate(member_count=Count("memberships")).order_by("name")
+    if query:
+        communities = communities.filter(Q(name__icontains=query) | Q(description__icontains=query))
+    my_community_ids = set(
+        CommunityMembership.objects.filter(user=request.user).values_list("community_id", flat=True)
+    )
+    return _page(request, "clubs/community_browse.html", "Browse Communities", "community",
+                 communities=communities, query=query, my_community_ids=my_community_ids)
+
+@require_http_methods(["GET", "POST"])
+def create(request):
+    """Any student can start a community. They become its manager and first member."""
+    form = CommunityForm(request.POST or None, request.FILES or None)
+    if request.method == "POST" and form.is_valid():
+        with transaction.atomic():
+            community = form.save(commit=False)
+            community.manager = request.user
+            community.save()
+            CommunityMembership.objects.create(community=community, user=request.user)
+        messages.success(request, f"You created {community.name}. You're its manager.")
+        return redirect("communities:detail", slug=community.slug)
+    return _page(request, "clubs/community_create.html", "Create Community", "community", form=form)
+
+@require_http_methods(["GET", "POST"])
+def edit(request, slug):
+    """The manager can change the community's name, description and logo."""
+    community = get_object_or_404(Community, slug=slug)
+    if not community.is_manager(request.user):
+        messages.error(request, "Only the community's manager can edit it.")
+        return redirect("communities:detail", slug=community.slug)
+    form = CommunityEditForm(request.POST or None, request.FILES or None,
+                             instance=Community.objects.get(pk=community.pk))
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "Your changes were saved.")
+        return redirect("communities:detail", slug=community.slug)
+    return _page(request, "clubs/community_edit.html", "Edit Community", "community",
+                 form=form, community=community)

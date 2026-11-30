@@ -116,7 +116,18 @@
         {% for name, role in profile.clubs %}
           <span class="chip chip-neutral">{{ name }} — {{ role }}</span>
         {% empty %}
-          <p class="muted">Not in any clubs yet.</p>
+          <span class="muted">Not in any clubs yet</span>
+        {% endfor %}
+      </div>
+      <h2 class="eyebrow">
+        Communities
+      <span>— joined from the Community page, shown here read-only</span>
+      </h2>
+      <div class="chip-row">
+        {% for name in profile.communities %}
+          <span class="chip chip-neutral">{{ name }}</span>
+        {% empty %}
+          <span class="muted">Not in any communities yet</span>
         {% endfor %}
       </div>
     </section>

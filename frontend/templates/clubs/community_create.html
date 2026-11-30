@@ -1,0 +1,28 @@
+{% extends 'core/app_base.html' %}
+{% block content %}
+<form class="community-form" method="post" enctype="multipart/form-data" novalidate>
+  {% csrf_token %}
+  <p class="eyebrow">Start a new community</p>
+  <p class="muted">Any BC student can join. You'll be the manager and can edit the community or hand it off to another member later.</p>
+
+  {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+
+  <label class="form-label" for="{{ form.name.id_for_label }}">Name</label>
+  {{ form.name }}
+  {% for error in form.name.errors %}<p class="text-danger small">{{ error }}</p>{% endfor %}
+
+  <label class="form-label" for="{{ form.description.id_for_label }}">Description</label>
+  {{ form.description }}
+  {% for error in form.description.errors %}<p class="text-danger small">{{ error }}</p>{% endfor %}
+
+  <label class="form-label" for="{{ form.logo.id_for_label }}">Logo (optional)</label>
+  {{ form.logo }}
+  <p class="muted small">JPG or PNG. Up to 5 MB.</p>
+  {% for error in form.logo.errors %}<p class="text-danger small">{{ error }}</p>{% endfor %}
+
+  <div class="form-actions">
+    <button class="btn btn-maroon post-button" type="submit">Create Community</button>
+    <a class="btn btn-outline" href="{% url 'communities:index' %}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

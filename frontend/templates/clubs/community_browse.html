@@ -1,0 +1,47 @@
+{% extends 'core/app_base.html' %}
+{% block page_header %}
+<header class="page-header">
+  <h1>Browse Communities</h1>
+  <a class="btn btn-outline" href="{% url 'communities:index' %}">Back to My Communities</a>
+</header>
+{% endblock %}
+{% block content %}
+<form class="search-toolbar" method="get" action="{% url 'communities:browse' %}" role="search">
+  <input class="form-control flex-grow-1" type="search" name="q" value="{{ query }}"
+         placeholder="Search communities by name or description" aria-label="Search communities">
+  <button class="btn btn-gold" type="submit">Search</button>
+  {% if query %}<a class="btn btn-outline" href="{% url 'communities:browse' %}">Clear</a>{% endif %}
+</form>
+<div class="browse-content">
+  {% if query and communities %}
+    <p class="muted mb-3">{{ communities|length }} communit{{ communities|length|pluralize:"y,ies" }} matching "{{ query }}"</p>
+  {% endif %}
+  <div class="row g-3">
+    {% for community in communities %}
+      <div class="col-md-6 col-xl-4">
+        <article class="club-card">
+          <header class="club-card-heading">
+            {% if community.logo %}<img src="{{ community.logo.url }}" alt="">{% endif %}
+            <div>
+              <h2>{{ community.name }}</h2>
+              <p class="muted">{{ community.member_count }} BC student{{ community.member_count|pluralize }}</p>
+            </div>
+            {% if community.id in my_community_ids %}
+              <span class="chip chip-gold ms-auto">Member</span>
+            {% else %}
+              <form class="ms-auto" method="post" action="{% url 'communities:join' community.slug %}">
+                {% csrf_token %}
+                <button class="btn btn-gold btn-small" type="submit">Join</button>
+              </form>
+            {% endif %}
+          </header>
+          <p>{{ community.description }}</p>
+          <a class="club-card-link" href="{% url 'communities:detail' community.slug %}">View community →</a>
+        </article>
+      </div>
+    {% empty %}
+      <p class="muted">{% if query %}No communities match "{{ query }}".{% else %}No communities yet. Be the first to create one.{% endif %}</p>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

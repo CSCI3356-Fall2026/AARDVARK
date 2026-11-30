@@ -4,7 +4,10 @@
   Interest groups within BC
 {% endblock %}
 {% block directory_action %}
-  <button class="btn btn-gold create-community" type="button" disabled>Create Community</button>
+  <div class="directory-actions">
+    <a class="btn btn-gold" href="{% url 'communities:browse' %}">Browse Communities</a>
+    <a class="btn btn-gold" href="{% url 'communities:create' %}">Create Community</a>
+  </div>
 {% endblock %}
 {% block directory_detail %}
 {% for message in messages %}
@@ -20,6 +23,9 @@
     <div class="ms-auto d-flex gap-2">
       {% if is_member %}
         <button class="btn btn-gold" type="button" disabled>Join Group Chat</button>
+        {% if is_manager %}
+          <a class="btn btn-outline" href="{% url 'communities:edit' community.slug %}">Edit Community</a>
+        {% endif %}
         {% if not is_manager %}
         <form method="post" action="{% url 'communities:leave' community.slug %}" onsubmit="return confirm('Leave {{ community.name|escapejs }}?');">
           {% csrf_token %}
@@ -39,6 +45,6 @@
   <p class="muted">No upcoming events yet.</p>
 {% else %}
   <h2>You're not in any communities yet</h2>
-  <p class="muted">Communities you join or create will appear here.</p>
+  <p class="muted">Communities you join or create will appear here. <a href="{% url 'communities:browse' %}">Browse communities</a> to find one to join.</p>
 {% endif %}
 {% endblock %}

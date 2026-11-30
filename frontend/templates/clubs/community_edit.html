@@ -1,0 +1,36 @@
+{% extends 'core/app_base.html' %}
+{% block content %}
+<form class="community-form" method="post" enctype="multipart/form-data" novalidate>
+  {% csrf_token %}
+  <p class="eyebrow">Editing {{ community.name }}</p>
+
+  {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+
+  <label class="form-label" for="{{ form.name.id_for_label }}">Name</label>
+  {{ form.name }}
+  {% for error in form.name.errors %}<p class="text-danger small">{{ error }}</p>{% endfor %}
+
+  <label class="form-label" for="{{ form.description.id_for_label }}">Description</label>
+  {{ form.description }}
+  {% for error in form.description.errors %}<p class="text-danger small">{{ error }}</p>{% endfor %}
+
+  <label class="form-label" for="{{ form.logo.id_for_label }}">Logo</label>
+  {% if community.logo %}
+    <div class="current-logo-row">
+      <img class="current-logo" src="{{ community.logo.url }}" alt="Current logo">
+      <div class="form-check">
+        {{ form.remove_logo }}
+        <label class="form-check-label" for="{{ form.remove_logo.id_for_label }}">Remove current logo</label>
+      </div>
+    </div>
+  {% endif %}
+  {{ form.logo }}
+  <p class="muted small">{% if community.logo %}Choose a file to replace the current logo. {% endif %}JPG or PNG. Up to 5 MB.</p>
+  {% for error in form.logo.errors %}<p class="text-danger small">{{ error }}</p>{% endfor %}
+
+  <div class="form-actions">
+    <button class="btn btn-maroon post-button" type="submit">Save Changes</button>
+    <a class="btn btn-outline" href="{% url 'communities:detail' community.slug %}">Cancel</a>
+  </div>
+</form>
+{% endblock %}
