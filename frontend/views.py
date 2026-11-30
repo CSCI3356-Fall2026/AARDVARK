@@ -16,7 +16,7 @@ DOCK_APPS = [
     {"key": "home", "label": "Home", "url": "home"},
     {"key": "search", "label": "Search", "url": "search", "place": "The Res"},
     {"key": "clubs", "label": "Clubs", "url": "clubs:index", "place": "The Quad"},
-    {"key": "community", "label": "Community", "url": "community", "place": "Brighton Campus"},
+    {"key": "community", "label": "Community", "url": "communities:index", "place": "Brighton Campus"},
     {"key": "connections", "label": "Connections", "url": "connections:index", "place": "Newton Campus"},
     {"key": "messages", "label": "Messages", "url": "messaging:inbox", "place": "Brookline Campus"},
     {"key": "events", "label": "Events", "url": "events:index", "place": "Conte Forum"},
@@ -143,9 +143,9 @@ def search(request):
         news = Article.objects.filter(Q(title__icontains=query) | Q(summary__icontains=query) | Q(publisher__icontains=query))[:8]
         groups = [
             ("Marketplace", "marketplace", [{"title": l.title, "meta": f"${l.price:.2f} · {l.seller_name}", "href": l.get_absolute_url()} for l in listings]),
-            ("Students", "community", [{"title": u.get_full_name() or u.email, "meta": u.email} for u in students]),
+            ("Students", "communities", [{"title": u.get_full_name() or u.email, "meta": u.email} for u in students]),
             ("Clubs", "clubs", [{"title": c["name"], "meta": "Club", "url": "clubs:index"} for c in samples.CLUBS if _matches(q, c["name"])]),
-            ("Communities", "community", [{"title": c["name"], "meta": "Community", "url": "community"} for c in samples.COMMUNITIES if _matches(q, c["name"])]),
+            ("Communities", "community", [{"title": c["name"], "meta": "Community", "url": "communities:index"} for c in samples.COMMUNITIES if _matches(q, c["name"])]),
             ("Events", "events", [{"title": e.title, "meta": e.location, "href": e.get_absolute_url()} for e in events]),
             ("News", "news", [{"title": a.title, "meta": f"{a.publisher} · {a.age}", "href": a.url} for a in news]),
         ]
