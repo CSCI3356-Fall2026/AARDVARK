@@ -5,7 +5,10 @@
     {% if article.image_url %}
       {% include 'core/components/framed_image.html' with src=article.image_url frame_class='news-image' %}
     {% else %}
-      <img class="news-image news-placeholder" src="{% static 'news/no-image.svg' %}" alt="" loading="lazy">
+      <div class="news-image news-placeholder">
+        <img src="{% static 'news/no-image.svg' %}" alt="" loading="lazy">
+        <span>{{ article.publisher }}</span>
+      </div>
     {% endif %}
     <div class="card-caption">
       <p class="news-topic">{{ article.get_topic_display }}</p>

@@ -26,8 +26,14 @@
   display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
 }
 
-/* Stories without a picture show the BC Social placeholder (news/no-image.svg). */
-.news-placeholder { display: block; object-fit: cover; }
+/* Stories without a picture show the BC Social placeholder with the outlet's name in the bottom-left corner. */
+.news-placeholder { position: relative; overflow: hidden; }
+.news-placeholder img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.news-placeholder span {
+  position: absolute; left: 14px; right: 14px; bottom: 16px;
+  color: #fff; font: 700 18px/1.1 var(--swiss); letter-spacing: -.02em;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
 
 .news-pages { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: 30px; }
 .news-pages .btn { padding: 8px 14px; font-size: 10px; }
