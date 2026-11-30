@@ -1,5 +1,6 @@
 from django.urls import path
 from . import views
+from messaging.views import market_redirect
 
 app_name = "marketplace"
 urlpatterns = [
@@ -11,5 +12,5 @@ urlpatterns = [
     path("<int:pk>/delete/", views.delete, name="delete"),
     path("<int:pk>/sold/", views.mark_sold, name="sold"),
     path("<int:pk>/contact/", views.contact, name="contact"),
-    path("conversations/<int:pk>/", views.conversation, name="conversation"),
+    path("conversations/<int:pk>/", market_redirect, name="conversation"),
 ]

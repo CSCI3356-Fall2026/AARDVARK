@@ -15,5 +15,6 @@
     {% block body %}
     {% endblock %}
     {% block extra_js %}{% endblock %}
+    {% if request.user.is_authenticated %}<script src="{% static 'messaging/badge.js' %}" data-url="{% url 'messaging:unread' %}" defer></script>{% endif %}
   </body>
 </html>

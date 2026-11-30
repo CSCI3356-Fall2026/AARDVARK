@@ -6,7 +6,7 @@
     <span class="avatar avatar-blank"></span>
   {% endif %}
   <span class="person-name">
-    {{ row.name }}{% if row.year %} '{{ row.year|slice:"-2:" }}{% endif %}
+    <a href="{% url 'accounts:student' row.person.pk %}">{{ row.name }}{% if row.year %} '{{ row.year|slice:"-2:" }}{% endif %}</a>
     {% if row.majors %}<span class="muted d-block">{{ row.majors|join:" · " }}</span>{% endif %}
   </span>
 

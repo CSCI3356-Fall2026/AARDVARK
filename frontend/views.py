@@ -147,7 +147,7 @@ def search(request):
         news = Article.objects.filter(Q(title__icontains=query) | Q(summary__icontains=query) | Q(publisher__icontains=query))[:8]
         groups = [
             ("Marketplace", "marketplace", [{"title": l.title, "meta": f"${l.price:.2f} · {l.seller_name}", "href": l.get_absolute_url()} for l in listings]),
-            ("Students", "communities", [{"title": u.get_full_name() or u.email, "meta": u.email} for u in students]),
+            ("Students", "communities", [{"title": u.get_full_name() or u.email, "meta": u.email, "href": f"/profile/{u.pk}/"} for u in students]),
             ("Clubs", "clubs", [{"title": c["name"], "meta": "Club", "url": "clubs:index"} for c in samples.CLUBS if _matches(q, c["name"])]),
             ("Communities", "community", [{"title": c["name"], "meta": "Community", "url": "communities:index"} for c in samples.COMMUNITIES if _matches(q, c["name"])]),
             ("Events", "events", [{"title": e.title, "meta": e.location, "href": e.get_absolute_url()} for e in events]),

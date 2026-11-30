@@ -131,3 +131,13 @@ def profile_edit(request):
         all_majors=MAJORS, class_year_choices=profile.CLASS_YEAR_CHOICES, school_choices=Profile.School.choices,
         tag_suggestions=InterestTag.objects.order_by("name").values_list("name", flat=True), 
         errors=errors)
+
+@login_required
+def student_profile(request, user_id):
+    from django.contrib.auth import get_user_model
+    from django.shortcuts import get_object_or_404
+    from messaging.views import person
+    student = get_object_or_404(get_user_model().objects.select_related("profile"), pk=user_id, is_active=True)
+    profile = getattr(student, "profile", None)
+    return _page(request, "accounts/student.html", "Student profile", "community",
+                 student=student, person=person(student), student_profile=profile)
