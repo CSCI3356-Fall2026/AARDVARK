@@ -573,3 +573,52 @@ a.event-card:hover, a.listing-card:hover, a.news-card:hover, a:hover > .event-ca
 
 /* Landing: same cream + ink instead of a flat maroon block. */
 .signin-panel { background: var(--bc-cream); }
+
+/* Clubs and Community: the rail title gets the same big header as other pages. */
+.directory-rail header { padding: 34px 24px 16px; border-bottom: 2px solid var(--ink); }
+.directory-rail header h1 { font: 700 clamp(28px, 2.6vw, 38px)/.95 var(--swiss); letter-spacing: -.045em; color: var(--ink); }
+.directory-rail header h1::before { content: "BC Social"; display: block; margin-bottom: 12px; font: 700 11px var(--swiss); letter-spacing: .24em; text-transform: uppercase; color: var(--bc-maroon); }
+.directory-rail header p { margin-top: 10px; }
+.directory-detail > h2:first-child, .directory-detail .group-heading h2 { font: 700 clamp(24px, 2.4vw, 34px)/1 var(--swiss); letter-spacing: -.035em; }
+
+/* Search results: the group cards need inner padding. */
+.search-group { padding: 0 18px 4px; }
+.search-group h2 { margin: 0 -18px 4px; padding: 12px 18px; }
+.search-group li:last-child > * { border-bottom: 0; }
+
+/* Create / edit community form: keep a gutter and a sensible button. */
+.community-form { padding: 0 var(--page-padding); }
+.community-form .post-button { width: auto; min-width: 220px; }
+
+@media (max-width: 700px) {
+  .directory-layout { min-height: 0; }
+  .directory-rail { min-height: 0; }
+  .directory-rail header { padding: 28px 20px 14px; }
+}
+
+/* Home feed under the map: news, marketplace and people, five each. */
+.home-main { overflow: visible; }
+.home-canvas { overflow: hidden; }
+.feed-more { display: inline-block; margin-top: 12px; font: 700 10px var(--swiss); letter-spacing: .16em; text-transform: uppercase; color: var(--bc-maroon); }
+.feed-empty { padding: 12px 0; font-size: 12px; color: #6b6259; }
+.home-feed { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 28px; margin-left: var(--dock-space); padding: 8px 6% 64px; background-image: radial-gradient(rgba(20,20,20,.09) 1.2px, transparent 1.4px); background-size: 26px 26px; }
+.feed-panel { min-width: 0; padding: 0 18px 6px; background: var(--bc-paper); border: 2px solid var(--ink); box-shadow: 5px 5px 0 var(--ink); }
+.feed-panel header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 -18px; padding: 14px 18px 10px; border-bottom: 2px solid var(--ink); }
+.feed-panel h2 { font: 700 11px var(--swiss); letter-spacing: .2em; text-transform: uppercase; color: var(--ink); margin: 0; }
+.feed-panel header a { font: 700 10px var(--swiss); letter-spacing: .12em; text-transform: uppercase; color: var(--bc-maroon); white-space: nowrap; }
+.feed-panel ol { list-style: none; margin: 0; padding: 0; }
+.feed-panel li { border-bottom: 1px solid rgba(20,20,20,.14); }
+.feed-panel li:last-child { border-bottom: 0; }
+.feed-panel li > a { display: block; padding: 11px 0; transition: padding .15s ease; }
+.feed-panel li > a:hover { color: inherit; padding-left: 6px; }
+.feed-panel li > a:hover strong { color: var(--bc-maroon); }
+.feed-panel strong { display: block; font: 700 14px/1.25 var(--swiss); letter-spacing: -.01em; color: var(--ink); overflow-wrap: anywhere; }
+.feed-meta { display: block; margin-bottom: 3px; font: 700 9.5px var(--swiss); letter-spacing: .12em; text-transform: uppercase; color: var(--bc-maroon); }
+.feed-person .feed-meta { margin: 3px 0 0; color: #6b6259; letter-spacing: .04em; text-transform: none; font-weight: 400; font-size: 11px; }
+.feed-listing { display: flex !important; align-items: center; gap: 12px; }
+.feed-listing img, .feed-thumb { flex: none; width: 44px; height: 44px; object-fit: cover; border: 1.5px solid var(--ink); background: var(--bc-cream); }
+.feed-person { display: flex; align-items: center; gap: 12px; padding: 10px 0; }
+.feed-person > span { flex: 1; min-width: 0; }
+.feed-person .avatar { width: 36px; height: 36px; flex: none; }
+@media (max-width: 1000px) { .home-feed { grid-template-columns: minmax(0,1fr); } }
+@media (max-width: 760px) { .home-feed { margin-left: 0; padding: 0 20px 40px; } }

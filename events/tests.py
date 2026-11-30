@@ -42,6 +42,21 @@ class EventTests(TestCase):
         self.assertContains(response, 'Meet other students.')
         self.assertContains(response, '0 going')
 
+    def test_home_feed_shows_top_five_events_news_and_people(self):
+        from news.tests import make_article
+        for n in range(7):
+            Event.objects.create(title=f'Later event {n}', starts_at=self.start + timedelta(days=n + 1),
+                location='Gasson', description='x', organizer=self.owner, category='social')
+            make_article(title=f'Story {n}', url=f'https://example.com/{n}', published_at=timezone.now() - timedelta(hours=n))
+        response = self.client.get(reverse('home'))
+        self.assertEqual(len(response.context['today']), 5)
+        self.assertContains(response, 'Study session')
+        self.assertNotContains(response, 'Later event 6')
+        self.assertContains(response, '8</b> upcoming')
+        self.assertEqual([a.title for a in response.context['news']], [f'Story {n}' for n in range(5)])
+        self.assertContains(response, 'People you may know')
+        self.assertContains(response, reverse('connections:send', args=[self.student.pk]))
+
     def test_map_pin_saved_and_shown_on_home(self):
         self.client.post(reverse('events:create'), {**self.data, 'map_x': '62.3', 'map_y': '74'})
         event = Event.objects.get(title='New gathering')
