@@ -1,0 +1,26 @@
+{% extends 'lostfound/base.html' %}
+{% block lostfound_content %}
+<div class="creation-layout market-create">
+  <section class="creation-preview listing-preview">
+    {% include 'core/components/framed_image.html' with src=item.photo.url alt=item.title frame_class='preview-image' %}
+    <h3>{{ item.title }}</h3>
+    <p class="muted">Found by {{ item.finder_name }}</p>
+  </section>
+  <form method="post" class="creation-fields">
+    {% csrf_token %}
+    <h2 class="eyebrow">Claim this item</h2>
+    <p class="found-note">Only {{ item.finder_name }} sees your answers. They'll compare them with where and when they found it and what it really looks like, then message you here. You get one claim per item, so be specific.</p>
+    {% if form.errors %}<div class="field-error" role="alert">Please correct the errors below.</div>{% endif %}
+    <div class="row g-3">
+      <div class="col-sm-7">{% include 'marketplace/components/field.html' with field=form.lost_location %}</div>
+      <div class="col-sm-5">{% include 'marketplace/components/field.html' with field=form.lost_on %}</div>
+    </div>
+    {% include 'marketplace/components/field.html' with field=form.details %}
+    {% if form.answer %}{% include 'marketplace/components/field.html' with field=form.answer %}{% endif %}
+    <div class="market-form-actions">
+      <a class="btn btn-outline" href="{{ item.get_absolute_url }}">Cancel</a>
+      <button class="btn btn-maroon" type="submit">Send Claim</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

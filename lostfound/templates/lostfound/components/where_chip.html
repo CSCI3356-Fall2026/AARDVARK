@@ -1,0 +1,3 @@
+{% if item.status == 'returned' %}<span class="chip chip-neutral">Returned</span>
+{% elif item.at_bcpd %}<span class="chip chip-maroon">At BCPD</span>
+{% else %}<span class="chip chip-gold">With the finder</span>{% endif %}

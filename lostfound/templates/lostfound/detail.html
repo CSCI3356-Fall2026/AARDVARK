@@ -1,0 +1,62 @@
+{% extends 'lostfound/base.html' %}
+{% block lostfound_content %}
+<div class="creation-layout market-detail">
+  <section class="creation-preview listing-preview">
+    {% include 'core/components/framed_image.html' with src=item.photo.url alt=item.title frame_class='preview-image' %}
+  </section>
+  <section class="market-detail-info">
+    {% include 'lostfound/components/where_chip.html' %}
+    <h2>{{ item.title }}</h2>
+    <dl>
+      <dt>Where it was found</dt><dd>{{ item.location }}</dd>
+      <dt>Date found</dt><dd><time datetime="{{ item.found_on|date:'c' }}">{{ item.found_on|date:'l, M j, Y' }}</time></dd>
+      <dt>Category</dt><dd>{{ item.get_category_display }}</dd>
+      <dt>Found by</dt><dd>{{ item.finder_name }}</dd>
+    </dl>
+    {% if item.description %}<h3>Description</h3><p class="market-description">{{ item.description }}</p>{% endif %}
+
+    {% if request.user.pk == item.finder_id %}
+      <div class="market-detail-actions">
+        <a class="btn btn-gold" href="{% url 'lostfound:edit' item.pk %}">Edit Post</a>
+        <a class="btn btn-outline-maroon" href="{% url 'lostfound:delete' item.pk %}">Delete Post</a>
+      </div>
+      {% if item.question %}<p class="found-note">Your question for claimants: <strong>{{ item.question }}</strong></p>{% endif %}
+      <a class="btn btn-outline found-jump" href="#claims">See {{ claims|length }} claim{{ claims|pluralize }} ↓</a>
+
+    {% elif my_claim %}
+      <div class="found-panel">
+        <p>You claimed this item. Status: <strong>{{ my_claim.get_status_display }}</strong></p>
+        <a class="btn btn-gold" href="{{ my_claim.get_absolute_url }}">Open your claim &amp; chat</a>
+      </div>
+
+    {% elif blocker == 'bcpd' %}
+      <div class="found-panel">
+        <h3>This item is at the BC Police Department</h3>
+        <p>To get it back, go to BCPD and bring your BC ID. They check that it's really yours before handing it over, so there's no claim to fill out here.</p>
+      </div>
+
+    {% elif blocker %}
+      <div class="found-panel"><p>{{ blocker }}</p></div>
+
+    {% else %}
+      <div class="found-panel">
+        <h3>Is this yours?</h3>
+        <p>To reach the finder, you'll answer a few questions: where and when you lost it, and something about it that isn't in the photo{% if item.question %}, plus one question from the finder{% endif %}. The finder compares your answers with what they found before handing it over.</p>
+        <a class="btn btn-gold" href="{% url 'lostfound:create_claim' item.pk %}">This Is Mine</a>
+      </div>
+    {% endif %}
+  </section>
+</div>
+
+{% if request.user.pk == item.finder_id %}
+<section id="claims" class="found-claims" aria-labelledby="claims-heading">
+  <h2 id="claims-heading">Claims ({{ claims|length }})</h2>
+  {% if claims %}
+    <p class="found-note">Only you can see these. Compare each answer with what you know about the item: where and when you found it, and the details you kept to yourself. Red tags point out things that don't add up. If two claims sound right, ask both a follow-up question in their chat.</p>
+    <div class="found-claim-grid">{% for claim in claims %}{% include 'lostfound/components/claim_card.html' %}{% endfor %}</div>
+  {% else %}
+    <p class="muted">No claims yet. When someone says it's theirs, their full answers show up here for you to compare.</p>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

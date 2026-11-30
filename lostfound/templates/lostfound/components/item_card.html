@@ -1,0 +1,9 @@
+<article class="listing-card found-card position-relative">
+  {% include 'core/components/framed_image.html' with src=item.photo.url alt=item.title frame_class='market-card-photo' %}
+  <div class="card-caption">
+    <h2><a class="stretched-link" href="{{ item.get_absolute_url }}">{{ item.title }}</a></h2>
+    <p class="muted">Found at <strong>{{ item.location }}</strong></p>
+    <p class="muted"><time datetime="{{ item.found_on|date:'c' }}">{{ item.found_on|date:'M j' }}</time></p>
+    {% include 'lostfound/components/where_chip.html' %}
+  </div>
+</article>

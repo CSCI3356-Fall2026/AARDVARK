@@ -22,4 +22,5 @@ urlpatterns = [
     ], "messaging"))),
     path("events/", include("events.urls")),
     path("news/", include("news.urls")),
+    path("lost-and-found/", include("lostfound.urls")),
 ]

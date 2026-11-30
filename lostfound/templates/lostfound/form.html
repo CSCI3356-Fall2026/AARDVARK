@@ -1,0 +1,34 @@
+{% extends 'lostfound/base.html' %}
+{% block lostfound_content %}
+<div class="creation-layout market-create">
+  <aside class="creation-preview found-tips" aria-labelledby="tips-heading">
+    <h2 id="tips-heading" class="eyebrow">Posting tips</h2>
+    <ol>
+      <li><strong>Keep one detail to yourself.</strong> Don't show or describe what proves whose it is: names, ID or serial numbers, engravings, stickers, the lock screen, what's inside a wallet or bag. The real owner will know it; someone guessing won't.</li>
+      <li><strong>Ask a question only the owner could answer</strong>, like “What's on the lock screen?” or “What color is the keychain?”</li>
+      <li><strong>Found a BC ID, credit card, or phone?</strong> Those are best turned in to the BC Police Department. If you do, check the BCPD box so people know where to go.</li>
+      <li><strong>Hand it over somewhere public</strong>, like a library lobby or a dining hall, or at BCPD.</li>
+    </ol>
+  </aside>
+  <form method="post" enctype="multipart/form-data" class="creation-fields">
+    {% csrf_token %}
+    <h2 class="eyebrow">{% if editing %}Edit your post{% else %}Post something you found{% endif %}</h2>
+    {% if form.errors %}<div class="field-error" role="alert">Please correct the errors below. If you selected a new photo, select it again before submitting.</div>{% endif %}
+    {{ form.non_field_errors }}
+    {% include 'marketplace/components/field.html' with field=form.title %}
+    {% include 'marketplace/components/field.html' with field=form.photo %}
+    <div class="row g-3">
+      <div class="col-sm-7">{% include 'marketplace/components/field.html' with field=form.location %}</div>
+      <div class="col-sm-5">{% include 'marketplace/components/field.html' with field=form.found_on %}</div>
+    </div>
+    {% include 'marketplace/components/field.html' with field=form.category %}
+    <div class="form-check found-check">{{ form.at_bcpd }} <label class="form-check-label" for="{{ form.at_bcpd.id_for_label }}">{{ form.at_bcpd.label }}</label></div>
+    {% include 'marketplace/components/field.html' with field=form.description %}
+    {% include 'marketplace/components/field.html' with field=form.question %}
+    <div class="market-form-actions">
+      <a class="btn btn-outline" href="{% if editing %}{{ item.get_absolute_url }}{% else %}{% url 'lostfound:index' %}{% endif %}">Cancel</a>
+      <button class="btn btn-maroon" type="submit">{% if editing %}Save Changes{% else %}Post Found Item{% endif %}</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

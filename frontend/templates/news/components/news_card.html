@@ -1,10 +1,14 @@
 {# One story. Opens the original article on the outlet's own site. #}
+{% load static %}
 <a class="news-card-link" href="{{ article.url }}" target="_blank" rel="noopener noreferrer">
   <article class="news-card">
     {% if article.image_url %}
       {% include 'core/components/framed_image.html' with src=article.image_url frame_class='news-image' %}
     {% else %}
-      <div class="news-image news-image-text" aria-hidden="true"><span>{{ article.publisher }}</span></div>
+      <div class="news-image news-placeholder">
+        <img src="{% static 'news/no-image.svg' %}" alt="" loading="lazy">
+        <span>{{ article.publisher }}</span>
+      </div>
     {% endif %}
     <div class="card-caption">
       <p class="news-topic">{{ article.get_topic_display }}</p>
