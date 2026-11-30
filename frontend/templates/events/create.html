@@ -8,8 +8,8 @@
     {% if event.photo %}<img id="saved-cover-preview" class="preview-image" src="{{ event.photo.url }}" alt="Cover for {{ event.title }}">{% endif %}
     <canvas id="crop-preview" hidden aria-label="Cropped cover preview"></canvas>
     <h3>{{ event.title|default:"Bring BC students together" }}</h3>
-    <p class="hosted-by">Hosted by {{ request.user.get_full_name|default:request.user.email }}</p>
-    <span class="chip chip-gold">Open to all BC students</span>
+    <p class="hosted-by">Hosted by {% if event.host %}{{ event.host.name }}{% else %}{{ request.user.get_full_name|default:request.user.email }}{% endif %}</p>
+    <span class="chip chip-gold">{% if event.members_only %}Members only{% else %}Open to all BC students{% endif %}</span>
     <p class="mt-3 muted">Enter the date and time in Boston local time. Students can RSVP on the event page.</p>
   </section>
   <section class="creation-fields">

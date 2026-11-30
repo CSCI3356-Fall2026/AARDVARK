@@ -17,7 +17,7 @@ SCREENS = [
     ("accounts:profile", "accounts/profile.html"),
     ("home", "core/home.html"),
     ("clubs:index", "clubs/index.html"),
-    ("community", "clubs/community.html"),
+    ("communities:index", "clubs/community.html"),
     ("connections:index", "connections/index.html"),
     ("messaging:inbox", "messaging/inbox.html"),
     ("messaging:individual", "messaging/individual.html"),

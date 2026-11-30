@@ -3,7 +3,7 @@
   <div class="card-caption">
     <h3><a class="stretched-link" href="{{ event.get_absolute_url }}">{{ event.title }}</a></h3>
     <p>{{ event.starts_at|date:"D, M j, Y · g:i A" }} · {{ event.location }}</p>
-    <p class="muted">{{ event.get_category_display }} · Hosted by {{ event.organizer_name }}</p>
+    <p class="muted">{{ event.get_category_display }} · Hosted by {{ event.host_name }}</p>
     <p class="event-card-description">{{ event.description|truncatechars:180 }}</p>
     <p class="muted">{{ event.attendee_count }} going</p>
   </div>

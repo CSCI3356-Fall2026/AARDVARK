@@ -6,7 +6,13 @@ from datetime import datetime
 from django import forms
 from django.utils import timezone
 from .models import Event
+from clubs.models import Club
+from communities.models import Community
 
+AUDIENCE_CHOICES = [
+    ("all", "Open to all BC students"),
+    ("members", "Members of the hosting club or community only"),
+]
 
 class EventPhotoInput(forms.ClearableFileInput):
     template_name = "events/widgets/photo_input.html"
@@ -20,23 +26,50 @@ class EventForm(forms.ModelForm):
     crop_y = forms.IntegerField(required=False, min_value=0, max_value=99, widget=forms.HiddenInput)
     crop_width = forms.IntegerField(required=False, min_value=1, max_value=100, widget=forms.HiddenInput)
     crop_height = forms.IntegerField(required=False, min_value=1, max_value=100, widget=forms.HiddenInput)
+    host = forms.ChoiceField(required=False, label="Hosted by",
+                             help_text="Clubs you manage and communities you belong to.")
+    audience = forms.ChoiceField(choices=AUDIENCE_CHOICES, initial="all", required=False, label="Who can see it")
 
     class Meta:
         model = Event
-        fields = ["title", "date", "time", "location", "map_x", "map_y", "description", "category", "photo"]
+        fields = ["title", "date", "time", "location", "map_x", "map_y", "description", "category", "host", "audience", "photo"]
         widgets = {"map_x": forms.HiddenInput, "map_y": forms.HiddenInput,
                    "description": forms.Textarea(attrs={"rows": 4}),
                    "photo": EventPhotoInput(attrs={"accept": "image/jpeg,image/png,image/webp"})}
         labels = {"photo": "Cover photo (optional)"}
         help_texts = {"photo": "JPG, PNG, or WebP. Up to 5 MB and 20 megapixels."}
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
+        self._hosts = self._set_host_choices(user)
         if self.instance.pk:
             local = timezone.localtime(self.instance.starts_at)
             self.initial.update(date=local.date(), time=local.time().replace(tzinfo=None))
+            if self.instance.club_id:
+                self.initial["host"] = f"club:{self.instance.club_id}"
+            elif self.instance.community_id:
+                self.initial["host"] = f"community:{self.instance.community_id}"
+            self.initial["audience"] = "members" if self.instance.members_only else "all"
         for field in self.fields.values():
             field.widget.attrs["class"] = "form-select" if isinstance(field.widget, forms.Select) else "form-control"
+
+    def _set_host_choices(self, user):
+        clubs = list(Club.objects.filter(manager=user)) if user else []
+        communities = list(Community.objects.filter(memberships__user=user)) if user else []
+        # Editing: keep the saved host selectable even if the organizer has since lost access.
+        if self.instance.club and self.instance.club not in clubs:
+            clubs.append(self.instance.club)
+        if self.instance.community and self.instance.community not in communities:
+            communities.append(self.instance.community)
+        choices = [("", "Just me (no club or community)")]
+        if clubs:
+            choices.append(("Clubs", [(f"club:{c.pk}", c.name) for c in clubs]))
+        if communities:
+            choices.append(("Communities", [(f"community:{c.pk}", c.name) for c in communities]))
+        self.fields["host"].choices = choices
+        hosts = {f"club:{c.pk}": c for c in clubs}
+        hosts.update({f"community:{c.pk}": c for c in communities})
+        return hosts
 
     def clean_photo(self):
         photo = self.cleaned_data.get("photo")
@@ -70,6 +103,12 @@ class EventForm(forms.ModelForm):
 
     def clean(self):
         data = super().clean()
+        host = self._hosts.get(data.get("host") or "")
+        self.instance.club = host if isinstance(host, Club) else None
+        self.instance.community = host if isinstance(host, Community) else None
+        self.instance.members_only = data.get("audience") == "members"
+        if self.instance.members_only and host is None:
+            self.add_error("audience", "Pick a club or community above to make the event members-only.")
         if data.get("date") and data.get("time"):
             # Django's DateTimeField rejects ambiguous/nonexistent local DST times.
             try:

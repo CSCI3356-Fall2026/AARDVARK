@@ -33,4 +33,34 @@
     <a class="btn btn-outline" href="{% url 'communities:detail' community.slug %}">Cancel</a>
   </div>
 </form>
+<section class="community-form transfer-section" id="transfer">
+  <p class="eyebrow">Transfer manager</p>
+  {% for message in messages %}
+    <div class="alert alert-warning">{{ message }}</div>
+  {% endfor %}
+
+  {% if can_transfer %}
+    <p class="muted">Hand {{ community.name }} to another member. You'll stay a member and can leave afterward.</p>
+    <form method="post" action="{% url 'communities:transfer' community.slug %}">
+      {% csrf_token %}
+      <label class="form-label" for="{{ transfer_form.new_manager.id_for_label }}">New manager</label>
+      {{ transfer_form.new_manager }}
+      <div class="form-actions">
+        <button class="btn btn-maroon post-button" type="submit">Transfer Manager</button>
+      </div>
+    </form>
+  {% else %}
+    <p class="muted">You're the only member, so there's no one to hand {{ community.name }} to yet. Once others join, you can transfer it here.</p>
+    <form method="post" action="{% url 'communities:delete' community.slug %}">
+      {% csrf_token %}
+      <div class="form-check">
+        <input class="form-check-input" type="checkbox" name="confirm" value="yes" id="confirm-delete" required>
+        <label class="form-check-label" for="confirm-delete">I understand this permanently deletes {{ community.name }}.</label>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-outline" type="submit">Delete Community</button>
+      </div>
+    </form>
+  {% endif %}
+</section>
 {% endblock %}

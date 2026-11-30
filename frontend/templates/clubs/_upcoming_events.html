@@ -1,0 +1,10 @@
+<h3 class="eyebrow mt-4">Upcoming events</h3>
+{% for event in upcoming_events %}
+  <a class="group-event" href="{{ event.get_absolute_url }}">
+    <strong>{{ event.title }}</strong>
+    <span class="muted">{{ event.starts_at|date:"D, M j · g:i A" }} · {{ event.location }}</span>
+    {% if event.members_only %}<span class="chip chip-gold">Members only</span>{% endif %}
+  </a>
+{% empty %}
+  <p class="muted">No upcoming events yet.</p>
+{% endfor %}

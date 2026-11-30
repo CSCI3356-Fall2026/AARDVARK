@@ -10,6 +10,23 @@ from django.utils import timezone
 def event_photo_path(instance, filename):
     return f"events/{uuid4().hex}{Path(filename).suffix.lower()}"
 
+class EventQuerySet(models.QuerySet):
+    def visible_to(self, user):
+        """Public events, plus members-only events of groups the user belongs to, plus their own."""
+        from clubs.models import ClubMembership
+        from communities.models import CommunityMembership
+        club_ids = ClubMembership.objects.filter(user=user).values("club_id")
+        community_ids = CommunityMembership.objects.filter(user=user).values("community_id")
+        return self.filter(
+            models.Q(members_only=False)
+            | models.Q(organizer=user)
+            | models.Q(club_id__in=club_ids)
+            | models.Q(community_id__in=community_ids)
+        )
+
+    def upcoming(self):
+        return self.filter(starts_at__gt=timezone.now()).order_by("starts_at", "pk")
+
 
 class Event(models.Model):
     class Category(models.TextChoices):
@@ -30,10 +47,25 @@ class Event(models.Model):
     # Where the organizer dropped the pin, as % of the campus map image (core/images/campus_plan.png).
     map_x = models.FloatField(null=True, blank=True, validators=[MinValueValidator(0), MaxValueValidator(100)])
     map_y = models.FloatField(null=True, blank=True, validators=[MinValueValidator(0), MaxValueValidator(100)])
+    club = models.ForeignKey("clubs.Club", null=True, blank=True, on_delete=models.CASCADE, related_name="events")
+    community = models.ForeignKey("communities.Community", null=True, blank=True, on_delete=models.CASCADE, related_name="events")
+    members_only = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
+
+    objects = EventQuerySet.as_manager()
 
     class Meta:
         ordering = ["starts_at", "pk"]
+        constraints = [
+            models.CheckConstraint(
+                condition=~(models.Q(club__isnull=False) & models.Q(community__isnull=False)),
+                name="event_one_host_at_most",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(members_only=False) | models.Q(club__isnull=False) | models.Q(community__isnull=False),
+                name="event_members_only_needs_host",
+            ),
+        ]
 
     def __str__(self):
         return self.title
@@ -48,6 +80,14 @@ class Event(models.Model):
     @property
     def has_started(self):
         return self.starts_at <= timezone.now()
+
+    @property
+    def host(self):
+        return self.club or self.community
+
+    @property
+    def host_name(self):
+        return self.host.name if self.host else self.organizer_name
 
 
 class RSVP(models.Model):

@@ -149,6 +149,9 @@ select.chip.add-tag {appearance: none; -webkit-appearance: none; width: auto; ma
 .community-form .post-button { width: 100%; }
 .community-form .current-logo-row { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; }
 .community-form .current-logo-row .form-check { margin: 0; }
+.transfer-section { margin-top: 0; }
+.transfer-section > .eyebrow { border-top: 1px solid; padding-top: 24px; }
+.transfer-section .form-check { margin-top: 14px; }
 .manage-page { max-width: 860px; }
 .manage-section { margin-bottom: 40px; }
 .manage-section .alert { margin-bottom: 12px; }
@@ -161,6 +164,9 @@ select.chip.add-tag {appearance: none; -webkit-appearance: none; width: auto; ma
 .edit-field { margin-bottom: 20px; }
 .edit-field .eyebrow { margin-bottom: 6px; }
 .current-logo { display: block; width: 66px; height: 66px; object-fit: contain; margin-bottom: 8px; }
+.group-event { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 12px 0; border-bottom: 1px solid rgba(0, 0, 0, .12); color: inherit; text-decoration: none; }
+.group-event:hover strong { text-decoration: underline; }
+.group-event .chip { margin-left: auto; }
 /* Connections and inbox (slides 8–9) */
 .line-tabs { display: flex; gap: 28px; align-items: stretch; padding: 0 var(--page-padding); border-bottom: 1px solid var(--bc-line); }
 .line-tabs > * { display: block; border: 0; border-bottom: 2px solid transparent; padding: 14px 0 12px; color: var(--bc-muted); font-size: 12px; background: none; }
