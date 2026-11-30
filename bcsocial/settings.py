@@ -30,6 +30,7 @@ INSTALLED_APPS = [
     "communities.apps.CommunitiesConfig",
     "news.apps.NewsConfig",
     "lostfound.apps.LostFoundConfig",
+    "geocache.apps.GeocacheConfig",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
