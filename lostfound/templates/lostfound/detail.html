@@ -21,19 +21,7 @@
         <a class="btn btn-outline-maroon" href="{% url 'lostfound:delete' item.pk %}">Delete Post</a>
       </div>
       {% if item.question %}<p class="found-note">Your question for claimants: <strong>{{ item.question }}</strong></p>{% endif %}
-      <h3>Claims ({{ claims|length }})</h3>
-      {% for claim in claims %}
-        <a class="found-claim-row" href="{{ claim.get_absolute_url }}">
-          <span><strong>{{ claim.claimant_name }}</strong> says they lost it at {{ claim.lost_location }} on {{ claim.lost_on|date:'M j' }}</span>
-          <span class="found-claim-flags">
-            {% if claim.lost_after_found %}<span class="chip chip-maroon">Date doesn't match</span>{% endif %}
-            {% if claim.declined_before %}<span class="chip chip-maroon">{{ claim.declined_before }} earlier claim{{ claim.declined_before|pluralize }} declined</span>{% endif %}
-            <span class="chip chip-neutral">{% if claim.status == 'pending' %}Needs your answer{% else %}{{ claim.get_status_display }}{% endif %}</span>
-          </span>
-        </a>
-      {% empty %}
-        <p class="muted">No claims yet. When someone says it's theirs, their answers show up here for you to check.</p>
-      {% endfor %}
+      <a class="btn btn-outline found-jump" href="#claims">See {{ claims|length }} claim{{ claims|pluralize }} ↓</a>
 
     {% elif my_claim %}
       <div class="found-panel">
@@ -59,4 +47,16 @@
     {% endif %}
   </section>
 </div>
+
+{% if request.user.pk == item.finder_id %}
+<section id="claims" class="found-claims" aria-labelledby="claims-heading">
+  <h2 id="claims-heading">Claims ({{ claims|length }})</h2>
+  {% if claims %}
+    <p class="found-note">Only you can see these. Compare each answer with what you know about the item: where and when you found it, and the details you kept to yourself. Red tags point out things that don't add up. If two claims sound right, ask both a follow-up question in their chat.</p>
+    <div class="found-claim-grid">{% for claim in claims %}{% include 'lostfound/components/claim_card.html' %}{% endfor %}</div>
+  {% else %}
+    <p class="muted">No claims yet. When someone says it's theirs, their full answers show up here for you to compare.</p>
+  {% endif %}
+</section>
+{% endif %}
 {% endblock %}

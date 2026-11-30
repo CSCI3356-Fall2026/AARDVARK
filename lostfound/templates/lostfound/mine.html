@@ -6,7 +6,7 @@
     {% for item in posts %}
       <div class="found-mine-card">
         {% include 'lostfound/components/item_card.html' %}
-        {% if item.waiting %}<span class="chip chip-maroon found-waiting">{{ item.waiting }} claim{{ item.waiting|pluralize }} to review</span>{% endif %}
+        {% if item.claim_count %}<span class="chip {% if item.waiting %}chip-maroon{% else %}chip-neutral{% endif %} found-waiting">{{ item.claim_count }} claim{{ item.claim_count|pluralize }}{% if item.waiting %} · {{ item.waiting }} to review{% endif %}</span>{% endif %}
       </div>
     {% endfor %}
   </div>

@@ -21,8 +21,6 @@
 .found-tips ol { padding-left: 18px; margin: 0; }
 .found-tips li { margin-bottom: 14px; font-size: 13px; line-height: 1.5; }
 
-.found-claim-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--bc-line); color: inherit; font-size: 13px; }
-.found-claim-row:hover { color: var(--bc-maroon); }
 .found-claim-flags { display: flex; flex-wrap: wrap; gap: 6px; }
 
 .found-claim-page { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); min-height: calc(100vh - var(--header-height)); }
@@ -45,3 +43,20 @@
   .found-claim-summary { border-right: 0; border-bottom: 1px solid var(--bc-line); padding: 22px 18px; }
   .found-chat > h3 { padding: 22px 18px 0; }
 }
+
+/* The finder's view of every claim on one item. */
+.found-jump { margin-top: 18px; }
+.found-claims { padding: 30px var(--page-padding) 48px; border-top: 1px solid var(--bc-line); }
+.found-claims > h2 { margin-bottom: 6px; }
+.found-claims > .found-note { max-width: 760px; }
+.found-claim-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; margin-top: 18px; }
+.found-claim-card { display: flex; flex-direction: column; gap: 10px; padding: 18px; background: #fff; border: 2px solid var(--ink); box-shadow: 5px 5px 0 var(--ink); min-width: 0; }
+.found-claim-card.is-settled { border-color: var(--bc-line); box-shadow: none; opacity: .75; }
+.found-claim-card header { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.found-claim-card h3 { margin: 0; font-size: 16px; overflow-wrap: anywhere; }
+.found-claim-card .muted { margin: 0; }
+.found-claim-card dl { margin: 4px 0 0; }
+.found-claim-card dt { color: var(--bc-muted); font-size: 11px; font-weight: 400; }
+.found-claim-card dd { margin: 2px 0 10px; font-size: 13px; }
+.found-claim-card footer { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 6px; }
+.found-claim-card footer .btn { padding: 7px 12px; font-size: 10px; }

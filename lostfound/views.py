@@ -68,7 +68,7 @@ def index(request):
 @require_GET
 def mine(request):
     posts = (FoundItem.objects.filter(finder=request.user)
-             .annotate(waiting=Count("claims", filter=Q(claims__status=Claim.Status.PENDING))))
+             .annotate(claim_count=Count("claims"), waiting=Count("claims", filter=Q(claims__status=Claim.Status.PENDING))))
     claims = Claim.objects.filter(claimant=request.user).select_related("item")
     return _render(request, "mine.html", posts=posts, claims=claims)
 
@@ -78,7 +78,9 @@ def detail(request, pk):
     item = get_object_or_404(FoundItem.objects.select_related("finder"), pk=pk)
     context = {"item": item}
     if item.finder_id == request.user.pk:
-        context["claims"] = _with_history(item.claims.select_related("claimant"))
+        # Every claim in full, side by side, so the finder can compare them. Open ones first, oldest first.
+        claims = _with_history(item.claims.select_related("claimant").annotate(message_count=Count("messages")).order_by("created_at", "pk"))
+        context["claims"] = sorted(claims, key=lambda c: c.status != Claim.Status.PENDING)
     else:
         context["my_claim"] = item.claims.filter(claimant=request.user).first()
         context["blocker"] = "" if context["my_claim"] else claim_blocker(item, request.user)
@@ -201,9 +203,10 @@ def approve(request, pk):
 def decline(request, pk):
     updated = Claim.objects.filter(pk=pk, item__finder=request.user, status=Claim.Status.PENDING).update(
         status=Claim.Status.DECLINED, decided_at=timezone.now())
+    claim = get_object_or_404(Claim, pk=pk, item__finder=request.user)
     if updated:
-        messages.success(request, "Claim declined. The item stays posted for its real owner.")
-    return redirect("lostfound:claim", pk=pk)
+        messages.success(request, f"Declined {claim.claimant_name}'s claim. The item stays posted for its real owner.")
+    return redirect(claim.item)  # Back to the other claims.
 
 
 @require_POST
