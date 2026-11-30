@@ -63,17 +63,54 @@
     <section class="today" aria-labelledby="today-heading">
       <h2 id="today-heading" class="today-date"><span>{% now "l" %}</span><strong>{% now "j" %}</strong><span>{% now "F" %}</span></h2>
       <p class="today-summary">
-        <b>{{ today|length }}</b> upcoming on campus
+        <a href="{% url 'events:index' %}"><b>{{ upcoming_count }}</b> upcoming on campus</a>
         · <a href="{% url 'messaging:inbox' %}"><b>{{ unread_messages }}</b> unread</a>
         · <a href="{% url 'marketplace:index' %}"><b>{{ new_listings }}</b> new listing{{ new_listings|pluralize }}</a>
       </p>
       <ol class="today-list">
         {% for item in today %}
           <li><a href="{{ item.href }}"><span class="today-num" aria-hidden="true"></span><span class="today-time">{{ item.time }}</span><strong>{{ item.title }}</strong><span class="today-place">{{ item.place }}</span></a></li>
-        {% empty %}<li>No upcoming events.</li>{% endfor %}
+        {% empty %}<li class="feed-empty">No upcoming events.</li>{% endfor %}
+      </ol>
+      <a class="feed-more" href="{% url 'events:index' %}">All events →</a>
+    </section>
+  </div>
+
+  <div class="home-feed">
+    <section class="feed-panel" aria-labelledby="feed-news">
+      <header><h2 id="feed-news">Latest news</h2><a href="{% url 'news:index' %}">All news →</a></header>
+      <ol>
+        {% for article in news %}
+          <li><a href="{{ article.url }}" target="_blank" rel="noopener"><span class="feed-meta">{{ article.publisher }} · {{ article.age }}</span><strong>{{ article.title }}</strong></a></li>
+        {% empty %}<li class="feed-empty">No stories yet.</li>{% endfor %}
+      </ol>
+    </section>
+
+    <section class="feed-panel" aria-labelledby="feed-market">
+      <header><h2 id="feed-market">New in Marketplace</h2><a href="{% url 'marketplace:index' %}">Marketplace →</a></header>
+      <ol>
         {% for listing in marketplace_listings %}
-          <li><a href="{{ listing.get_absolute_url }}"><span class="today-num today-num-market" aria-hidden="true"></span><span class="today-time">New</span><strong>{{ listing.title }}</strong><span class="today-place">${{ listing.price|floatformat:2 }} · {{ listing.seller_name }}</span></a></li>
-        {% endfor %}
+          <li><a class="feed-listing" href="{{ listing.get_absolute_url }}">
+            {% if listing.photo %}<img src="{{ listing.photo.url }}" alt="">{% else %}<span class="feed-thumb" aria-hidden="true"></span>{% endif %}
+            <span><span class="feed-meta">${{ listing.price|floatformat:2 }} · {{ listing.seller_name }}</span><strong>{{ listing.title }}</strong></span>
+          </a></li>
+        {% empty %}<li class="feed-empty">Nothing for sale right now.</li>{% endfor %}
+      </ol>
+    </section>
+
+    <section class="feed-panel" aria-labelledby="feed-people">
+      <header><h2 id="feed-people">People you may know</h2><a href="{% url 'connections:index' %}">Connections →</a></header>
+      <ol>
+        {% for suggestion in suggestions %}
+          <li class="feed-person">
+            {% if suggestion.photo_url %}<img class="avatar" src="{{ suggestion.photo_url }}" alt="">{% else %}<span class="avatar avatar-blank"></span>{% endif %}
+            <span><strong>{{ suggestion.name }}{% if suggestion.year %} '{{ suggestion.year|slice:"-2:" }}{% endif %}</strong>{% if suggestion.reason %}<span class="feed-meta">{{ suggestion.reason }}</span>{% endif %}</span>
+            <form method="post" action="{% url 'connections:send' suggestion.person.id %}">
+              {% csrf_token %}<input type="hidden" name="next" value="{% url 'home' %}">
+              <button class="btn btn-small btn-gold" type="submit">Connect</button>
+            </form>
+          </li>
+        {% empty %}<li class="feed-empty">No suggestions right now.</li>{% endfor %}
       </ol>
     </section>
   </div>
