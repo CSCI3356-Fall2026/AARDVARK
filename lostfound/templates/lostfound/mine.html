@@ -1,0 +1,30 @@
+{% extends 'lostfound/base.html' %}
+{% block lostfound_content %}
+<div class="market-section-heading"><h2>Things I found</h2><p class="muted">Open a post to see its claims, edit it, or delete it.</p></div>
+{% if posts %}
+  <div class="browse-content marketplace-grid">
+    {% for item in posts %}
+      <div class="found-mine-card">
+        {% include 'lostfound/components/item_card.html' %}
+        {% if item.waiting %}<span class="chip chip-maroon found-waiting">{{ item.waiting }} claim{{ item.waiting|pluralize }} to review</span>{% endif %}
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="market-empty"><p>You haven't posted anything you found.</p><a class="btn btn-gold" href="{% url 'lostfound:create' %}">+ I Found Something</a></div>
+{% endif %}
+
+<div class="market-section-heading"><h2>My claims</h2><p class="muted">Things you said are yours.</p></div>
+<div class="inbox-list">
+  {% for claim in claims %}
+    <article class="inbox-row position-relative">
+      <img class="conversation-avatar" src="{{ claim.item.photo.url }}" alt="">
+      <div><h2 class="market-thread-title"><a class="stretched-link" href="{{ claim.get_absolute_url }}">{{ claim.item.title }}</a></h2>
+        <p class="muted">Found at {{ claim.item.location }}</p></div>
+      <span class="chip chip-neutral ms-auto">{{ claim.get_status_display }}</span>
+    </article>
+  {% empty %}
+    <div class="market-empty"><p>You haven't claimed anything.</p></div>
+  {% endfor %}
+</div>
+{% endblock %}

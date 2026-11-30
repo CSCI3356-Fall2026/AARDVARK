@@ -1,0 +1,28 @@
+{% extends 'lostfound/base.html' %}
+{% block lostfound_content %}
+{% if waiting %}
+  <a class="found-alert" href="{% url 'lostfound:mine' %}"><strong>{{ waiting }} claim{{ waiting|pluralize }}</strong> on things you found {{ waiting|pluralize:"is,are" }} waiting for your answer →</a>
+{% endif %}
+<p class="found-intro">Lost something on campus? Look for it here. Things students found are posted with where they found them. Most of BC's lost property also ends up at the <strong>BC Police Department</strong>, so check there too.</p>
+<form method="get" class="market-filter-form">
+  <div class="search-toolbar">
+    <div class="search-control"><label class="visually-hidden" for="{{ form.q.id_for_label }}">Search found items</label>{{ form.q }}</div>
+    <button class="btn btn-outline" type="submit">Search</button>
+  </div>
+  <details class="market-filters" {% if request.GET.category or request.GET.where %}open{% endif %}>
+    <summary>Filter</summary>
+    <div class="market-filter-grid">
+      {% include 'marketplace/components/field.html' with field=form.category %}
+      {% include 'marketplace/components/field.html' with field=form.where %}
+    </div>
+    <button class="btn btn-gold" type="submit">Apply filters</button>
+    <a class="btn btn-outline" href="{% url 'lostfound:index' %}">Clear</a>
+  </details>
+</form>
+{% if items %}
+  <div class="browse-content marketplace-grid">{% for item in items %}{% include 'lostfound/components/item_card.html' %}{% endfor %}</div>
+{% else %}
+  <div class="market-empty"><h2>Nothing found yet</h2><p>No found items match. Try another search, or check with BCPD.</p><a class="btn btn-gold" href="{% url 'lostfound:create' %}">+ I Found Something</a></div>
+{% endif %}
+{% include 'marketplace/components/pagination.html' %}
+{% endblock %}
