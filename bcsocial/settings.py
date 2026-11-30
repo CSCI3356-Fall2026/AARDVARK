@@ -29,6 +29,7 @@ INSTALLED_APPS = [
     "clubs.apps.ClubsConfig",
     "communities.apps.CommunitiesConfig",
     "news.apps.NewsConfig",
+    "geocache.apps.GeocacheConfig",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
