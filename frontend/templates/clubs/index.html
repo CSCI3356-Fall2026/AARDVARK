@@ -48,8 +48,7 @@
       <p class="muted">No e-board listed yet.</p>
     {% endfor %}
   </div>
-  <h3 class="eyebrow mt-4">Upcoming events</h3>
-  <p class="muted">No upcoming events yet.</p>
+  {% include 'clubs/_upcoming_events.html' %}
 {% else %}
   <h2>You're not in any clubs yet</h2>
   <p class="muted">When a club adds you, it will appear here. <a href="{% url 'clubs:browse' %}">Browse clubs</a> to see what's on campus and how to join.</p>

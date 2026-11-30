@@ -87,7 +87,7 @@ def _profile_line(user):
 @require_GET
 def home(request):
     available = Listing.objects.filter(status=Listing.Status.AVAILABLE)
-    upcoming = Event.objects.filter(starts_at__gte=timezone.now()).select_related("organizer")[:8]
+    upcoming = Event.objects.visible_to(request.user).filter(starts_at__gte=timezone.now()).select_related("organizer", "club", "community")[:8]
     today = [{"title": e.title, "time": timezone.localtime(e.starts_at).strftime("%b %d · %I:%M %p"),
               "place": e.location, "href": e.get_absolute_url(), "x": e.map_x, "y": e.map_y} for e in upcoming]
     # Only events whose organizer dropped a pin go on the map; the rest still show in the list.
@@ -139,7 +139,7 @@ def search(request):
             Q(title__icontains=query) | Q(description__icontains=query)).select_related("seller")[:8]
         students = get_user_model().objects.filter(is_active=True).filter(
             Q(first_name__icontains=query) | Q(last_name__icontains=query) | Q(email__icontains=query))[:8]
-        events = Event.objects.filter(Q(title__icontains=query) | Q(description__icontains=query) | Q(location__icontains=query))[:8]
+        events = Event.objects.visible_to(request.user).filter(Q(title__icontains=query) | Q(description__icontains=query) | Q(location__icontains=query))[:8]
         news = Article.objects.filter(Q(title__icontains=query) | Q(summary__icontains=query) | Q(publisher__icontains=query))[:8]
         groups = [
             ("Marketplace", "marketplace", [{"title": l.title, "meta": f"${l.price:.2f} · {l.seller_name}", "href": l.get_absolute_url()} for l in listings]),

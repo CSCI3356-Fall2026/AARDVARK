@@ -26,7 +26,9 @@
         {% if is_manager %}
           <a class="btn btn-outline" href="{% url 'communities:edit' community.slug %}">Edit Community</a>
         {% endif %}
-        {% if not is_manager %}
+        {% if is_manager %}
+          <a class="btn btn-outline" href="{% url 'communities:edit' community.slug %}#transfer">Leave Community</a>
+        {% else %}
         <form method="post" action="{% url 'communities:leave' community.slug %}" onsubmit="return confirm('Leave {{ community.name|escapejs }}?');">
           {% csrf_token %}
           <button class="btn btn-outline" type="submit">Leave Community</button>
@@ -41,8 +43,7 @@
     </div>
   </header>
   <p class="group-description">{{ community.description }}</p>
-    <h3 class="eyebrow">Upcoming</h3>
-  <p class="muted">No upcoming events yet.</p>
+  {% include 'clubs/_upcoming_events.html' %}
 {% else %}
   <h2>You're not in any communities yet</h2>
   <p class="muted">Communities you join or create will appear here. <a href="{% url 'communities:browse' %}">Browse communities</a> to find one to join.</p>

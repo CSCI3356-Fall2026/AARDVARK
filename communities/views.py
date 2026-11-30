@@ -6,8 +6,9 @@ from django.db import transaction
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from frontend.views import _page
-from .forms import CommunityForm, CommunityEditForm
+from .forms import CommunityForm, CommunityEditForm, TransferManagerForm
 from .models import Community, CommunityMembership
+from events.models import Event
 
 # Create your views here.
 
@@ -42,7 +43,8 @@ def detail(request, slug):
                  community=community,
                  member_count=community.memberships.count(),
                  is_member=community.memberships.filter(user=request.user).exists(),
-                 is_manager=community.is_manager(request.user))
+                 is_manager=community.is_manager(request.user),
+                 upcoming_events=Event.objects.visible_to(request.user).filter(community=community).upcoming())
 
 
 @require_POST
@@ -59,8 +61,8 @@ def leave(request, slug):
     community = get_object_or_404(Community, slug=slug)
     # Managers must hand off the role before leaving
     if community.is_manager(request.user):
-        messages.error(request, "Transfer the manager role before leaving the community.")
-        return redirect("communities:detail", slug=community.slug)
+        messages.error(request, "Transfer the community to another member before you leave.")
+        return redirect(reverse("communities:edit", args=[community.slug]) + "#transfer")
     deleted, _ = CommunityMembership.objects.filter(community=community, user=request.user).delete()
     if deleted:
         messages.success(request, f"You left {community.name}.")
@@ -106,5 +108,44 @@ def edit(request, slug):
         form.save()
         messages.success(request, "Your changes were saved.")
         return redirect("communities:detail", slug=community.slug)
+    transfer_form = TransferManagerForm(community=community)
     return _page(request, "clubs/community_edit.html", "Edit Community", "community",
-                 form=form, community=community)
+                 form=form, community=community, transfer_form=transfer_form,
+                 can_transfer=transfer_form.fields["new_manager"].queryset.exists())
+
+@require_POST
+def transfer(request, slug):
+    """The manager hands the community to another member."""
+    community = get_object_or_404(Community, slug=slug)
+    if not community.is_manager(request.user):
+        messages.error(request, "Only the community's manager can transfer it.")
+        return redirect("communities:detail", slug=community.slug)
+    form = TransferManagerForm(request.POST, community=community)
+    if not form.is_valid():
+        messages.error(request, "Choose a member to make the new manager.")
+        return redirect(reverse("communities:edit", args=[community.slug]) + "#transfer")
+    new_manager = form.cleaned_data["new_manager"]
+    community.manager = new_manager
+    community.save(update_fields=["manager"])
+    messages.success(request, f"{new_manager.get_full_name() or new_manager.email} is now the manager of {community.name}.")
+    return redirect("communities:detail", slug=community.slug)
+
+@require_POST
+def delete(request, slug):
+    """(delete) A manager who is the only member can delete the community."""
+    community = get_object_or_404(Community, slug=slug)
+    if not community.is_manager(request.user):
+        messages.error(request, "Only the community's manager can delete it.")
+        return redirect("communities:detail", slug=community.slug)
+    if community.memberships.exclude(user=request.user).exists():
+        messages.error(request, "Other students are in this community. Transfer it instead.")
+        return redirect(reverse("communities:edit", args=[community.slug]) + "#transfer")
+    if request.POST.get("confirm") != "yes":
+        messages.error(request, "Check the box to confirm you want to delete the community.")
+        return redirect(reverse("communities:edit", args=[community.slug]) + "#transfer")
+    name = community.name
+    if community.logo:
+        community.logo.delete(save=False)
+    community.delete()
+    messages.success(request, f"You deleted {name}.")
+    return redirect("communities:index")

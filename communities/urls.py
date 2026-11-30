@@ -12,4 +12,6 @@ urlpatterns = [
     path("<slug:slug>/join/", views.join, name="join"),
     path("<slug:slug>/leave/", views.leave, name="leave"),
     path("<slug:slug>/edit/", views.edit, name="edit"),
+    path("<slug:slug>/transfer/", views.transfer, name="transfer"),
+    path("<slug:slug>/delete/", views.delete, name="delete"),
 ]

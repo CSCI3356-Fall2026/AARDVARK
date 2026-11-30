@@ -16,7 +16,7 @@ def page(request, template, **context):
 @require_GET
 def index(request):
     form = EventFilterForm(request.GET)
-    events = Event.objects.select_related("organizer").annotate(attendee_count=Count("rsvps"))
+    events = Event.objects.visible_to(request.user).select_related("organizer", "club", "community").annotate(attendee_count=Count("rsvps"))
     if form.is_valid():
         data = form.cleaned_data
         if data.get("q"):
@@ -36,7 +36,7 @@ def index(request):
 @login_required
 @require_GET
 def detail(request, pk):
-    event = get_object_or_404(Event.objects.select_related("organizer").annotate(attendee_count=Count("rsvps")), pk=pk)
+    event = get_object_or_404(Event.objects.visible_to(request.user).select_related("organizer", "club", "community").annotate(attendee_count=Count("rsvps")), pk=pk)
     return page(request, "events/detail.html", event=event, going=event.rsvps.filter(student=request.user).exists())
 
 
@@ -53,7 +53,7 @@ def edit(request, pk):
 
 
 def edit_form(request, event=None):
-    form = EventForm(request.POST if request.method == "POST" else None, files=request.FILES if request.method == "POST" else None, instance=event)
+    form = EventForm(request.POST if request.method == "POST" else None, files=request.FILES if request.method == "POST" else None, instance=event, user=request.user)
     if request.method == "POST" and form.is_valid():
         saved = form.save(commit=False)
         if event is None:
@@ -84,7 +84,7 @@ def delete(request, pk):
 @login_required
 @require_POST
 def rsvp(request, pk):
-    event = get_object_or_404(Event, pk=pk)
+    event = get_object_or_404(Event.objects.visible_to(request.user), pk=pk)
     if event.starts_at > timezone.now():
         RSVP.objects.get_or_create(event=event, student=request.user)
     else:
@@ -95,6 +95,6 @@ def rsvp(request, pk):
 @login_required
 @require_POST
 def cancel_rsvp(request, pk):
-    event = get_object_or_404(Event, pk=pk)
+    event = get_object_or_404(Event.objects.visible_to(request.user), pk=pk)
     RSVP.objects.filter(event=event, student=request.user).delete()
     return redirect(event)

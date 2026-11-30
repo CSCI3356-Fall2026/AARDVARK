@@ -1,5 +1,5 @@
 from django import forms
-
+from django.contrib.auth import get_user_model
 from .models import Community
 
 MAX_LOGO_BYTES = 5 * 1024 * 1024
@@ -45,4 +45,20 @@ class CommunityEditForm(CommunityForm):
         if commit:
             community.save()
         return community
-    
+
+class TransferManagerForm(forms.Form):
+    new_manager = forms.ModelChoiceField(
+        queryset=get_user_model().objects.none(),
+        label="New manager",
+        empty_label="Choose a member",
+        widget=forms.Select(attrs={"class": "form-select"}),
+    )
+
+    def __init__(self, *args, community, **kwargs):
+        super().__init__(*args, **kwargs)
+        field = self.fields["new_manager"]
+        field.queryset = (get_user_model().objects
+                          .filter(community_memberships__community=community)
+                          .exclude(pk=community.manager_id)
+                          .order_by("first_name", "last_name", "email"))
+        field.label_from_instance = lambda user: user.get_full_name() or user.email

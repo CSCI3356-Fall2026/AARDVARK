@@ -8,7 +8,7 @@
     {% if event.photo %}<img class="event-cover-photo" src="{{ event.photo.url }}" alt="Cover for {{ event.title }}">{% endif %}
     <p class="event-category">{{ event.get_category_display }}</p>
     <h2>{{ event.title }}</h2>
-    <dl class="event-facts"><div><dt>Date &amp; time</dt><dd>{{ event.starts_at|date:"l, F j, Y" }}<br>{{ event.starts_at|date:"g:i A" }} · Boston time</dd></div><div><dt>Location</dt><dd>{{ event.location }}</dd></div><div><dt>Organized by</dt><dd>{{ event.organizer_name }}</dd></div></dl>
+    <dl class="event-facts"><div><dt>Date &amp; time</dt><dd>{{ event.starts_at|date:"l, F j, Y" }}<br>{{ event.starts_at|date:"g:i A" }} · Boston time</dd></div><div><dt>Location</dt><dd>{{ event.location }}</dd></div><div><dt>Organized by</dt><dd>{{ event.host_name }}</dd></div>{% if event.club %}<div><dt>Hosted by</dt><dd><a href="{% url 'clubs:detail' event.club.slug %}">{{ event.club.name }}</a></dd></div>{% elif event.community %}<div><dt>Hosted by</dt><dd><a href="{% url 'communities:detail' event.community.slug %}">{{ event.community.name }}</a></dd></div>{% endif %}</dl>
     <section class="event-description"><h3>About this event</h3>{{ event.description|linebreaks }}</section>
     <div class="event-actions">
     <a class="btn btn-outline-maroon" href="{% url 'events:index' %}">All events</a>
@@ -19,7 +19,7 @@
     </div>
   </article>
   <aside class="attendees">
-    <h3>Join the event</h3><p class="event-count">{{ event.attendee_count }} going</p><p class="event-rsvp-note">Open to BC students. Let the organizer know you’re coming.</p>
+    <h3>Join the event</h3><p class="event-count">{{ event.attendee_count }} going</p><p class="event-rsvp-note">{% if event.members_only %}Only members of {{ event.host.name }} can see this event.{% else %}Open to BC students.{% endif %} Let the organizer know you’re coming.</p>
     {% if going %}<p>You’re going.</p><form method="post" action="{% url 'events:cancel_rsvp' event.pk %}">{% csrf_token %}<button class="btn btn-outline-maroon rsvp-button">Cancel RSVP</button></form>
     {% elif event.has_started %}<p>This event has already started.</p>
     {% else %}<form method="post" action="{% url 'events:rsvp' event.pk %}">{% csrf_token %}<button class="btn btn-gold rsvp-button">RSVP — I'm going</button></form>{% endif %}

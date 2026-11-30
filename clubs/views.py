@@ -13,6 +13,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 from frontend.views import _page
 from .forms import ClubForm
 from .models import Club, ClubMembership, ClubRole
+from events.models import Event
 
 User = get_user_model()
 # Create your views here.
@@ -81,7 +82,8 @@ def detail(request, slug):
                  member_count=club.memberships.count(),
                  officers=officers,
                  is_member=is_member,
-                 is_manager=club.is_manager(request.user))
+                 is_manager=club.is_manager(request.user),
+                 upcoming_events=Event.objects.visible_to(request.user).filter(club=club).upcoming())
 
 @require_POST
 def leave(request, slug):
