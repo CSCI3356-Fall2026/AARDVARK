@@ -26,13 +26,8 @@
   display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
 }
 
-/* Stories without a picture (mostly other outlets) show the outlet's name instead. */
-.news-image-text {
-  display: flex; align-items: flex-end; padding: 14px;
-  background: #2f3b63; /* the News app's dock color */
-  background-image: repeating-linear-gradient(135deg, rgba(255,255,255,.05) 0 2px, transparent 2px 12px);
-}
-.news-image-text span { color: #fff; font: 700 20px/1.1 var(--swiss); letter-spacing: -.02em; }
+/* Stories without a picture show the BC Social placeholder (news/no-image.svg). */
+.news-placeholder { display: block; object-fit: cover; }
 
 .news-pages { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: 30px; }
 .news-pages .btn { padding: 8px 14px; font-size: 10px; }
