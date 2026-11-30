@@ -9,6 +9,7 @@ from . import sample_data as samples
 from marketplace.models import Listing
 from events.models import Event
 from news.models import Article
+from lostfound.models import FoundItem
 
 
 # Apps in the dock; "place" is the building each one sits on in the home campus map.
@@ -22,6 +23,7 @@ DOCK_APPS = [
     {"key": "events", "label": "Events", "url": "events:index", "place": "Conte Forum"},
     {"key": "marketplace", "label": "Marketplace", "url": "marketplace:index", "place": "The Mods"},
     {"key": "news", "label": "News", "url": "news:index", "place": "McElroy"},
+    {"key": "lostfound", "label": "Lost & Found", "url": "lostfound:index"},
 ]
 
 
@@ -128,7 +130,7 @@ def _matches(query, *fields):
 
 @require_GET
 def search(request):
-    """One search box across the app: real listings, students, events and news, plus the sample clubs."""
+    """One search box across the app: real listings, students, events, news and found items, plus the sample clubs."""
     from django.contrib.auth import get_user_model
     from django.db.models import Q
     query = request.GET.get("q", "").strip()[:100]
@@ -140,6 +142,8 @@ def search(request):
         students = get_user_model().objects.filter(is_active=True).filter(
             Q(first_name__icontains=query) | Q(last_name__icontains=query) | Q(email__icontains=query))[:8]
         events = Event.objects.visible_to(request.user).filter(Q(title__icontains=query) | Q(description__icontains=query) | Q(location__icontains=query))[:8]
+        found = FoundItem.objects.filter(status=FoundItem.Status.OPEN).filter(
+            Q(title__icontains=query) | Q(description__icontains=query) | Q(location__icontains=query))[:8]
         news = Article.objects.filter(Q(title__icontains=query) | Q(summary__icontains=query) | Q(publisher__icontains=query))[:8]
         groups = [
             ("Marketplace", "marketplace", [{"title": l.title, "meta": f"${l.price:.2f} · {l.seller_name}", "href": l.get_absolute_url()} for l in listings]),
@@ -148,6 +152,7 @@ def search(request):
             ("Communities", "community", [{"title": c["name"], "meta": "Community", "url": "communities:index"} for c in samples.COMMUNITIES if _matches(q, c["name"])]),
             ("Events", "events", [{"title": e.title, "meta": e.location, "href": e.get_absolute_url()} for e in events]),
             ("News", "news", [{"title": a.title, "meta": f"{a.publisher} · {a.age}", "href": a.url} for a in news]),
+            ("Lost & Found", "lostfound", [{"title": i.title, "meta": f"Found at {i.location}" + (" · at BCPD" if i.at_bcpd else ""), "href": i.get_absolute_url()} for i in found]),
         ]
         groups = [group for group in groups if group[2]]
     return _page(request, "core/search.html", "Search", "search", query=query, groups=groups,
