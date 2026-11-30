@@ -7,28 +7,38 @@
   <button class="btn btn-gold create-community" type="button" disabled>Create Community</button>
 {% endblock %}
 {% block directory_detail %}
+{% for message in messages %}
+  <div class="alert {% if message.level_tag == 'error' %}alert-danger{% else %}alert-success{% endif %} py-2 mb-3">{{ message }}</div>
+{% endfor %}
+{% if community %}
   <header class="group-heading">
-    <img class="community-photo" src="{% static 'core/images/image60.png' %}" alt="A24 Film Fans">
+        {% if community.logo %}<img class="community-photo" src="{{ community.logo.url }}" alt="{{ community.name }}">{% endif %}
     <div>
-      <h2>A24 Film Fans</h2>
-      <p class="muted">Not an official BC club · 64 BC students</p>
+      <h2>{{ community.name }}</h2>
+      <p class="muted">{{ member_count }} BC student{{ member_count|pluralize }}</p>
     </div>
-    <button class="btn btn-gold ms-auto" type="button" disabled>Join Group Chat</button>
+    <div class="ms-auto d-flex gap-2">
+      {% if is_member %}
+        <button class="btn btn-gold" type="button" disabled>Join Group Chat</button>
+        {% if not is_manager %}
+        <form method="post" action="{% url 'communities:leave' community.slug %}" onsubmit="return confirm('Leave {{ community.name|escapejs }}?');">
+          {% csrf_token %}
+          <button class="btn btn-outline" type="submit">Leave Community</button>
+        </form>
+        {% endif %}
+      {% else %}
+        <form method="post" action="{% url 'communities:join' community.slug %}">
+          {% csrf_token %}
+          <button class="btn btn-gold" type="submit">Join Community</button>
+        </form>
+      {% endif %}
+    </div>
   </header>
-  <p class="group-description">For any BC student who wants to catch a show or talk about one after</p>
-  <h3 class="eyebrow">Upcoming</h3>
-  <article class="community-event">
-    <img src="{% static 'core/images/image113.jpg' %}" alt="Coolidge Corner screening">
-    <div>
-      <h3>Coolidge Corner: 35mm screening, Saturday 7pm</h3>
-      <p class="muted">Posted by Vlad Hoila · "who's coming, I'll grab a group of seats"</p>
-    </div>
-    <div class="ms-auto text-center">
-      <strong class="price">9</strong>
-      <p class="muted">going</p>
-    </div>
-  </article>
-  <p class="community-note muted">
-    This group already has a chat — Join Group Chat adds you to it in the Club tab of Messages. A brand-new interest group would show Create Group Chat instead.
-  </p>
+  <p class="group-description">{{ community.description }}</p>
+    <h3 class="eyebrow">Upcoming</h3>
+  <p class="muted">No upcoming events yet.</p>
+{% else %}
+  <h2>You're not in any communities yet</h2>
+  <p class="muted">Communities you join or create will appear here.</p>
+{% endif %}
 {% endblock %}
