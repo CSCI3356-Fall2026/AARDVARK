@@ -183,7 +183,7 @@ class LostFoundTests(TestCase):
         self.assertTrue(claim.lost_after_found)
         self.client.force_login(self.finder)
         detail = self.client.get(self.item.get_absolute_url())
-        self.assertContains(detail, "Date doesn't match")
+        self.assertContains(detail, "Says they lost it after you found it")
         self.assertContains(detail, "1 earlier claim declined")
         self.assertContains(self.client.get(claim.get_absolute_url()), "1 other claim declined")
 
@@ -237,10 +237,25 @@ class LostFoundTests(TestCase):
         self.client.post(claim.get_absolute_url(), {"body": "Please?"})
         self.assertEqual(ClaimMessage.objects.count(), 2)
 
+    def test_finder_reads_every_claim_in_full_on_the_item_page(self):
+        self.make_claim(details="Dog sticker on the back", answer="OJ")
+        self.make_claim(claimant=self.other, details="It's white", answer="No idea")
+        self.client.force_login(self.finder)
+        page = self.client.get(self.item.get_absolute_url())
+        self.assertContains(page, "Claims (2)")
+        for text in ("Owen Owner", "Dog sticker on the back", "OJ", "Ollie", "It&#x27;s white", "No idea"):
+            self.assertContains(page, text)
+        self.assertContains(page, self.url("approve", Claim.objects.get(claimant=self.other)))
+
+    def test_declining_goes_back_to_the_other_claims(self):
+        claim = self.make_claim()
+        self.client.force_login(self.finder)
+        self.assertRedirects(self.client.post(self.url("decline", claim)), self.item.get_absolute_url())
+
     def test_mine_lists_posts_with_waiting_claims_and_my_claims(self):
         self.make_claim()
         self.client.force_login(self.finder)
-        self.assertContains(self.client.get(reverse("lostfound:mine")), "1 claim to review")
+        self.assertContains(self.client.get(reverse("lostfound:mine")), "1 claim · 1 to review")
         self.assertContains(self.client.get(reverse("lostfound:index")), "waiting for your answer")
         self.client.force_login(self.owner)
         self.assertContains(self.client.get(reverse("lostfound:mine")), "Waiting for the finder")
