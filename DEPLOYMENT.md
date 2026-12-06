@@ -11,9 +11,10 @@ Only free Render resources are authorized: one Free web service and one Free Pos
 - Website: https://bc-social.onrender.com
 - Dashboard: https://dashboard.render.com/web/srv-dcai1g97lnhs73bkbqa0
 - Service: `srv-dcai1g97lnhs73bkbqa0`, My Workspace, **Free**, **Ohio**, image-backed, automatic deploys OFF.
-- Current release commit: `579b2b51067d016907a833acf161cad222534d29` on `deployment/render`; includes the approved Messages, Events dashboard, and event-detail layouts.
-- Private image: `ghcr.io/pafos1k/bc-social@sha256:fb496c6203c823534e18b031399e4c080a160f06a42ab24f9716c6871ce6c947`.
-- Latest layout deployment: `dep-dcaq5cou01pc73e2sndg`, confirmed **Live**. Public health and all four updated reference CSS assets return 200. Local watcher baseline was advanced to this verified source commit.
+- Current release commit: `11a878132f1ba616216dd467326d10567e0ade65` on `deployment/render`; includes the approved Messages, Events dashboard, and event-detail layouts.
+- Private image: `ghcr.io/pafos1k/bc-social@sha256:204ef503b478c621448f40fd3edc3633b9c86326273d03e3361c99e3b3ec1d9c`.
+- Latest filter/navigation fix: `dep-dcaqbhh7lnhs73cfig2g`, confirmed **Live**. Custom ranges reveal From/To inputs with CSS, require at least one date, and include both bounds. Visible Apply/Clear controls submit native GET forms; presets clear stale ranges, sorting offers Soonest/Latest only, and shared dock dimensions stay consistent. Verified with 194 local Django tests, 188 release-image tests and Chrome interaction checks.
+- Reference-layout deployment: `dep-dcaq5cou01pc73e2sndg`, confirmed **Live**. Public health and all four updated reference CSS assets return 200. Local watcher baseline was advanced to this verified source commit.
 - Initial deployment: `dep-dcai1gh7lnhs73bkbs10`, confirmed **Live**. Startup checks and all migrations succeeded, including messaging, notifications and database media storage. Render registry credentials use a separate read-only package token.
 - Verified publicly: HTTPS landing and health return 200, all three landing-page static assets return 200, security headers are present, protected routes redirect to sign-in, and `/dev/login/` returns 404.
 - OAuth initiation uses `hd=bc.edu` and the correct production callback, but Google currently returns `redirect_uri_mismatch`. The Google Cloud OAuth owner must add `https://bc-social.onrender.com/accounts/google/login/callback/` and origin `https://bc-social.onrender.com` to the existing Web client, preserving localhost entries. End-to-end real-account sign-in and authenticated hosted uploads remain unverified until this is done.
@@ -188,7 +189,7 @@ Free services have no dashboard Shell/SSH/one-off jobs. Inspect migration logs a
 5. Test accepted-connection gating, notification/read counters, Marketplace listing linkage, Club/Community/Group access, message deletion/reactions, Events/RSVPs, Campus Hunt, Clubs, Communities, News and Lost & Found.
 6. Test small-screen layouts and static/map assets. No visual redesign is part of this storage change.
 
-Local verification passed 193 tests with SQLite (including six excluded local-login tests), then all 187 release tests inside the linux/amd64 container against disposable PostgreSQL 17 with external news refresh disabled. The production image passed deployment checks, real migrations, health, static assets, non-root execution, and database-backed image retrieval after a container restart. Hosted startup and public checks passed as recorded above; real Google sign-in and authenticated hosted uploads still require verification after OAuth callback authorization. No paid resource or media-storage subscription is necessary.
+Reference-layout release verification passed 193 tests with SQLite (including six excluded local-login tests), then all 187 release tests inside the linux/amd64 container against disposable PostgreSQL 17 with external news refresh disabled. The production image passed deployment checks, real migrations, health, static assets, non-root execution, and database-backed image retrieval after a container restart. Hosted startup and public checks passed as recorded above; real Google sign-in and authenticated hosted uploads still require verification after OAuth callback authorization. No paid resource or media-storage subscription is necessary.
 
 ## 7. Redeployments and troubleshooting
 
