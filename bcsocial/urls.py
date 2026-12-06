@@ -9,6 +9,7 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("marketplace/", include("marketplace.urls")),
     path("connections/", include("connections.urls")),
+    path("hunt/", include("geocache.urls")),
     path("", include("frontend.urls")),
 ]
 
