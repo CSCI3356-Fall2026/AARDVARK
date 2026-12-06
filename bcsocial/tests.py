@@ -19,8 +19,7 @@ def production_env():
         DATABASE_URL='postgresql://test:test@127.0.0.1:1/bcsocial?connect_timeout=1',
         ALLOWED_HOSTS='bc-social.example.com',CSRF_TRUSTED_ORIGINS='https://bc-social.example.com',
         GOOGLE_CLIENT_ID='test-client',GOOGLE_CLIENT_SECRET='test-secret',
-        AWS_STORAGE_BUCKET_NAME='test-bucket',AWS_ACCESS_KEY_ID='test-key',AWS_SECRET_ACCESS_KEY='test-secret',
-        AWS_S3_ENDPOINT_URL='https://storage.example.invalid',AWS_S3_REGION_NAME='auto',BC_SOCIAL_DEV_LOGIN='1')
+        BC_SOCIAL_DEV_LOGIN='1')
     return env
 
 
@@ -45,10 +44,10 @@ print(json.dumps({'debug':settings.DEBUG,'local':settings.LOCAL_TEST_LOGIN_ENABL
         self.assertEqual(data['backends'],['bcsocial.auth.GoogleSessionBackend'])
         self.assertEqual(data['engine'],'django.db.backends.postgresql')
         self.assertTrue(data['secure']);self.assertEqual(data['health'],'health')
-        self.assertEqual(data['storage'],'storages.backends.s3.S3Storage')
+        self.assertEqual(data['storage'],'mediafiles.storage.DatabaseMediaStorage')
 
     def test_missing_secrets_and_sqlite_fail_closed(self):
-        for missing in ['SECRET_KEY','DATABASE_URL','GOOGLE_CLIENT_SECRET','AWS_SECRET_ACCESS_KEY']:
+        for missing in ['SECRET_KEY','DATABASE_URL','GOOGLE_CLIENT_SECRET']:
             env=production_env();env.pop(missing)
             result=self.run_python('import django;django.setup()',env)
             self.assertNotEqual(result.returncode,0,missing)

@@ -3,8 +3,10 @@ from django.conf.urls.static import static
 from django.urls import include, path
 from django.contrib import admin
 from .health import health
+from mediafiles.views import image as database_image
 
 urlpatterns = [
+    path("uploads/<str:token>/", database_image, name="database_media"),
     path("notifications/", include("notifications.urls")),
     path("healthz/", health, name="health"),
     path("accounts/", include("allauth.urls")),

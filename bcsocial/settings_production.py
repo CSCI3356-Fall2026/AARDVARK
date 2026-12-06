@@ -43,23 +43,10 @@ MIDDLEWARE = list(MIDDLEWARE)
 MIDDLEWARE.insert(MIDDLEWARE.index("django.middleware.security.SecurityMiddleware") + 1, "whitenoise.middleware.WhiteNoiseMiddleware")
 STORAGES = {
     "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
-    "default": {
-        "BACKEND": "storages.backends.s3.S3Storage",
-        "OPTIONS": {
-            "bucket_name": required("AWS_STORAGE_BUCKET_NAME"),
-            "access_key": required("AWS_ACCESS_KEY_ID"),
-            "secret_key": required("AWS_SECRET_ACCESS_KEY"),
-            "endpoint_url": required("AWS_S3_ENDPOINT_URL"),
-            "region_name": os.environ.get("AWS_S3_REGION_NAME", "auto"),
-            "signature_version": "s3v4", "default_acl": None,
-            "querystring_auth": True, "querystring_expire": 3600,
-            "file_overwrite": False, "location": "media",
-            "object_parameters": {"CacheControl": "private, max-age=300"},
-        },
-    },
+    "default": {"BACKEND": "mediafiles.storage.DatabaseMediaStorage"},
 }
-if urlsplit(STORAGES["default"]["OPTIONS"]["endpoint_url"]).scheme != "https":
-    raise ImproperlyConfigured("Object storage endpoint must use HTTPS.")
+DATABASE_MEDIA_MAX_FILE_BYTES = 10 * 1024 * 1024
+DATABASE_MEDIA_MAX_TOTAL_BYTES = 200 * 1024 * 1024
 AUTHENTICATION_BACKENDS = ["bcsocial.auth.GoogleSessionBackend"]
 SOCIALACCOUNT_ONLY = True
 SOCIALACCOUNT_EMAIL_AUTHENTICATION = False

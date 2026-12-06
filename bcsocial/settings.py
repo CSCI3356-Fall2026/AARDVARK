@@ -26,6 +26,7 @@ INSTALLED_APPS = [
     "allauth.socialaccount.providers.google",
     "frontend.apps.FrontendConfig",
     "accounts",
+    "mediafiles.apps.MediaFilesConfig",
     "notifications.apps.NotificationsConfig",
     "messaging.apps.MessagingConfig",
     "events.apps.EventsConfig",
@@ -38,6 +39,7 @@ INSTALLED_APPS = [
     "geocache.apps.GeocacheConfig",
 ]
 MIDDLEWARE = [
+    "mediafiles.middleware.MediaLimitMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
