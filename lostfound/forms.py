@@ -100,7 +100,7 @@ class ClaimForm(forms.ModelForm):
 
 
 class BrowseForm(forms.Form):
-    q = forms.CharField(required=False, max_length=200, widget=forms.TextInput(attrs={"class": "form-control", "placeholder": "Search found items — “airpods”, “keys”, “O'Neill”…"}))
+    q = forms.CharField(required=False, max_length=200, widget=forms.SearchInput(attrs={"class": "form-control", "placeholder": "Search found items — “airpods”, “keys”, “O'Neill”…"}))
     category = forms.ChoiceField(required=False, choices=[("", "All categories"), *FoundItem.Category.choices], widget=forms.Select(attrs={"class": "form-select"}))
     where = forms.ChoiceField(required=False, label="Where it is now", choices=[("", "Anywhere"), ("finder", "With the student who found it"), ("bcpd", "At BCPD")], widget=forms.Select(attrs={"class": "form-select"}))
 

@@ -20,12 +20,12 @@
     const sx = Math.floor(source.naturalWidth * x / 100), sy = Math.floor(source.naturalHeight * y / 100);
     const sw = Math.max(1, Math.floor(source.naturalWidth * (x + w) / 100) - sx);
     const sh = Math.max(1, Math.floor(source.naturalHeight * (y + h) / 100) - sy);
-    // Match the detail banner's 5.2:1 frame and centered object-fit: cover.
+    // Match the detail banner's 3.5:1 frame and bottom-aligned object-fit: cover.
     let frameW = sw, frameH = sh;
-    if (sw / sh > 5.2) frameW = sh * 5.2;
-    else frameH = sw / 5.2;
-    preview.width = 780; preview.height = 150;
-    preview.getContext('2d').drawImage(source, sx + (sw-frameW)/2, sy + (sh-frameH)/2,
+    if (sw / sh > 3.5) frameW = sh * 3.5;
+    else frameH = sw / 3.5;
+    preview.width = 840; preview.height = 240;
+    preview.getContext('2d').drawImage(source, sx + (sw-frameW)/2, sy + (sh-frameH),
       frameW, frameH, 0, 0, preview.width, preview.height);
     preview.hidden = false;
     if (savedPreview) savedPreview.hidden = true;
@@ -36,6 +36,8 @@
     ready = false; panel.hidden = true; preview.hidden = true; resetFields(); error.textContent = '';
     if (savedPreview) savedPreview.hidden = !url || Boolean(clear && clear.checked);
     if (!url) return;
+    // Existing covers may come from signed object-storage URLs.
+    source.crossOrigin = "anonymous";
     source.src = url;
     try {
       await source.decode();

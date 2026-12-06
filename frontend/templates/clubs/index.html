@@ -50,7 +50,6 @@
   </div>
   {% include 'clubs/_upcoming_events.html' %}
 {% else %}
-  <h2>You're not in any clubs yet</h2>
-  <p class="muted">When a club adds you, it will appear here. <a href="{% url 'clubs:browse' %}">Browse clubs</a> to see what's on campus and how to join.</p>
+  {% include 'clubs/components/directory_empty.html' with empty_title="You’re not in any clubs yet." empty_copy="Explore BC organizations to see what’s on campus and how to join." browse_route='clubs:browse' browse_label='Browse clubs' %}
 {% endif %}
 {% endblock %}

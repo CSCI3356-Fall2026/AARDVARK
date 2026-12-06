@@ -1,3 +1,5 @@
+from datetime import timedelta
+import calendar
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db.models import Count, Q
@@ -15,28 +17,58 @@ def page(request, template, **context):
 @login_required
 @require_GET
 def index(request):
-    form = EventFilterForm(request.GET)
-    events = Event.objects.visible_to(request.user).select_related("organizer", "club", "community").annotate(attendee_count=Count("rsvps"))
+    filter_data = request.GET.copy()
+    # Keep old bookmarked date-range URLs working. Explicit date presets replace
+    # a previous custom range instead of silently combining both filters.
+    if "when" not in filter_data and (filter_data.get("date_from") or filter_data.get("date_to")):
+        filter_data["when"] = "custom"
+    if filter_data.get("when") != "custom":
+        filter_data.pop("date_from", None)
+        filter_data.pop("date_to", None)
+    if filter_data.get("sort") == "title":
+        filter_data["sort"] = "soonest"
+    form = EventFilterForm(filter_data)
+    tab = request.GET.get("tab", "all")
+    if tab not in {"all", "my", "past"}:
+        tab = "all"
+    events = Event.objects.visible_to(request.user).select_related("organizer", "club", "community").annotate(attendee_count=Count("rsvps", distinct=True))
+    if tab == "past":
+        events = events.filter(starts_at__lte=timezone.now())
+    elif tab == "my":
+        events = events.filter(Q(organizer=request.user) | Q(rsvps__student=request.user)).distinct()
+    else:
+        events = events.filter(starts_at__gt=timezone.now())
     if form.is_valid():
         data = form.cleaned_data
-        if data.get("q"):
-            events = events.filter(Q(title__icontains=data["q"]) | Q(description__icontains=data["q"]) | Q(location__icontains=data["q"]))
+        for term in data.get("q", "").split():
+            events = events.filter(Q(title__icontains=term) | Q(description__icontains=term) | Q(location__icontains=term) | Q(organizer__first_name__icontains=term) | Q(organizer__last_name__icontains=term) | Q(organizer__username__icontains=term) | Q(club__name__icontains=term) | Q(community__name__icontains=term))
         if data.get("category"):
             events = events.filter(category=data["category"])
+        today = timezone.localdate()
+        if data.get("when") == "today":
+            events = events.filter(starts_at__date=today)
+        elif data.get("when") == "week":
+            events = events.filter(starts_at__date__range=(today, today + timedelta(days=6)))
+        elif data.get("when") == "month":
+            last_day = today.replace(day=calendar.monthrange(today.year, today.month)[1])
+            events = events.filter(starts_at__date__range=(today.replace(day=1), last_day))
         if data.get("date_from"):
             events = events.filter(starts_at__date__gte=data["date_from"])
         if data.get("date_to"):
             events = events.filter(starts_at__date__lte=data["date_to"])
-        events = events.order_by({"latest": "-starts_at", "title": "title"}.get(data.get("sort"), "starts_at"), "pk")
+        events = events.order_by("-starts_at" if data.get("sort") == "latest" else "starts_at", "pk")
     else:
         events = events.none()
-    return page(request, "events/index.html", events=events, filters=form)
+    return page(request, "events/index.html", events=events, filters=form, event_tab=tab,
+                event_tabs=[("all", "All"), ("my", "My events"), ("past", "Past events")],
+                events_heading={"all": "Upcoming events", "my": "My events", "past": "Past events"}[tab],
+                show_custom_dates=filter_data.get("when") == "custom")
 
 
 @login_required
 @require_GET
 def detail(request, pk):
-    event = get_object_or_404(Event.objects.visible_to(request.user).select_related("organizer", "club", "community").annotate(attendee_count=Count("rsvps")), pk=pk)
+    event = get_object_or_404(Event.objects.visible_to(request.user).select_related("organizer__profile", "club", "community").annotate(attendee_count=Count("rsvps")), pk=pk)
     return page(request, "events/detail.html", event=event, going=event.rsvps.filter(student=request.user).exists())
 
 

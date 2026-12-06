@@ -20,10 +20,7 @@
     <form class="connections-search" method="get" action="{% url 'connections:index' %}" role="search">
       <input type="hidden" name="tab" value="{{ tab }}">
       <input type="hidden" name="sort" value="{{ sort }}">
-      <input class="form-control" type="search" name="q" value="{{ query }}"
-             placeholder="Search {% if tab == 'received' %}received{% elif tab == 'sent' %}sent{% else %}connections{% endif %} by name, major or year"
-             aria-label="Search this tab">
-      <button class="btn btn-maroon" type="submit">Search</button>
+      {% with search_placeholder="Search "|add:tab|add:" by name, major or year" %}{% include 'core/components/search_bar.html' with input_id='connections-search' value=query label='Search this tab' placeholder=search_placeholder %}{% endwith %}
       {% if query %}
         <a class="btn btn-outline" href="?tab={{ tab }}&sort={{ sort }}">Clear</a>
       {% endif %}

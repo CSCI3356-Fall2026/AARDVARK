@@ -7,9 +7,7 @@
 {% endblock %}
 {% block content %}
 <form class="search-toolbar" method="get" action="{% url 'communities:browse' %}" role="search">
-  <input class="form-control flex-grow-1" type="search" name="q" value="{{ query }}"
-         placeholder="Search communities by name or description" aria-label="Search communities">
-  <button class="btn btn-gold" type="submit">Search</button>
+  {% include 'core/components/search_bar.html' with input_id='communities-search' value=query label='Search communities' placeholder='Search communities by name or description' %}
   {% if query %}<a class="btn btn-outline" href="{% url 'communities:browse' %}">Clear</a>{% endif %}
 </form>
 <div class="browse-content">

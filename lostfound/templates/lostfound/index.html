@@ -6,8 +6,7 @@
 <p class="found-intro">Lost something on campus? Look for it here. Things students found are posted with where they found them. Most of BC's lost property also ends up at the <strong>BC Police Department</strong>, so check there too.</p>
 <form method="get" class="market-filter-form">
   <div class="search-toolbar">
-    <div class="search-control"><label class="visually-hidden" for="{{ form.q.id_for_label }}">Search found items</label>{{ form.q }}</div>
-    <button class="btn btn-outline" type="submit">Search</button>
+    {% include 'core/components/search_bar.html' with bound_field=form.q label='Search found items' %}
   </div>
   <details class="market-filters" {% if request.GET.category or request.GET.where %}open{% endif %}>
     <summary>Filter</summary>

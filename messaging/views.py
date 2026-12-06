@@ -60,7 +60,7 @@ def sidebar(user, query, tab="all"):
             "preview":("This message was deleted" if last and last.deleted else last.body if last else "Start the conversation")[:120],
             "time":last.created_at.isoformat() if last else "",
             "sort_time":last.created_at if last else chat.created_at,
-            "unread":unified.visible(chat,user).exclude(sender=user).filter(pk__gt=unified.watermark(chat,user)).exists()})
+            "unread":unified.visible(chat,user).exclude(sender=user).filter(pk__gt=unified.watermark(chat,user)).count()})
     rows.sort(key=lambda row:(row["sort_time"],row["id"]),reverse=True)
     for row in rows:row.pop("sort_time")
     return rows
