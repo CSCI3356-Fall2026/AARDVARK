@@ -4,7 +4,7 @@
 .directory-empty-title { margin:0; color:var(--ink); font-family:var(--swiss); font-size:clamp(26px,2.2vw,34px); font-weight:700; letter-spacing:-.025em; line-height:1.08; }
 .directory-empty .directory-empty-copy { max-width:100%; margin:18px 0 28px; font-family:var(--swiss); color:var(--bc-maroon-dark); font-size:15px; font-weight:500; line-height:1.5; letter-spacing:normal; overflow-wrap:anywhere; }
 .directory-empty .btn { min-width:min(340px,100%); padding:16px 30px; font-size:16px; font-weight:700; letter-spacing:.07em; }
-.directory-layout:has(.directory-empty) { grid-template-columns:242px minmax(0,1fr); background:var(--bc-paper); }
+.directory-layout:has(.directory-empty) { grid-template-columns:242px minmax(0,1fr); }
 .directory-layout:has(.directory-empty) .directory-rail { border-right:2px solid var(--ink); }
 .directory-layout:has(.directory-empty) .directory-rail header { padding:34px 24px 18px; border-bottom:2px solid var(--ink); }
 .directory-layout:has(.directory-empty) .directory-rail h1 { margin:0; font-size:40px; line-height:1.1; letter-spacing:-.045em; }

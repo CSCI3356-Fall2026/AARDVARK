@@ -65,6 +65,8 @@ def send_message(conversation, user, body, client_id):
 
 
 def mark_read(conversation, user, message_id):
+    from notifications.services import read_conversation
+    read_conversation(conversation,user,message_id)
     if conversation.kind != "direct":
         from .models import Membership
         member,_=Membership.objects.get_or_create(conversation=conversation,user=user)
