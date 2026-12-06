@@ -14,4 +14,5 @@ urlpatterns = [
     path("<slug:slug>/edit/", views.edit, name="edit"),
     path("<slug:slug>/transfer/", views.transfer, name="transfer"),
     path("<slug:slug>/delete/", views.delete, name="delete"),
+    path("<slug:slug>/chat/", views.group_chat, name="chat"),
 ]

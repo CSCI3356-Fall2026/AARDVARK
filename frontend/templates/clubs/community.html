@@ -22,7 +22,7 @@
     </div>
     <div class="ms-auto d-flex gap-2">
       {% if is_member %}
-        <button class="btn btn-gold" type="button" disabled>Join Group Chat</button>
+        <a class="btn btn-gold" href="{% url 'communities:chat' community.slug %}">Open Group Chat</a>
         {% if is_manager %}
           <a class="btn btn-outline" href="{% url 'communities:edit' community.slug %}">Edit Community</a>
         {% endif %}
