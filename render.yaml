@@ -3,7 +3,7 @@ services:
   - type: web
     name: bc-social
     runtime: python
-    branch: main
+    branch: deployment/render
     plan: free
     region: ohio
     autoDeployTrigger: off
