@@ -2,7 +2,7 @@
 {% load static %}
 {% block body_class %}reference-page{% endblock %}
 {% block main_class %}events-reference-main{% endblock %}
-{% block extra_css %}<link rel="stylesheet" href="{% static 'core/css/reference-pages.css' %}"><link rel="stylesheet" href="{% static 'events/browse.css' %}?v=reference-1">{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'core/css/reference-pages.css' %}"><link rel="stylesheet" href="{% static 'events/browse.css' %}?v=filters-2">{% endblock %}
 {% block page_header %}{% include 'core/components/page_header.html' with action_url='events:create' action_label='+ New Event' %}{% endblock %}
 {% block content %}
 <div class="browse-content events-reference-content">
@@ -17,7 +17,13 @@
       <div><label class="visually-hidden" for="{{ filters.sort.id_for_label }}">Sort events</label>{{ filters.sort }}</div>
       <div class="events-date-filter"><span aria-hidden="true">{% include 'events/components/detail_icon.html' with name='calendar' %}</span><label class="visually-hidden" for="{{ filters.when.id_for_label }}">Date</label>{{ filters.when }}</div>
     </div>
-    {% if show_custom_dates %}<div class="events-custom-dates"><div><label for="{{ filters.date_from.id_for_label }}">Date from</label>{{ filters.date_from }}</div><div><label for="{{ filters.date_to.id_for_label }}">Date to</label>{{ filters.date_to }}</div><button class="btn btn-maroon">Apply dates</button></div>{% endif %}
+    <fieldset class="events-custom-dates {% if show_custom_dates %}is-active{% endif %}" aria-describedby="events-range-help">
+      <legend>Custom date range</legend>
+      <div><label for="{{ filters.date_from.id_for_label }}">From</label>{{ filters.date_from }}</div>
+      <div><label for="{{ filters.date_to.id_for_label }}">To</label>{{ filters.date_to }}</div>
+      <p id="events-range-help">Choose a start date, an end date, or both. Both dates are included.</p>
+    </fieldset>
+    <div class="events-filter-actions"><button class="btn btn-maroon" type="submit">Apply filters</button><a class="btn btn-outline-maroon" href="{% url 'events:index' %}?tab={{ event_tab }}">Clear filters</a></div>
     {% if filters.errors %}<div class="events-filter-errors" role="alert">{{ filters.non_field_errors }}{% for field in filters %}{{ field.errors }}{% endfor %}</div>{% endif %}
   </form>
   <nav class="events-tabs" aria-label="Event types">{% for key,label in event_tabs %}<a class="btn {% if event_tab == key %}btn-maroon{% else %}btn-outline-maroon{% endif %}" href="{% querystring tab=key %}" {% if event_tab == key %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>

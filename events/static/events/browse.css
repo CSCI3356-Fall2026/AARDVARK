@@ -2,7 +2,7 @@
 .event-card .card-caption { min-width:0; overflow-wrap:anywhere; }
 .event-card .event-card-description { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden; line-height:1.6; }
 
-/* Approved Events dashboard reference; standard GET forms need no new JavaScript. */
+/* Approved Events dashboard reference; native GET forms apply all selected filters together. */
 .events-reference-main > .page-header { margin:0 30px 0 44px; padding:41px 0 22px; }
 .events-reference-main > .page-header h1 { font-size:56px; line-height:1; }
 .events-reference-main > .page-header .btn { padding:12px 23px; font-size:16px; letter-spacing:0; }
@@ -20,7 +20,16 @@
 .events-date-filter { position:relative; }
 .events-date-filter>span { position:absolute; top:15px; left:18px; width:24px; height:24px; pointer-events:none; color:var(--ink); }
 .events-date-filter .form-select { padding-left:60px; }
-.events-custom-dates { display:flex; flex-wrap:wrap; gap:16px; align-items:end; margin-top:16px; }
+.events-custom-dates { display:none; flex-wrap:wrap; gap:16px; align-items:end; margin:18px 0 0; padding:18px; border:1px solid var(--bc-line); min-width:0; }
+.events-custom-dates legend { float:none; width:auto; padding:0 6px; font-size:16px; font-weight:700; }
+.events-custom-dates p { flex-basis:100%; font-size:14px; color:var(--bc-muted); }
+.events-custom-dates.is-active { display:flex; }
+@supports selector(form:has(option:checked)) {
+  .events-filter-form:has(#id_when option[value="custom"]:checked) .events-custom-dates { display:flex; }
+  .events-filter-form:not(:has(#id_when option[value="custom"]:checked)) .events-custom-dates { display:none; }
+}
+.events-filter-actions { display:flex; flex-wrap:wrap; gap:12px; margin-top:16px; }
+.events-filter-actions .btn { padding:9px 16px; font-size:13px; letter-spacing:0; }
 .events-custom-dates label { display:block; margin-bottom:6px; }
 .events-filter-errors { margin-top:12px; color:var(--bc-maroon); }
 .events-tabs { display:flex; flex-wrap:wrap; gap:14px; margin-top:32px; }

@@ -17,7 +17,17 @@ def page(request, template, **context):
 @login_required
 @require_GET
 def index(request):
-    form = EventFilterForm(request.GET)
+    filter_data = request.GET.copy()
+    # Keep old bookmarked date-range URLs working. Explicit date presets replace
+    # a previous custom range instead of silently combining both filters.
+    if "when" not in filter_data and (filter_data.get("date_from") or filter_data.get("date_to")):
+        filter_data["when"] = "custom"
+    if filter_data.get("when") != "custom":
+        filter_data.pop("date_from", None)
+        filter_data.pop("date_to", None)
+    if filter_data.get("sort") == "title":
+        filter_data["sort"] = "soonest"
+    form = EventFilterForm(filter_data)
     tab = request.GET.get("tab", "all")
     if tab not in {"all", "my", "past"}:
         tab = "all"
@@ -41,18 +51,18 @@ def index(request):
             events = events.filter(starts_at__date__range=(today, today + timedelta(days=6)))
         elif data.get("when") == "month":
             last_day = today.replace(day=calendar.monthrange(today.year, today.month)[1])
-            events = events.filter(starts_at__date__range=(today, last_day))
+            events = events.filter(starts_at__date__range=(today.replace(day=1), last_day))
         if data.get("date_from"):
             events = events.filter(starts_at__date__gte=data["date_from"])
         if data.get("date_to"):
             events = events.filter(starts_at__date__lte=data["date_to"])
-        events = events.order_by({"latest": "-starts_at", "title": "title"}.get(data.get("sort"), "starts_at"), "pk")
+        events = events.order_by("-starts_at" if data.get("sort") == "latest" else "starts_at", "pk")
     else:
         events = events.none()
     return page(request, "events/index.html", events=events, filters=form, event_tab=tab,
                 event_tabs=[("all", "All"), ("my", "My events"), ("past", "Past events")],
                 events_heading={"all": "Upcoming events", "my": "My events", "past": "Past events"}[tab],
-                show_custom_dates=request.GET.get("when") == "custom" or bool(request.GET.get("date_from") or request.GET.get("date_to")))
+                show_custom_dates=filter_data.get("when") == "custom")
 
 
 @login_required

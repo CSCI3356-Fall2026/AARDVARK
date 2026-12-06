@@ -141,8 +141,25 @@ class EventTests(TestCase):
             self.assertEqual(list(self.client.get(index, {'when': 'today'}).context['events']), [self.event])
             self.assertEqual(list(self.client.get(index, {'when': 'week'}).context['events']), [self.event])
         custom = self.client.get(index, {'when': 'custom'})
-        self.assertContains(custom, 'Apply dates')
+        self.assertContains(custom, 'Custom date range')
+        self.assertContains(custom, 'Choose at least one date for your custom range.')
         self.assertTrue(custom.context['show_custom_dates'])
+
+    def test_date_presets_clear_stale_custom_range(self):
+        index = reverse('events:index')
+        stale = {'date_from': '2031-01-01', 'date_to': '2031-01-02'}
+        response = self.client.get(index, {**stale, 'when': ''})
+        self.assertEqual(list(response.context['events']), [self.event])
+        self.assertFalse(response.context['show_custom_dates'])
+        self.assertFalse(response.context['filters'].errors)
+        event_day = timezone.localtime(self.event.starts_at).date()
+        with patch('events.views.timezone.localdate', return_value=event_day):
+            response = self.client.get(index, {**stale, 'when': 'today'})
+            self.assertEqual(list(response.context['events']), [self.event])
+        custom = self.client.get(index, {**stale, 'when': 'custom'})
+        self.assertEqual(list(custom.context['events']), [])
+        self.assertTrue(custom.context['show_custom_dates'])
+        self.assertNotContains(response, '<option value="title"', html=False)
 
     def test_filters_sort_and_invalid_range(self):
         other = Event.objects.create(title='Arts night', starts_at=self.start + timedelta(days=2),
@@ -150,7 +167,7 @@ class EventTests(TestCase):
         index = reverse('events:index')
         for params, expected in [({'q':'exams'}, [self.event]), ({'q':'Stokes'}, [other]),
                 ({'category':'arts'}, [other]), ({'sort':'latest'}, [other, self.event]),
-                ({'sort':'title'}, [other, self.event]),
+                ({'sort':'title'}, [self.event, other]),
                 ({'date_from': str(timezone.localtime(other.starts_at).date()), 'date_to': str(timezone.localtime(other.starts_at).date())}, [other])]:
             self.assertEqual(list(self.client.get(index, params).context['events']), expected)
         response = self.client.get(index, {'date_from':'2030-02-02', 'date_to':'2030-01-01'})
