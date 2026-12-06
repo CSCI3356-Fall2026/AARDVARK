@@ -14,6 +14,7 @@ from frontend.views import _page
 from .forms import ClubForm
 from .models import Club, ClubMembership, ClubRole
 from events.models import Event
+from messaging.models import Conversation
 
 User = get_user_model()
 # Create your views here.
@@ -230,3 +231,15 @@ def transfer(request, slug):
         return redirect("clubs:index")
     messages.success(request, f"{new_name} is now the manager of {club.name}.")
     return redirect("clubs:detail", slug=club.slug)
+
+@require_GET
+def group_chat(request, slug):
+    """Open this club's group chat in Messages, creating it the first time."""
+    club = get_object_or_404(Club, slug=slug)
+    is_member = club.memberships.filter(user=request.user).exists()
+    if not (is_member or club.is_manager(request.user)):
+        messages.error(request, "Only club members can use the club's group chat.")
+        return redirect("clubs:index")
+    chat, _ = Conversation.objects.get_or_create(
+        club=club, defaults={"kind": "clubs", "name": club.name})
+    return redirect(chat)
