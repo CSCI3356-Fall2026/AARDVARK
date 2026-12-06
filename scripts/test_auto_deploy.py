@@ -143,6 +143,29 @@ class ReleaseSafetyTests(unittest.TestCase):
         with self.assertRaises(worker.ReviewRequired):
             worker.check_service(changed)
 
+    def test_container_checks_initialize_django_before_management_commands(self):
+        import sys
+        import types
+        initialized = []
+        called = []
+        def management(name, **kwargs):
+            if not initialized:
+                raise RuntimeError("Django apps are not loaded")
+            called.append(name)
+        settings = types.SimpleNamespace()
+        modules = {
+            'django': types.SimpleNamespace(setup=lambda: initialized.append(True)),
+            'django.conf': types.SimpleNamespace(settings=settings),
+            'django.core.management': types.SimpleNamespace(call_command=management),
+        }
+        with patch.object(worker, 'command') as command:
+            worker.run_checks('fixture-image')
+        code = command.call_args.args[0][-1]
+        with patch.dict(sys.modules, modules), patch.dict(worker.os.environ):
+            exec(code, {})
+        self.assertEqual(called, ['check', 'makemigrations', 'test'])
+        self.assertEqual(settings.DATABASES['default']['NAME'], ':memory:')
+
     def test_credentials_require_private_permissions(self):
         p = self.root / 'credentials.json'
         p.write_text('{}')

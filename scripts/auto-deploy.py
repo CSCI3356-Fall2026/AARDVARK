@@ -86,6 +86,8 @@ os.environ['DJANGO_SETTINGS_MODULE']='bcsocial.settings'
 from django.conf import settings
 settings.NEWS_AUTO_REFRESH=False
 settings.DATABASES={'default':{'ENGINE':'django.db.backends.sqlite3','NAME':':memory:'}}
+import django
+django.setup()
 from django.core.management import call_command
 call_command('check')
 call_command('makemigrations', check=True, dry_run=True, interactive=False)
