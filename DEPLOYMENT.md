@@ -68,6 +68,30 @@ Install a free Docker runtime (Colima plus Docker CLI and Buildx, or a locally p
 
 The connected Render tool cannot create an image-backed service or registry credentials. Those operations require your authenticated dashboard or a personally authorized Render API credential; this does not require a professor's GitHub permission.
 
+### Automatic updates from official main (local Mac)
+
+The local worker in `scripts/auto-deploy.py` checks official `CSCI3356-Fall2026/AARDVARK` **main every 2 minutes** through a user LaunchAgent. It uses an isolated local Git cache and temporary release checkout; it never changes your normal checkout or pushes any Git branch. Feature-branch pushes are released after they are merged into main. Deployment configuration is merged from `deployment/render` for each release.
+
+Run `.venv/bin/python scripts/setup-auto-deploy.py` in Terminal once. Supply a personal **classic GitHub publishing token with write:packages and read:packages** at the hidden prompt. The existing authorized Render key is reused if available; otherwise another hidden prompt requests it. Credentials are stored only in `~/.config/bc-social-auto-deploy/credentials.json` with permissions 600, inside a directory with permissions 700. They never enter Git, image builds, or application environment variables. Keep them valid; update them locally if revoked/expired.
+
+The Mac must be **logged in, awake, connected to the internet, and running Docker/Colima**. No cloud runner, GitHub Actions, billing, source mirror, or organization app installation is involved. Updates resume after the Mac wakes. The worker builds linux/amd64, runs Django checks, migration consistency checks and the release tests in an isolated container with no production credentials, verifies private image visibility, then triggers and monitors a Free Ohio Render deploy and checks `/healthz/`. It preserves production environment variables and data.
+
+**Review gates:** merge conflicts, failed checks/tests, and **any migration-file change since the last deployed source commit** pause that revision. New schema/data migrations require review and a manual release before the worker's baseline can be advanced to the verified live commit. `--retry` alone does not bypass migration review. Resolve conflicts in `deployment/render` normally and push the reviewed fix; no teammate implementation is automatically discarded. Network/build failures back off for 30 minutes. The worker will not publish a build if main changed again during testing or overwrite a live image changed by another deployment during its build.
+
+Installed files are under `~/.local/share/bc-social-auto-deploy`; status and failures appear in its private `worker.log`. The installed worker is a reviewed copy, so changes to worker code require an explicit local reinstall. Source `deployment/render` changes alone do not trigger deployment; main is the release trigger.
+
+```bash
+# Status and private logs
+launchctl print gui/$(id -u)/edu.bc.bcsocial.autodeploy
+tail -n 40 ~/.local/share/bc-social-auto-deploy/worker.log
+# After reviewing/fixing a paused release, retry using the local worker:
+.venv/bin/python ~/.local/share/bc-social-auto-deploy/auto-deploy.py --config ~/.config/bc-social-auto-deploy/config.json --retry
+# Disable local automatic deployments (does not stop the website):
+launchctl bootout gui/$(id -u) ~/Library/LaunchAgents/edu.bc.bcsocial.autodeploy.plist
+```
+
+The service itself remains image-backed with Render auto-deploy OFF. The local worker is what triggers new image deploys. The first installation anchors its baseline to the source commit of the image actually deployed, rather than marking newly fetched changes as already live.
+
 ### Repeatable teammate updates and redeployment
 
 The official organization repository remains the source of truth. Deployment-specific commits stay on `deployment/render`; merge team changes into it instead of resetting the branch.
