@@ -44,7 +44,7 @@ Use ONE workflow to avoid duplicate resources.
 
 **Manual dashboard:**
 
-1. New → PostgreSQL → `bc-social-db`, database/user `bcsocial`, Ohio, Free. Record expiry. Do not delete an existing free database to make room. Restrict external database access; same-workspace/region service uses its internal URL.
+1. New → PostgreSQL → `bc-social-db`, database `bc_social_db`, user `bc_social_db_user`, Ohio, Free. Record expiry. Do not delete an existing free database to make room. Restrict external database access; same-workspace/region service uses its internal URL.
 2. New → Web Service → repository → `deployment/render` → Python → Ohio → Free. Root directory blank; Auto Deploy OFF.
 3. Build: `bash build.sh`. Start: `bash start.sh`. Health: `/healthz/`. Leave pre-deploy blank (unsupported on Free).
 4. Add the environment below. The real `onrender.com` hostname becomes the public application address; no custom domain purchase is needed.
@@ -123,3 +123,7 @@ After review/publishing on deployment/render, Render → Manual Deploy → Deplo
 ## Release exclusions
 
 Do not commit `.env`, test credentials, SQLite databases, media directories, local development login files or command. They remain ignored/local. All changes for this no-billing deployment go only to deployment/render; main is unchanged.
+
+## Provisioning progress
+
+Created the authorized **Free PostgreSQL 17** instance `bc-social-db` in Ohio (My Workspace), with external access disabled. Database/user names in render.yaml match this actual instance. Database expiry is January 5, 2027 at 07:49 UTC. When connecting this Blueprint, adopt the existing instance; do not create a second database. Render still needs GitHub authorization for the private repository before it can clone deployment/render. No web service is live yet.

@@ -37,8 +37,8 @@ services:
         value: "1"
 databases:
   - name: bc-social-db
-    databaseName: bcsocial
-    user: bcsocial
+    databaseName: bc_social_db
+    user: bc_social_db_user
     region: ohio
     plan: free
     ipAllowList: []
