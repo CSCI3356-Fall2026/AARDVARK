@@ -22,6 +22,7 @@ DOCK_APPS = [
     {"key": "events", "label": "Events", "url": "events:index", "place": "Conte Forum"},
     {"key": "marketplace", "label": "Marketplace", "url": "marketplace:index", "place": "The Mods"},
     {"key": "news", "label": "News", "url": "news:index", "place": "McElroy"},
+    {"key": "hunt", "label": "Campus Hunt", "url": "geocache:play"},
 ]
 
 

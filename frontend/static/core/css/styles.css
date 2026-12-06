@@ -379,6 +379,7 @@ select.chip.add-tag {appearance: none; -webkit-appearance: none; width: auto; ma
 .tile-events { --tile: #b4532a; --glyph: #fff; }                     /* terracotta */
 .tile-marketplace { --tile: #5a2848; --glyph: #fff; }                /* aubergine */
 .tile-news { --tile: #2f3b63; --glyph: #fff; }                       /* ink indigo */
+.tile-hunt { --tile: #3f6b3a; --glyph: #fff; }                       /* moss (Campus Hunt) */
 .tile-search { --tile: #a39a8c; --glyph: var(--ink); }               /* stone */
 .tile-profile { --tile: #d9ccb2; --glyph: var(--ink); }              /* sand */
 
