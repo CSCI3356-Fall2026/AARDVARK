@@ -1,0 +1,73 @@
+{% extends "core/app_base.html" %}
+{% load static %}
+
+{% block extra_css %}
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <link rel="stylesheet" href="{% static 'geocache/hunt.css' %}">
+{% endblock %}
+
+{% block main_class %}hunt-main{% endblock %}
+
+{% block page_header %}
+  <header class="page-header hunt-header">
+    <h1>Campus Hunt</h1>
+    <div class="hunt-header-actions">
+      <span class="hunt-points" aria-live="polite"><b id="hunt-points">{{ player.points }}</b> pts</span>
+      <a class="btn btn-outline-maroon" href="{% url 'geocache:leaderboard' %}">Leaderboard</a>
+      <a class="btn btn-gold" href="{% url 'geocache:shop' %}">Shop</a>
+    </div>
+  </header>
+{% endblock %}
+
+{% block content %}
+  <div class="hunt-stage">
+    <div id="hunt-map" class="hunt-map" role="application" aria-label="Map of nearby QR codes"></div>
+
+    <p id="hunt-status" class="hunt-status" role="status">Finding your location…</p>
+
+    {# Details for the code you tapped on the map. #}
+    <section id="hunt-sheet" class="hunt-sheet" hidden aria-live="polite">
+      <div class="hunt-sheet-row">
+        <span id="sheet-rarity" class="rarity-chip"></span>
+        <span class="hunt-timer" title="Time left before it vanishes">⏱ <b id="sheet-timer">--:--</b></span>
+      </div>
+      <p class="hunt-sheet-title"><b id="sheet-points"></b> points · <span id="sheet-distance"></span></p>
+      <p id="sheet-hint" class="muted"></p>
+      <div class="hunt-sheet-actions">
+        <button id="sheet-camera" class="btn btn-maroon" type="button" disabled>Open camera</button>
+        <button id="sheet-close" class="btn btn-outline" type="button">Close</button>
+      </div>
+    </section>
+  </div>
+
+  {# Full-screen camera view with the floating code. #}
+  <div id="hunt-camera" class="hunt-camera" hidden role="dialog" aria-modal="true" aria-label="Catch the code">
+    <video id="camera-video" autoplay playsinline muted></video>
+    <div id="camera-fallback" class="camera-fallback" hidden>
+      Camera unavailable. The code is still out there, so tap it to catch.
+    </div>
+    <button id="floating-code" class="floating-code" type="button" aria-label="Catch this code">
+      <canvas id="floating-canvas" width="168" height="168"></canvas>
+    </button>
+    <div id="camera-arrow" class="camera-arrow" hidden aria-hidden="true"></div>
+    <div class="camera-top">
+      <span id="camera-timer" class="hunt-timer">⏱ --:--</span>
+      <button id="camera-close" class="btn btn-outline" type="button">Close</button>
+    </div>
+    <p id="camera-hint" class="camera-hint">Turn around slowly to find the code.</p>
+    <div id="camera-flash" class="camera-flash"></div>
+    <div id="camera-toast" class="camera-toast" hidden role="status"></div>
+  </div>
+
+  {{ game|json_script:"hunt-config" }}
+  {% csrf_token %}
+{% endblock %}
+
+{% block extra_js %}
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="{% static 'geocache/qr_pattern.js' %}"></script>
+  <script src="{% static 'geocache/camera.js' %}"></script>
+  <script src="{% static 'geocache/hunt.js' %}"></script>
+{% endblock %}
