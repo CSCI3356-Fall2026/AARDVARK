@@ -9,8 +9,7 @@
     <div class="dm-sidebar-heading"><h2>Conversations</h2><a class="btn btn-gold" href="{% url 'messaging:inbox' %}?new=1#dm-search">New chat</a></div>
     <form class="dm-search" method="get">
       <input type="hidden" name="tab" value="{{ tab }}">
-      <label class="visually-hidden" for="dm-search">Find a conversation or student</label>
-      <div class="dm-search-field"><button type="submit" aria-label="Search conversations or students"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg></button><input type="search" id="dm-search" name="q" value="{{ query }}" maxlength="100" placeholder="Find a conversation or student..."></div>
+      {% include 'core/components/search_bar.html' with input_id='dm-search' value=query max_length=100 label='Find a conversation or student' placeholder='Find a conversation or student...' submit_label='Search conversations or students' %}
     </form>
     <nav class="dm-tabs" aria-label="Conversation types">{% for key,label in tabs %}<a class="btn {% if tab == key %}btn-maroon{% else %}btn-outline-maroon{% endif %}" href="{% url 'messaging:inbox' %}?tab={{ key }}" {% if tab == key %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>
     {% if request.GET.new %}<div class="dm-links"><a href="{% url 'messaging:group_create' %}">Create private group</a></div>{% endif %}

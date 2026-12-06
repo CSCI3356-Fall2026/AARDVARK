@@ -3,9 +3,6 @@
 .event-detail-wrap { margin:28px 30px 40px 40px; }
 .event-toolbar { display:flex; justify-content:space-between; align-items:center; gap:16px; width:calc(100% - 344px - 28px); margin-bottom:14px; min-height:44px; }
 .event-back { color:var(--bc-maroon); font-size:16px; font-weight:750; text-transform:uppercase; }
-.event-utility-actions { display:flex; gap:12px; }
-.event-utility-actions button { display:grid; place-items:center; width:44px; height:46px; padding:10px; color:var(--bc-maroon); background:transparent; border:2px solid var(--bc-maroon); }
-.event-utility-actions svg { width:24px; height:24px; }
 .event-page { max-width:none; margin:0; grid-template-columns:minmax(0,1fr) 344px; gap:28px; min-height:0; }
 .event-page .event-detail { min-width:0; padding:0; }
 .event-cover-photo { display:block; width:100%; aspect-ratio:3.5; height:auto; object-fit:cover; object-position:center bottom; background:var(--bc-paper); border:1px solid var(--bc-line); }
@@ -18,7 +15,7 @@
 .event-fact>svg { width:36px; height:40px; flex:0 0 36px; color:var(--bc-maroon); }
 .event-facts dd { margin:0; font-size:18px; line-height:1.4; overflow-wrap:anywhere; }
 .event-facts dd strong { display:block; color:var(--ink); font-size:20px; font-weight:750; letter-spacing:-.025em; }
-.event-facts dd span { display:block; color:var(--bc-muted); }
+.event-facts dd span { display:block; color:var(--bc-muted); font-weight:500; }
 .event-description { margin:0; padding:18px 0 20px; border-bottom:1px solid rgba(20,20,20,.4); }
 .event-description h3 { margin:0 0 4px; font-size:28px; line-height:1.25; color:var(--ink); letter-spacing:-.04em; }
 .event-description p { margin:0 0 8px; font-size:18px; line-height:1.5; overflow-wrap:anywhere; }

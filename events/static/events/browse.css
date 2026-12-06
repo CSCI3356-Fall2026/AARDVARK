@@ -7,19 +7,13 @@
 .events-reference-main > .page-header h1 { font-size:56px; line-height:1; }
 .events-reference-main > .page-header .btn { padding:12px 23px; font-size:16px; letter-spacing:0; }
 .events-reference-content { padding:34px 30px 60px 44px; }
-.events-filter-row { display:grid; grid-template-columns:minmax(0,2.35fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.03fr); gap:18px; }
+.events-filter-row { display:grid; grid-template-columns:minmax(0,2.35fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.03fr); gap:12px; }
 .events-filter-row>div { min-width:0; }
-.events-filter-row .form-select,.events-search-field { height:54px; border:1.5px solid #44494b; border-radius:5px; background-color:transparent; }
-.events-filter-row .form-select { width:100%; padding:12px 38px 12px 18px; font-size:16px; color:var(--ink); }
-.events-search-field { display:flex; align-items:center; border:2px solid var(--ink); }
-.events-search-field button { flex:0 0 60px; display:grid; place-items:center; padding:10px; border:0; background:none; color:var(--ink); }
-.events-search-field svg { width:28px; height:28px; }
-.events-search-field .form-control { flex:1; min-width:0; width:100%; border:0; padding:12px 12px 12px 0; background:transparent; font-size:16px; box-shadow:none; }
-.events-search-field .form-control::placeholder { color:var(--ink); opacity:1; }
-.events-search-field:focus-within { outline:2px solid var(--bc-gold); outline-offset:2px; }
+.events-filter-row .form-select { height:44px; border:1.5px solid #44494b; border-radius:5px; background-color:transparent; }
+.events-filter-row .form-select { width:100%; padding:9px 32px 9px 12px; font-size:14px; color:var(--ink); }
 .events-date-filter { position:relative; }
-.events-date-filter>span { position:absolute; top:15px; left:18px; width:24px; height:24px; pointer-events:none; color:var(--ink); }
-.events-date-filter .form-select { padding-left:60px; }
+.events-date-filter>span { position:absolute; top:12px; left:14px; width:20px; height:20px; pointer-events:none; color:var(--ink); }
+.events-date-filter .form-select { padding-left:44px; }
 .events-custom-dates { display:none; flex-wrap:wrap; gap:16px; align-items:end; margin:18px 0 0; padding:18px; border:1px solid var(--bc-line); min-width:0; }
 .events-custom-dates legend { float:none; width:auto; padding:0 6px; font-size:16px; font-weight:700; }
 .events-custom-dates p { flex-basis:100%; font-size:14px; color:var(--bc-muted); }
@@ -32,8 +26,8 @@
 .events-filter-actions .btn { padding:9px 16px; font-size:13px; letter-spacing:0; }
 .events-custom-dates label { display:block; margin-bottom:6px; }
 .events-filter-errors { margin-top:12px; color:var(--bc-maroon); }
-.events-tabs { display:flex; flex-wrap:wrap; gap:14px; margin-top:32px; }
-.events-tabs .btn { padding:12px 20px; font-size:16px; letter-spacing:0; font-weight:750; background-color:transparent; }
+.events-tabs { display:flex; flex-wrap:wrap; gap:10px; margin-top:24px; }
+.events-tabs .btn { padding:9px 16px; font-size:13px; letter-spacing:0; font-weight:600; background-color:transparent; }
 .events-tabs .btn-maroon { background:var(--bc-maroon); }
 .events-section-heading { margin:40px 0 24px; font-size:20px; font-weight:750; text-transform:uppercase; letter-spacing:.18em; color:var(--ink); }
 .events-card-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:26px; align-items:stretch; }
@@ -47,7 +41,7 @@
 .event-reference-card .card-caption h3 { margin:0 0 5px; font-size:23px; line-height:1.2; letter-spacing:-.035em; color:var(--ink); }
 .event-card-fact { display:flex; align-items:start; gap:12px; margin-bottom:5px; font-size:16px; line-height:1.4; color:var(--ink); }
 .event-card-fact svg { flex:0 0 20px; width:20px; height:21px; }
-.event-reference-card .event-card-host,.event-reference-card .event-card-going { margin-top:6px; font-size:16px; line-height:1.5; color:#454545; }
+.event-reference-card .event-card-host,.event-reference-card .event-card-going { margin-top:6px; font-size:16px; line-height:1.5; color:var(--bc-muted); font-weight:500; }
 .event-reference-card .event-card-going { margin-top:10px; }
 .events-empty { grid-column:1/-1; padding:24px 0; font-size:16px; }
 @media(max-width:1100px){

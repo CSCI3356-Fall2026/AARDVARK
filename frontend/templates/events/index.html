@@ -9,10 +9,7 @@
   <form method="get" class="events-filter-form" aria-label="Filter events">
     <input type="hidden" name="tab" value="{{ event_tab }}">
     <div class="events-filter-row">
-      <div class="events-search-field">
-        <label class="visually-hidden" for="{{ filters.q.id_for_label }}">Search events, hosts, or keywords</label>
-        <button type="submit" aria-label="Apply event filters"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg></button>{{ filters.q }}
-      </div>
+      {% include 'core/components/search_bar.html' with bound_field=filters.q label='Search events, hosts, or keywords' submit_label='Apply event filters' search_class='events-search-field' %}
       <div><label class="visually-hidden" for="{{ filters.category.id_for_label }}">Category</label>{{ filters.category }}</div>
       <div><label class="visually-hidden" for="{{ filters.sort.id_for_label }}">Sort events</label>{{ filters.sort }}</div>
       <div class="events-date-filter"><span aria-hidden="true">{% include 'events/components/detail_icon.html' with name='calendar' %}</span><label class="visually-hidden" for="{{ filters.when.id_for_label }}">Date</label>{{ filters.when }}</div>

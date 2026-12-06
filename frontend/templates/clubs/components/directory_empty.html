@@ -1,0 +1,7 @@
+{% load static %}
+<div class="directory-empty">
+  <img class="directory-empty-illustration" src="{% static 'core/images/gasson_hall_engraving.png' %}" width="1756" height="896" alt="Burgundy engraving of Gasson Hall">
+  <h2 class="directory-empty-title">{{ empty_title }}</h2>
+  <p class="directory-empty-copy">{{ empty_copy }}</p>
+  <a class="btn btn-gold" href="{% url browse_route %}">{{ browse_label }}</a>
+</div>

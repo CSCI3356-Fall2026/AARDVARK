@@ -8,10 +8,6 @@
   {% for message in messages %}<p class="alert alert-info">{{ message }}</p>{% endfor %}
   <div class="event-toolbar">
     <a class="event-back" href="{% url 'events:index' %}"><span aria-hidden="true">←</span> All events</a>
-    <div class="event-utility-actions" aria-label="Event tools">
-      <button type="button" disabled aria-label="Save event (not available yet)" title="Saving events is not available yet">{% include 'events/components/detail_icon.html' with name='bookmark' %}</button>
-      <button type="button" disabled aria-label="Share event (not available yet)" title="Sharing events is not available yet">{% include 'events/components/detail_icon.html' with name='share' %}</button>
-    </div>
   </div>
   <div class="event-detail-layout event-page">
     <article class="event-detail">
