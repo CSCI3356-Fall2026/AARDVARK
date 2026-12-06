@@ -1,0 +1,30 @@
+{# One claim in full, as the finder sees it on their item's page. #}
+<article class="found-claim-card{% if claim.status != 'pending' %} is-settled{% endif %}">
+  <header>
+    <h3>{{ claim.claimant_name }}</h3>
+    <span class="chip {% if claim.status == 'pending' %}chip-gold{% else %}chip-neutral{% endif %}">{% if claim.status == 'pending' %}Needs your answer{% else %}{{ claim.get_status_display }}{% endif %}</span>
+  </header>
+  <p class="muted">Claimed <time datetime="{{ claim.created_at|date:'c' }}">{{ claim.created_at|date:'M j, g:i A' }}</time></p>
+
+  {% if claim.lost_after_found or claim.declined_before %}
+    <div class="found-claim-flags">
+      {% if claim.lost_after_found %}<span class="chip chip-maroon">Says they lost it after you found it</span>{% endif %}
+      {% if claim.declined_before %}<span class="chip chip-maroon">{{ claim.declined_before }} earlier claim{{ claim.declined_before|pluralize }} declined</span>{% endif %}
+    </div>
+  {% endif %}
+
+  <dl>
+    <dt>Where they lost it</dt><dd>{{ claim.lost_location }}</dd>
+    <dt>When</dt><dd>{{ claim.lost_on|date:'D, M j' }}</dd>
+    <dt>What makes it theirs</dt><dd class="market-description">{{ claim.details }}</dd>
+    {% if item.question %}<dt>{{ item.question }}</dt><dd class="market-description">{{ claim.answer|default:"(no answer)" }}</dd>{% endif %}
+  </dl>
+
+  <footer>
+    <a class="btn btn-outline" href="{{ claim.get_absolute_url }}">{% if claim.message_count %}Chat ({{ claim.message_count }}){% else %}Ask a question{% endif %}</a>
+    {% if claim.status == 'pending' %}
+      <form method="post" action="{% url 'lostfound:decline' claim.pk %}">{% csrf_token %}<button class="btn btn-outline-maroon" type="submit">Not Theirs</button></form>
+      <form method="post" action="{% url 'lostfound:approve' claim.pk %}">{% csrf_token %}<button class="btn btn-gold" type="submit">Yes, It's Theirs</button></form>
+    {% endif %}
+  </footer>
+</article>

@@ -1,11 +1,10 @@
 {% extends 'core/app_base.html' %}
 {% load static %}
-{% block extra_css %}<link rel="stylesheet" href="{% static 'news/news.css' %}">{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'news/news.css' %}?v=2">{% endblock %}
 {% block content %}
   <div class="search-toolbar news-toolbar">
     <form class="search-control" method="get" role="search">
-      <img src="{% static 'core/images/image120.png' %}" alt="">
-      <input class="form-control" type="search" name="q" value="{{ query }}" aria-label="Search news" placeholder="Search news…">
+      {% include 'core/components/search_bar.html' with input_id='news-search' value=query label='Search news' placeholder='Search news…' %}
       {% if topic %}<input type="hidden" name="topic" value="{{ topic }}">{% endif %}
       {% if source %}<input type="hidden" name="source" value="{{ source.key }}">{% endif %}
     </form>

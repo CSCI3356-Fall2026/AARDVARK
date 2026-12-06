@@ -2,8 +2,7 @@
 {% block marketplace_content %}
 <form method="get" class="market-filter-form">
   <div class="search-toolbar">
-    <div class="search-control"><label class="visually-hidden" for="{{ form.q.id_for_label }}">Search listings</label>{{ form.q }}</div>
-    <button class="btn btn-outline" type="submit">Search</button>
+    {% include 'core/components/search_bar.html' with bound_field=form.q label='Search listings' %}
   </div>
   <details class="market-filters" {% if form.errors or request.GET.category or request.GET.min_price or request.GET.max_price or request.GET.sort %}open{% endif %}>
     <summary>Filter &amp; sort</summary>

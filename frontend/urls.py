@@ -11,15 +11,12 @@ urlpatterns = [
     path("profile/", include(([
         path("", accounts_views.profile_view, name="profile"),
         path("edit/", accounts_views.profile_edit, name="edit"),
+        path("<int:user_id>/", accounts_views.student_profile, name="student"),
     ], "accounts"))),
     path("clubs/", include("clubs.urls")),
     path("community/", include("communities.urls")),
-    path("messages/", include(([
-        path("", views.messages, name="inbox"),
-        path("individual/", views.message_individual, name="individual"),
-        path("club/", views.message_club, name="club"),
-        path("marketplace/", marketplace_views.inbox, name="marketplace"),
-    ], "messaging"))),
+    path("messages/", include("messaging.urls")),
     path("events/", include("events.urls")),
     path("news/", include("news.urls")),
+    path("lost-and-found/", include("lostfound.urls")),
 ]

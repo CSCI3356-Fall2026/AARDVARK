@@ -1,0 +1,7 @@
+{% extends 'lostfound/base.html' %}
+{% block lostfound_content %}
+<section class="market-empty">
+  <h2>Delete “{{ item.title }}”?</h2><p>This removes the post and every claim and message about it. This cannot be undone.</p>
+  <form method="post">{% csrf_token %}<a class="btn btn-outline" href="{{ item.get_absolute_url }}">Cancel</a> <button class="btn btn-maroon" type="submit">Delete Post</button></form>
+</section>
+{% endblock %}

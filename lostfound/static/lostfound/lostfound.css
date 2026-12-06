@@ -1,0 +1,62 @@
+/* Lost & Found. Builds on the Marketplace styles (cards, forms, chat) and the shared site styles. */
+.found-intro { margin: 18px var(--page-padding) 0; max-width: 760px; color: var(--bc-text); font-size: 13px; }
+.found-alert { display: block; padding: 12px var(--page-padding); background: var(--bc-gold); color: var(--bc-maroon-dark); }
+.found-alert:hover { color: var(--bc-maroon-dark); text-decoration: underline; }
+
+.found-card .card-caption p { margin: 4px 0 0; font-size: 11px; }
+.found-card .card-caption p strong { color: var(--ink); font-weight: 600; }
+.found-card .chip { margin-top: 8px; }
+.found-mine-card { position: relative; }
+.found-waiting { position: absolute; top: 8px; left: 8px; z-index: 2; }
+
+.found-panel { margin-top: 28px; padding: 18px; background: var(--bc-paper); border: 1px solid var(--bc-line); }
+.found-panel h3 { margin: 0 0 8px; }
+.found-panel p { margin: 0 0 14px; }
+.found-panel p:last-child { margin-bottom: 0; }
+.found-note { margin: 14px 0; padding: 12px 14px; background: var(--bc-cream); font-size: 12px; }
+.found-warning { margin: 18px 0; padding: 12px 14px; border-left: 4px solid var(--bc-maroon); background: var(--bc-tint); color: var(--bc-maroon); font-size: 12px; }
+.found-check { margin: 16px 0 4px; }
+.found-check label { font-size: 13px; }
+
+.found-tips ol { padding-left: 18px; margin: 0; }
+.found-tips li { margin-bottom: 14px; font-size: 13px; line-height: 1.5; }
+
+.found-claim-flags { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.found-claim-page { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); min-height: calc(100vh - var(--header-height)); }
+.found-claim-summary { padding: 28px 32px; border-right: 1px solid var(--bc-line); min-width: 0; }
+.found-claim-summary h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 12px 0; }
+.found-claim-summary h3 { margin: 22px 0 8px; font-size: 13px; }
+.found-back { color: var(--bc-muted); font-size: 12px; }
+.found-compare { width: 100%; margin: 12px 0; border-collapse: collapse; font-size: 13px; }
+.found-compare th, .found-compare td { padding: 8px 10px; border: 1px solid var(--bc-line); text-align: left; vertical-align: top; }
+.found-compare thead th { background: var(--bc-paper); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; }
+.found-compare tbody th { width: 70px; color: var(--bc-muted); font-weight: 500; }
+.found-chat { display: flex; flex-direction: column; min-width: 0; }
+.found-chat > h3 { padding: 28px 32px 0; margin: 0; font-size: 13px; }
+.found-chat .conversation-messages { justify-content: flex-start; }
+.found-chat .message { width: 75%; }
+.found-closed { padding: 16px 32px; }
+
+@media (max-width: 991px) {
+  .found-claim-page { grid-template-columns: 1fr; }
+  .found-claim-summary { border-right: 0; border-bottom: 1px solid var(--bc-line); padding: 22px 18px; }
+  .found-chat > h3 { padding: 22px 18px 0; }
+}
+
+/* The finder's view of every claim on one item. */
+.found-jump { margin-top: 18px; }
+.found-claims { padding: 30px var(--page-padding) 48px; border-top: 1px solid var(--bc-line); }
+.found-claims > h2 { margin-bottom: 6px; }
+.found-claims > .found-note { max-width: 760px; }
+.found-claim-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; margin-top: 18px; }
+.found-claim-card { display: flex; flex-direction: column; gap: 10px; padding: 18px; background: #fff; border: 2px solid var(--ink); box-shadow: 5px 5px 0 var(--ink); min-width: 0; }
+.found-claim-card.is-settled { border-color: var(--bc-line); box-shadow: none; opacity: .75; }
+.found-claim-card header { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.found-claim-card h3 { margin: 0; font-size: 16px; overflow-wrap: anywhere; }
+.found-claim-card .muted { margin: 0; }
+.found-claim-card dl { margin: 4px 0 0; }
+.found-claim-card dt { color: var(--bc-muted); font-size: var(--text-caption); font-weight: 600; line-height: 1.4; }
+.found-claim-card dd { margin: 2px 0 10px; font-size: 13px; }
+.found-claim-card footer { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 6px; }
+.found-claim-card footer .btn { padding: 7px 12px; font-size: 10px; }

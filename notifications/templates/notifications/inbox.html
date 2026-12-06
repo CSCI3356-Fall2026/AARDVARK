@@ -1,0 +1,20 @@
+{% extends 'core/app_base.html' %}
+{% load static %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'notifications/inbox.css' %}?v=4">{% endblock %}
+{% block page_header %}
+<header class="page-header">
+  <h1>Notifications</h1>
+  <form id="notification-all" method="post" action="{% url 'notifications:read_all' %}">
+    {% csrf_token %}
+    <button class="btn btn-maroon" type="submit">Mark all as read</button>
+  </form>
+</header>
+{% endblock %}
+{% block content %}
+<template id="notification-icon-message">{% include 'core/components/app_icon.html' with name='messages' %}</template>
+<template id="notification-icon-rsvp">{% include 'core/components/app_icon.html' with name='events' %}</template>
+<template id="notification-icon-connection">{% include 'core/components/app_icon.html' with name='connections' %}</template>
+<section class="notification-page" id="notification-page" aria-label="Your notifications">
+  <div id="notification-list" aria-live="polite"><p class="notification-empty">Loading notifications…</p></div>
+</section>
+{% endblock %}

@@ -18,6 +18,10 @@
     {% endif %}
   {% endif %}{% endfor %}
   <span class="dock-divider" aria-hidden="true"></span>
+  {% url 'notifications:index' as notifications_url %}
+  {% if notifications_url %}
+  <a class="dock-app tile-messages" href="{{ notifications_url }}" aria-label="Notifications">{% include 'core/components/app_icon.html' with name='notifications' %}<span id="notification-count" class="unread-badge" hidden></span><span class="dock-label">Notifications</span></a>
+  {% endif %}
   <a class="dock-app tile-profile {% if section == 'profile' %}is-active{% endif %}" href="{% url 'accounts:profile' %}" aria-label="Your profile" {% if section == 'profile' %}aria-current="page"{% endif %}>
     {% if nav_photo_url %}
       <img class="dock-photo" src="{{ nav_photo_url }}" alt="">

@@ -1,0 +1,6 @@
+<article class="dm-bubble {% if message.mine %}mine{% endif %}" data-message-id="{{ message.id }}" data-action="{{ message.action_url }}">
+{% if active.kind == 'clubs' or active.kind == 'groups' %}<div class="dm-sender">{% include 'direct/avatar.html' with person=message.sender %}<strong>{{ message.sender.name }}</strong></div>{% endif %}
+<p{% if message.deleted %} class="dm-deleted"{% endif %}>{{ message.body }}</p><time datetime="{{ message.created_at }}">{{ message.created_at }}</time>
+<div class="dm-reactions">{% for reaction in message.reactions %}<button type="button" data-react="{{ reaction.emoji }}" aria-pressed="{{ reaction.mine|yesno:'true,false' }}">{{ reaction.emoji }} {{ reaction.count }}</button>{% endfor %}</div>
+<details class="dm-actions"><summary aria-label="Message actions">⋯</summary><div><button type="button" data-action="hide">Delete for me</button>{% if message.mine and not message.deleted %}<button type="button" data-action="delete">Delete for everyone</button>{% endif %}{% if not message.deleted %}<span class="dm-reaction-picker">{% for emoji in emojis %}<button type="button" data-react="{{ emoji }}" aria-label="React {{ emoji }}">{{ emoji }}</button>{% endfor %}</span>{% endif %}</div></details>
+</article>

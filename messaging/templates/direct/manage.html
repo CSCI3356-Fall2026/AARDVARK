@@ -1,0 +1,1 @@
+{% extends 'core/app_base.html' %}{% block content %}<div class="browse-content"><form method="post">{% csrf_token %}{{ form.as_p }}<button class="btn btn-maroon">Save</button> <a class="btn btn-outline-maroon" href="{% url 'messaging:inbox' %}">Cancel</a></form></div>{% endblock %}

@@ -1,0 +1,3 @@
+/* Paper treatment shared by the approved reference pages. */
+body.reference-page { --bc-cream:#f8f4ed; background-color:var(--bc-cream); }
+.reference-page .app-main { --bc-gold:#ddb44f; --bc-text:#141414; }

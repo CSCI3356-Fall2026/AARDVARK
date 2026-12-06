@@ -1,6 +1,6 @@
 {% extends 'core/app_base.html' %}
 {% load static %}
-{% block extra_css %}<link rel="stylesheet" href="{% static 'events/crop.css' %}?v=4">{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'events/crop.css' %}?v=reference-1">{% endblock %}
 {% block content %}
 <div class="creation-layout">
   <section class="creation-preview event-preview">
@@ -55,4 +55,4 @@
 </div>
 {% endblock %}
 
-{% block extra_js %}<script src="{% static 'events/crop.js' %}?v=4" defer></script><script src="{% static 'events/pin.js' %}" defer></script>{% endblock %}
+{% block extra_js %}<script src="{% static 'events/crop.js' %}?v=reference-1" defer></script><script src="{% static 'events/pin.js' %}" defer></script>{% endblock %}

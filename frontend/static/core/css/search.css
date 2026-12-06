@@ -1,0 +1,28 @@
+/* One search field treatment throughout BC Social; parent forms keep their layouts. */
+.bc-search {
+  display:flex; align-items:center; flex:1 1 auto; width:100%; min-width:0;
+  height:44px; margin:0; padding:0; border:2px solid #141414; border-radius:5px;
+  background:#fbf8f1; color:#141414; box-sizing:border-box;
+  font-family:var(--swiss, "Helvetica Neue", Helvetica, Arial, sans-serif);
+}
+.bc-search:focus-within { outline:2px solid #c7a252; outline-offset:2px; }
+.bc-search > .bc-search-submit {
+  display:grid; place-items:center; flex:0 0 40px; width:40px; height:40px;
+  margin:0; padding:0; border:0; border-radius:0; background:transparent;
+  color:#141414; box-shadow:none; font:inherit; letter-spacing:normal;
+}
+.bc-search > .bc-search-submit:hover { background:rgba(20,20,20,.04); }
+.bc-search > .bc-search-submit:focus-visible { outline:2px solid #c7a252; outline-offset:-4px; }
+.bc-search > .bc-search-submit svg { width:20px; height:20px; }
+.bc-search > input {
+  flex:1 1 auto; width:100%; min-width:0; height:40px; margin:0; padding:0 14px 0 0;
+  border:0; border-radius:0; background:transparent; color:#141414; box-shadow:none;
+  font-family:inherit; font-size:14px; font-weight:400; line-height:1.4;
+  letter-spacing:normal; text-transform:none; appearance:none;
+}
+.bc-search > input:focus { color:#141414; outline:none; border:0; background:transparent; box-shadow:none; }
+.bc-search > input::placeholder { color:var(--bc-muted); opacity:1; font:inherit; font-weight:400; letter-spacing:normal; }
+
+.connections-search > .btn, .search-toolbar > .btn { min-height:44px; display:inline-flex; align-items:center; font-size:12px; }
+/* Keep touch targets and iOS input text usable on narrow screens. */
+@media(max-width:700px) { .bc-search > input { font-size:16px; } }

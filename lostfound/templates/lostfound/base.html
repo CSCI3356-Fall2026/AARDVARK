@@ -1,0 +1,18 @@
+{% extends 'core/app_base.html' %}
+{% load static %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'marketplace/css/marketplace.css' %}"><link rel="stylesheet" href="{% static 'lostfound/lostfound.css' %}">{% endblock %}
+{% block page_header %}
+<header class="page-header">
+  <h1>{{ title }}</h1>
+  <nav class="d-flex flex-wrap gap-2" aria-label="Lost &amp; Found navigation">
+    <a class="btn btn-outline" href="{% url 'lostfound:index' %}">Browse</a>
+    <a class="btn btn-outline" href="{% url 'lostfound:mine' %}">My Posts &amp; Claims</a>
+    <a class="btn btn-maroon" href="{% url 'lostfound:create' %}">+ I Found Something</a>
+  </nav>
+</header>
+{% endblock %}
+{% block content %}
+  {% for message in messages %}<div class="market-notice" role="status">{{ message }}</div>{% endfor %}
+  {% block lostfound_content %}{% endblock %}
+  <datalist id="campus-spots">{% for spot in campus_spots %}<option value="{{ spot }}">{% endfor %}</datalist>
+{% endblock %}

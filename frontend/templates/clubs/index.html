@@ -18,7 +18,9 @@
       <p class="muted">{{ member_count }} member{{ member_count|pluralize }}{% if club.founded_year %} · Founded {{ club.founded_year }}{% endif %}</p>
     </div>
     <div class="ms-auto d-flex gap-2">
-      <button class="btn btn-gold" type="button" disabled>Join Club Group Chat</button>
+      {% if is_member or is_manager %}
+        <a class="btn btn-gold" href="{% url 'clubs:chat' club.slug %}">Open Group Chat</a>
+      {% endif %}
       {% if is_manager %}
       <a class="btn btn-outline-maroon" href="{% url 'clubs:manage' club.slug %}">Add Members</a>
       <a class="btn btn-outline-maroon" href="{% url 'clubs:edit' club.slug %}">Edit Club</a>
@@ -50,7 +52,6 @@
   </div>
   {% include 'clubs/_upcoming_events.html' %}
 {% else %}
-  <h2>You're not in any clubs yet</h2>
-  <p class="muted">When a club adds you, it will appear here. <a href="{% url 'clubs:browse' %}">Browse clubs</a> to see what's on campus and how to join.</p>
+  {% include 'clubs/components/directory_empty.html' with empty_title="You’re not in any clubs yet." empty_copy="Explore BC organizations to see what’s on campus and how to join." browse_route='clubs:browse' browse_label='Browse clubs' %}
 {% endif %}
 {% endblock %}

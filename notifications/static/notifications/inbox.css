@@ -1,0 +1,30 @@
+/* Notification cards follow the supplied reference and reuse existing app tiles. */
+.page-header #notification-all { margin:0; }
+#notification-all .btn { padding:10px 18px; font-size:12px; letter-spacing:0; box-shadow:3px 3px 0 var(--ink); }
+.notification-page { padding:28px var(--page-padding) 48px; }
+#notification-list { display:flex; flex-direction:column; gap:18px; }
+.notification-row { display:grid; grid-template-columns:48px minmax(0,1fr) auto; gap:18px; align-items:center; min-height:84px; padding:14px 18px; border:2px solid var(--ink); background:var(--bc-paper); box-shadow:4px 4px 0 var(--ink); }
+.notification-row.is-unread { background:color-mix(in srgb, var(--bc-tint) 40%, var(--bc-paper)); }
+.notification-type { display:grid; place-items:center; width:48px; height:48px; border-radius:5px; background:var(--tile); color:var(--glyph); }
+.notification-type .app-glyph { width:26px; height:26px; }
+.notification-copy { min-width:0; min-height:48px; padding:0 0 0 20px; border-left:2px solid var(--ink); display:flex; flex-direction:column; justify-content:center; }
+.notification-open { display:block; max-width:100%; padding:0; border:0; background:none; color:var(--ink); font-family:var(--swiss); font-size:17px; font-weight:700; line-height:1.25; text-align:left; text-transform:none; letter-spacing:-.035em; overflow-wrap:anywhere; cursor:pointer; }
+.notification-open:hover { color:var(--bc-maroon); }
+.is-unread .notification-open::after { content:""; display:inline-block; width:8px; height:8px; margin-left:12px; border-radius:50%; background:var(--bc-maroon); vertical-align:middle; }
+.notification-time { display:block; margin-top:6px; color:var(--bc-text); font-size:13px; line-height:1.4; letter-spacing:-.02em; }
+.notification-read { min-width:140px; padding:10px 14px; font-size:12px; font-weight:700; letter-spacing:0; }
+.notification-empty { padding:24px 0; font-size:15px; line-height:1.6; }
+@media(max-width:700px) {
+  .notification-page { padding-top:24px; padding-bottom:100px; }
+  #notification-list { gap:16px; }
+  .notification-row { grid-template-columns:40px minmax(0,1fr); padding:14px; gap:12px; box-shadow:4px 4px 0 var(--ink); }
+  .notification-type { width:40px; height:44px; }
+  .notification-type .app-glyph { width:24px; height:24px; }
+  .notification-copy { min-height:48px; padding-left:14px; }
+  .notification-open { font-size:15px; line-height:1.4; letter-spacing:-.025em; }
+  .is-unread .notification-open::after { width:8px; height:8px; margin-left:8px; }
+  .notification-time { font-size:13px; margin-top:7px; }
+  .notification-read { grid-column:2; justify-self:start; padding:9px 12px; font-size:12px; }
+  .page-header:has(#notification-all) { gap:18px; flex-wrap:wrap; }
+  #notification-all .btn { padding:10px 16px; font-size:12px; box-shadow:3px 3px 0 var(--ink); }
+}
