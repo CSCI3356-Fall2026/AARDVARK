@@ -1,10 +1,13 @@
-<article class="event-card position-relative">
+<article class="event-card position-relative {% if reference_card %}event-reference-card{% endif %}">
   <div class="event-cover">{% if event.photo %}<img class="event-image" src="{{ event.photo.url }}" alt="Cover for {{ event.title }}">{% endif %}<div class="date-badge"><span>{{ event.starts_at|date:"M" }}</span><strong>{{ event.starts_at|date:"j" }}</strong></div></div>
   <div class="card-caption">
     <h3><a class="stretched-link" href="{{ event.get_absolute_url }}">{{ event.title }}</a></h3>
-    <p>{{ event.starts_at|date:"D, M j, Y · g:i A" }} · {{ event.location }}</p>
-    <p class="muted">{{ event.get_category_display }} · Hosted by {{ event.host_name }}</p>
-    <p class="event-card-description">{{ event.description|truncatechars:180 }}</p>
-    <p class="muted">{{ event.attendee_count }} going</p>
+    {% if reference_card %}
+      <p class="event-card-fact">{% include 'events/components/detail_icon.html' with name='calendar' %}<span>{{ event.starts_at|date:"D, M j, Y" }} · {{ event.starts_at|date:"g:i A" }}</span></p>
+      <p class="event-card-fact">{% include 'events/components/detail_icon.html' with name='location' %}<span>{{ event.location }}</span></p>
+    {% else %}<p>{{ event.starts_at|date:"D, M j, Y · g:i A" }} · {{ event.location }}</p>{% endif %}
+    <p class="event-card-host muted">{{ event.get_category_display }} · Hosted by {{ event.host_name }}</p>
+    {% if not reference_card %}<p class="event-card-description">{{ event.description|truncatechars:180 }}</p>{% endif %}
+    <p class="event-card-going muted">{{ event.attendee_count }} going</p>
   </div>
 </article>

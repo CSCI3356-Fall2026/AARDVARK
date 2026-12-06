@@ -1,35 +1,60 @@
 {% extends 'core/app_base.html' %}
 {% load static %}
-{% block extra_css %}<link rel="stylesheet" href="{% static 'events/detail.css' %}?v=2">{% endblock %}
+{% block body_class %}reference-page{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'core/css/reference-pages.css' %}"><link rel="stylesheet" href="{% static 'events/detail.css' %}?v=reference-1">{% endblock %}
+{% block main_class %}event-reference-main{% endblock %}
 {% block content %}
-{% for message in messages %}<p class="alert alert-info">{{ message }}</p>{% endfor %}
-<div class="event-detail-layout event-page">
-  <article class="event-detail">
-    {% if event.photo %}<img class="event-cover-photo" src="{{ event.photo.url }}" alt="Cover for {{ event.title }}">{% endif %}
-    <p class="event-category">{{ event.get_category_display }}</p>
-    <h2>{{ event.title }}</h2>
-    <dl class="event-facts"><div><dt>Date &amp; time</dt><dd>{{ event.starts_at|date:"l, F j, Y" }}<br>{{ event.starts_at|date:"g:i A" }} · Boston time</dd></div><div><dt>Location</dt><dd>{{ event.location }}</dd></div><div><dt>Organized by</dt><dd>{{ event.host_name }}</dd></div>{% if event.club %}<div><dt>Hosted by</dt><dd><a href="{% url 'clubs:detail' event.club.slug %}">{{ event.club.name }}</a></dd></div>{% elif event.community %}<div><dt>Hosted by</dt><dd><a href="{% url 'communities:detail' event.community.slug %}">{{ event.community.name }}</a></dd></div>{% endif %}</dl>
-    <section class="event-description"><h3>About this event</h3>{{ event.description|linebreaks }}</section>
-    <div class="event-actions">
-    <a class="btn btn-outline-maroon" href="{% url 'events:index' %}">All events</a>
-    {% if event.organizer_id == request.user.pk %}
-      <a class="btn btn-outline-maroon" href="{% url 'events:edit' event.pk %}">Edit Event</a>
-      <a class="btn btn-outline-maroon" href="{% url 'events:delete' event.pk %}">Delete Event</a>
-    {% endif %}
-    </div>
-  </article>
-  <aside class="attendees">
-    <h3>Join the event</h3><p class="event-count">{{ event.attendee_count }} going</p><p class="event-rsvp-note">{% if event.members_only %}Only members of {{ event.host.name }} can see this event.{% else %}Open to BC students.{% endif %} Let the organizer know you’re coming.</p>
-    {% if going %}<p>You’re going.</p><form method="post" action="{% url 'events:cancel_rsvp' event.pk %}">{% csrf_token %}<button class="btn btn-outline-maroon rsvp-button">Cancel RSVP</button></form>
-    {% elif event.has_started %}<p>This event has already started.</p>
-    {% else %}<form method="post" action="{% url 'events:rsvp' event.pk %}">{% csrf_token %}<button class="btn btn-gold rsvp-button">RSVP — I'm going</button></form>{% endif %}
-    {% if event.map_x is not None %}
-      <h3 class="mt-4">Where on campus</h3>
-      <div class="event-map">
-        {% include 'core/components/campus_map.html' %}
-        <span class="campus-marker" style="--x: {{ event.map_x|stringformat:'.2f' }}%; --y: {{ event.map_y|stringformat:'.2f' }}%" role="img" aria-label="{{ event.location }} on the campus map"></span>
+<div class="event-detail-wrap">
+  {% for message in messages %}<p class="alert alert-info">{{ message }}</p>{% endfor %}
+  <div class="event-toolbar">
+    <a class="event-back" href="{% url 'events:index' %}"><span aria-hidden="true">←</span> All events</a>
+  </div>
+  <div class="event-detail-layout event-page">
+    <article class="event-detail">
+      {% if event.photo %}<img class="event-cover-photo" src="{{ event.photo.url }}" alt="Cover for {{ event.title }}">{% endif %}
+      <p class="event-category"><span>{{ event.get_category_display }}</span></p>
+      <h2>{{ event.title }}</h2>
+      <dl class="event-facts">
+        <div class="event-fact">
+          {% include 'events/components/detail_icon.html' with name='calendar' %}
+          <div><dt class="visually-hidden">Date &amp; time</dt><dd><strong>{{ event.starts_at|date:"l, F j, Y" }}</strong><span>{{ event.starts_at|date:"g:i A" }} · Boston time</span></dd></div>
+        </div>
+        <div class="event-fact">
+          {% include 'events/components/detail_icon.html' with name='location' %}
+          <div><dt class="visually-hidden">Location</dt><dd><strong>{{ event.location }}</strong><span>Boston College</span></dd></div>
+        </div>
+      </dl>
+      <section class="event-description"><h3>About this event</h3>{{ event.description|linebreaks }}</section>
+      <section class="event-organizer">
+        <h3>Organized by</h3>
+        <a href="{% url 'accounts:student' event.organizer_id %}">
+          {% if event.organizer.profile.photo %}<img src="{{ event.organizer.profile.photo.url }}" alt="">{% else %}<span class="event-organizer-initial" aria-hidden="true">{{ event.organizer_name|first|upper }}</span>{% endif %}
+          <strong>{{ event.organizer_name }}</strong>
+        </a>
+        {% if event.club %}<p>Hosted by <a href="{% url 'clubs:detail' event.club.slug %}">{{ event.club.name }}</a></p>{% elif event.community %}<p>Hosted by <a href="{% url 'communities:detail' event.community.slug %}">{{ event.community.name }}</a></p>{% endif %}
+      </section>
+    </article>
+    <aside class="attendees" aria-labelledby="event-attendance-heading">
+      <h3 id="event-attendance-heading">Event attendance</h3>
+      <p class="event-count">{{ event.attendee_count }} going</p>
+      <p class="event-rsvp-note">{% if event.members_only %}Only members of {{ event.host.name }} can see this event.{% else %}Open to BC students.{% endif %} Let the organizer know you’re coming.</p>
+      {% if going %}<p>You’re going.</p><form method="post" action="{% url 'events:cancel_rsvp' event.pk %}">{% csrf_token %}<button class="btn btn-outline-maroon rsvp-button">Cancel RSVP</button></form>
+      {% elif event.has_started %}<button class="event-ended" type="button" disabled>Event ended</button>
+      {% else %}<form method="post" action="{% url 'events:rsvp' event.pk %}">{% csrf_token %}<button class="btn btn-gold rsvp-button">RSVP — I'm going</button></form>{% endif %}
+      {% if event.organizer_id == request.user.pk %}
+      <div class="event-actions">
+        <a class="btn btn-outline-maroon" href="{% url 'events:edit' event.pk %}">{% include 'events/components/detail_icon.html' with name='edit' %}Edit event</a>
+        <a class="btn btn-outline-maroon" href="{% url 'events:delete' event.pk %}">{% include 'events/components/detail_icon.html' with name='delete' %}Delete event</a>
       </div>
-    {% endif %}
-  </aside>
+      {% endif %}
+      {% if event.map_x is not None %}
+        <h3 class="mt-4">Where on campus</h3>
+        <div class="event-map">
+          {% include 'core/components/campus_map.html' %}
+          <span class="campus-marker" style="--x: {{ event.map_x|stringformat:'.2f' }}%; --y: {{ event.map_y|stringformat:'.2f' }}%" role="img" aria-label="{{ event.location }} on the campus map"></span>
+        </div>
+      {% endif %}
+    </aside>
+  </div>
 </div>
 {% endblock %}

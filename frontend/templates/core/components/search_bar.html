@@ -1,11 +1,5 @@
-{% load static %}
-<div class="search-control">
-  <img src="{% static 'core/images/image120.png' %}" alt="">
-  <input class="form-control" type="search" aria-label="{{ label }}" placeholder="{{ placeholder }}">
+<div class="bc-search {{ search_class|default:'' }}">
+  {% if not external_label %}{% if bound_field %}<label class="visually-hidden" for="{{ bound_field.id_for_label }}">{{ label|default:bound_field.label }}</label>{% else %}<label class="visually-hidden" for="{{ input_id|default:'search-q' }}">{{ label|default:'Search' }}</label>{% endif %}{% endif %}
+  <button class="bc-search-submit" type="submit" aria-label="{{ submit_label|default:'Search' }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg></button>
+  {% if bound_field %}{{ bound_field }}{% else %}<input class="form-control" id="{{ input_id|default:'search-q' }}" name="{{ input_name|default:'q' }}" type="search" value="{{ value|default_if_none:'' }}" placeholder="{{ placeholder|default:'Search…' }}" {% if max_length %}maxlength="{{ max_length }}"{% endif %} {% if autofocus_empty and not value %}autofocus{% endif %} {% if autocomplete_off %}autocomplete="off"{% endif %}>{% endif %}
 </div>
-{% if filter %}
-  <button class="btn btn-outline filter-button" type="button" disabled>
-    <img src="{% static 'core/images/image116.png' %}" alt="">
-    Filter
-  </button>
-{% endif %}

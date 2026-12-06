@@ -160,11 +160,12 @@ class EventForm(forms.ModelForm):
 
 
 class EventFilterForm(forms.Form):
-    q = forms.CharField(required=False, max_length=160, label="Search events")
+    q = forms.CharField(required=False, max_length=160, label="Search events", widget=forms.SearchInput(attrs={"placeholder": "Search events, hosts, or keywords..."}))
     category = forms.ChoiceField(required=False, choices=[("", "All categories"), *Event.Category.choices])
+    when = forms.ChoiceField(required=False, label="Date", choices=[("", "Any date"), ("today", "Today"), ("week", "Next 7 days"), ("month", "This month"), ("custom", "Custom dates")])
     date_from = forms.DateField(required=False, widget=forms.DateInput(attrs={"type": "date"}))
     date_to = forms.DateField(required=False, widget=forms.DateInput(attrs={"type": "date"}))
-    sort = forms.ChoiceField(required=False, choices=[("soonest", "Soonest first"), ("latest", "Latest first"), ("title", "Title")])
+    sort = forms.ChoiceField(required=False, choices=[("soonest", "Soonest first"), ("latest", "Latest first")])
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -173,6 +174,8 @@ class EventFilterForm(forms.Form):
 
     def clean(self):
         data = super().clean()
+        if data.get("when") == "custom" and not data.get("date_from") and not data.get("date_to"):
+            raise forms.ValidationError("Choose at least one date for your custom range.")
         if data.get("date_from") and data.get("date_to") and data["date_from"] > data["date_to"]:
             raise forms.ValidationError("The end date must be on or after the start date.")
         return data

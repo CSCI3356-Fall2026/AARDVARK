@@ -45,7 +45,6 @@
   <p class="group-description">{{ community.description }}</p>
   {% include 'clubs/_upcoming_events.html' %}
 {% else %}
-  <h2>You're not in any communities yet</h2>
-  <p class="muted">Communities you join or create will appear here. <a href="{% url 'communities:browse' %}">Browse communities</a> to find one to join.</p>
+  {% include 'clubs/components/directory_empty.html' with empty_title="You’re not in any communities yet." empty_copy="Explore BC communities to find people who share your interests." browse_route='communities:browse' browse_label='Browse communities' %}
 {% endif %}
 {% endblock %}

@@ -33,6 +33,7 @@
     for (const row of rows) {
       const a = document.createElement('a'); a.href = row.url; a.className = 'dm-row';
       if (String(row.id) === app.dataset.thread) { a.classList.add('selected'); a.setAttribute('aria-current','page'); }
+      if (row.unread) a.classList.add('has-unread');
       a.append(avatar(row.person));
       const text = document.createElement('span'); text.className = 'dm-row-text';
       const name = document.createElement('strong'); name.textContent = row.person.name;
@@ -40,7 +41,7 @@
       const preview = document.createElement('span'); preview.textContent = row.preview; text.append(name); if(row.kind && row.kind!=="direct"){const type=document.createElement("small");type.textContent=row.label;text.append(type);} text.append(preview);
       const meta = document.createElement('span'); meta.className = 'dm-row-meta';
       const time = document.createElement('time'); time.dateTime = row.time; time.textContent = timeText(row.time); meta.append(time);
-      if (row.unread) { const badge = document.createElement('span'); badge.className='dm-unread'; badge.textContent='●'; badge.setAttribute('aria-label','Unread messages'); meta.append(badge); }
+      if (row.unread) { const badge = document.createElement('span'); badge.className='dm-unread'; badge.textContent=String(row.unread); badge.setAttribute('aria-label',row.unread+' unread messages'); meta.append(badge); }
       a.append(text,meta); fragment.append(a);
     }
     if (!rows.length) { const empty = document.createElement('p'); empty.className='dm-empty'; empty.textContent='No conversations found. Search for a student to start a chat.'; fragment.append(empty); }
