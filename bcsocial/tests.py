@@ -116,7 +116,10 @@ class StartupMigrationTests(SimpleTestCase):
 
     def test_sqlite_rejected(self):
         from django.core.management import call_command,CommandError
-        with self.assertRaises(CommandError):call_command('deploy_migrate',verbosity=0)
+        with patch('frontend.management.commands.deploy_migrate.connection') as connection:
+            connection.vendor = 'sqlite'
+            with self.assertRaises(CommandError):
+                call_command('deploy_migrate', verbosity=0)
 
     def test_start_script_never_starts_server_after_failed_migration(self):
         import tempfile
