@@ -9,3 +9,5 @@ accesslog = "-"
 errorlog = "-"
 max_requests = 1000
 max_requests_jitter = 100
+# Render manages deploys/restarts; no writable home/control socket is needed.
+control_socket_disable = True
