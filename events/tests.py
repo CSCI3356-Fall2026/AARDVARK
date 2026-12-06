@@ -1,4 +1,5 @@
 from datetime import timedelta
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError, transaction
@@ -118,6 +119,30 @@ class EventTests(TestCase):
         self.event.save()
         self.client.post(self.url('rsvp'))
         self.assertFalse(self.event.rsvps.exists())
+
+    def test_browse_tabs_and_host_search(self):
+        past = Event.objects.create(title='Previous gathering', starts_at=timezone.now() - timedelta(days=1),
+            location='Gasson', description='Past event', organizer=self.owner)
+        attended = Event.objects.create(title='Joined gathering', starts_at=self.start + timedelta(days=1),
+            location='Fulton', description='Upcoming event', organizer=self.student)
+        RSVP.objects.create(event=attended, student=self.owner)
+        index = reverse('events:index')
+        self.assertEqual(set(self.client.get(index).context['events']), {self.event, attended})
+        self.assertEqual(list(self.client.get(index, {'tab': 'past'}).context['events']), [past])
+        self.assertEqual(set(self.client.get(index, {'tab': 'my'}).context['events']), {self.event, attended, past})
+        self.assertEqual(list(self.client.get(index, {'q': self.student.username}).context['events']), [attended])
+        self.assertContains(self.client.get(index), 'Search events, hosts, or keywords...')
+        self.assertContains(self.client.get(index, {'tab': 'past'}), 'Past events')
+
+    def test_browse_relative_dates_and_custom_dates(self):
+        index = reverse('events:index')
+        event_day = timezone.localtime(self.event.starts_at).date()
+        with patch('events.views.timezone.localdate', return_value=event_day):
+            self.assertEqual(list(self.client.get(index, {'when': 'today'}).context['events']), [self.event])
+            self.assertEqual(list(self.client.get(index, {'when': 'week'}).context['events']), [self.event])
+        custom = self.client.get(index, {'when': 'custom'})
+        self.assertContains(custom, 'Apply dates')
+        self.assertTrue(custom.context['show_custom_dates'])
 
     def test_filters_sort_and_invalid_range(self):
         other = Event.objects.create(title='Arts night', starts_at=self.start + timedelta(days=2),

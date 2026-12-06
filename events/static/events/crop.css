@@ -20,5 +20,5 @@
 .crop-se { bottom: 0; right: 0; cursor: nwse-resize; }
 .crop-sw { bottom: 0; left: 0; cursor: nesw-resize; }
 
-.event-preview #saved-cover-preview { width: 100%; aspect-ratio: 5.2; height: auto; object-fit: cover; max-height: none; }
+.event-preview #saved-cover-preview { width: 100%; aspect-ratio: 3.5; height: auto; object-fit: cover; object-position: center bottom; max-height: none; }
 .event-preview #crop-preview { width: 100%; max-height: none; }

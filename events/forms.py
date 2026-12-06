@@ -160,8 +160,9 @@ class EventForm(forms.ModelForm):
 
 
 class EventFilterForm(forms.Form):
-    q = forms.CharField(required=False, max_length=160, label="Search events")
+    q = forms.CharField(required=False, max_length=160, label="Search events", widget=forms.TextInput(attrs={"placeholder": "Search events, hosts, or keywords..."}))
     category = forms.ChoiceField(required=False, choices=[("", "All categories"), *Event.Category.choices])
+    when = forms.ChoiceField(required=False, label="Date", choices=[("", "Any date"), ("today", "Today"), ("week", "Next 7 days"), ("month", "This month"), ("custom", "Custom dates")])
     date_from = forms.DateField(required=False, widget=forms.DateInput(attrs={"type": "date"}))
     date_to = forms.DateField(required=False, widget=forms.DateInput(attrs={"type": "date"}))
     sort = forms.ChoiceField(required=False, choices=[("soonest", "Soonest first"), ("latest", "Latest first"), ("title", "Title")])

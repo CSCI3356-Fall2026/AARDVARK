@@ -1,0 +1,9 @@
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+{% if name == 'calendar' %}<rect x="3" y="5" width="18" height="16" rx="1"/><path d="M3 10h18M8 2v6M16 2v6M7 14h1M12 14h1M17 14h1M7 18h1M12 18h1"/>
+{% elif name == 'location' %}<path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/>
+{% elif name == 'edit' %}<path d="m15 4 5 5M4 20l2-6L17 3a2 2 0 0 1 3 3L9 17l-5 3Z"/>
+{% elif name == 'delete' %}<path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/>
+{% elif name == 'bookmark' %}<path d="M6 3h12v18l-6-4-6 4Z"/>
+{% elif name == 'share' %}<circle cx="18" cy="4" r="2.5"/><circle cx="5" cy="12" r="2.5"/><circle cx="18" cy="20" r="2.5"/><path d="m7 10.5 9-5M7 13.5l9 5"/>
+{% endif %}
+</svg>

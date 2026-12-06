@@ -1,0 +1,10 @@
+/* Shared paper and dock treatment used only by the two approved reference pages. */
+body.reference-page { --bc-cream:#f8f4ed; --bc-gold:#ddb44f; --bc-text:#141414; background-color:var(--bc-cream); }
+.reference-page .dock { left:16px; width:68px; }
+.reference-page .dock-brand,.reference-page .dock-app { width:48px; height:48px; }
+.reference-page .dock-app .app-glyph { width:24px; height:24px; }
+.reference-page .tile-search { --tile:var(--bc-paper); --glyph:var(--ink); }
+@media(max-width:767px){
+  .reference-page .dock{left:0;width:auto;}
+  .reference-page .dock-brand,.reference-page .dock-app{width:42px;height:42px;}
+}

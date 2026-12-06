@@ -1,15 +1,27 @@
 {% extends 'core/app_base.html' %}
 {% load static %}
-{% block extra_css %}<link rel="stylesheet" href="{% static 'events/browse.css' %}">{% endblock %}
+{% block body_class %}reference-page{% endblock %}
+{% block main_class %}events-reference-main{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'core/css/reference-pages.css' %}"><link rel="stylesheet" href="{% static 'events/browse.css' %}?v=reference-1">{% endblock %}
 {% block page_header %}{% include 'core/components/page_header.html' with action_url='events:create' action_label='+ New Event' %}{% endblock %}
 {% block content %}
-<div class="browse-content">
-  <form method="get" class="row g-3 mb-4">
-    {{ filters.non_field_errors }}
-    {% for field in filters %}<div class="col-sm-6 col-lg-4"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}</div>{% endfor %}
-    <div class="col-12"><button class="btn btn-maroon">Apply filters</button> <a class="btn btn-outline-maroon" href="{% url 'events:index' %}">Clear</a></div>
+<div class="browse-content events-reference-content">
+  <form method="get" class="events-filter-form" aria-label="Filter events">
+    <input type="hidden" name="tab" value="{{ event_tab }}">
+    <div class="events-filter-row">
+      <div class="events-search-field">
+        <label class="visually-hidden" for="{{ filters.q.id_for_label }}">Search events, hosts, or keywords</label>
+        <button type="submit" aria-label="Apply event filters"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg></button>{{ filters.q }}
+      </div>
+      <div><label class="visually-hidden" for="{{ filters.category.id_for_label }}">Category</label>{{ filters.category }}</div>
+      <div><label class="visually-hidden" for="{{ filters.sort.id_for_label }}">Sort events</label>{{ filters.sort }}</div>
+      <div class="events-date-filter"><span aria-hidden="true">{% include 'events/components/detail_icon.html' with name='calendar' %}</span><label class="visually-hidden" for="{{ filters.when.id_for_label }}">Date</label>{{ filters.when }}</div>
+    </div>
+    {% if show_custom_dates %}<div class="events-custom-dates"><div><label for="{{ filters.date_from.id_for_label }}">Date from</label>{{ filters.date_from }}</div><div><label for="{{ filters.date_to.id_for_label }}">Date to</label>{{ filters.date_to }}</div><button class="btn btn-maroon">Apply dates</button></div>{% endif %}
+    {% if filters.errors %}<div class="events-filter-errors" role="alert">{{ filters.non_field_errors }}{% for field in filters %}{{ field.errors }}{% endfor %}</div>{% endif %}
   </form>
-  <h2 class="eyebrow">Events on campus</h2>
-  <div class="row g-3">{% for event in events %}<div class="col-md-4">{% include 'events/components/event_card.html' %}</div>{% empty %}<p>No events found.</p>{% endfor %}</div>
+  <nav class="events-tabs" aria-label="Event types">{% for key,label in event_tabs %}<a class="btn {% if event_tab == key %}btn-maroon{% else %}btn-outline-maroon{% endif %}" href="{% querystring tab=key %}" {% if event_tab == key %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>
+  <h2 class="events-section-heading">{{ events_heading }}</h2>
+  <div class="events-card-grid">{% for event in events %}{% include 'events/components/event_card.html' with reference_card=True %}{% empty %}<p class="events-empty">No events found.</p>{% endfor %}</div>
 </div>
 {% endblock %}
