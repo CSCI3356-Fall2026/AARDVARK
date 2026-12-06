@@ -6,7 +6,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-if os.environ.get("DJANGO_SETTINGS_MODULE") != "bcsocial.settings_production":
+if os.environ.get("DJANGO_SETTINGS_MODULE") not in {"bcsocial.settings_production", "bcsocial.settings_build"}:
     load_dotenv(BASE_DIR / ".env")
 SECRET_KEY = "local-development-only-bcsocial-prototype"
 DEBUG = True

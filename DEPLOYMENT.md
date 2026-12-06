@@ -4,7 +4,7 @@
 
 Deploy only branch **deployment/render** of `CSCI3356-Fall2026/AARDVARK`. Main stays unchanged. The release includes accepted-connection direct messaging, notifications, integrated teammate features, production security settings, and PostgreSQL-backed uploads. Automatic service deployment and Blueprint auto-sync must remain OFF.
 
-Only free Render resources are authorized: one Free Python web service and one Free PostgreSQL database in **Ohio**, My Workspace. Do not activate R2, Cloudinary, a paid database/service, billing, disks, paid cron jobs, or any subscription needing payment information. No external media provider is required.
+Only free Render resources are authorized: one Free web service and one Free PostgreSQL database in **Ohio**, My Workspace. Do not activate R2, Cloudinary, a paid database/service, billing, disks, paid cron jobs, or any subscription needing payment information. No external media provider is required.
 
 ## $0 scope and expiration
 
@@ -28,7 +28,55 @@ References: [Render free limits](https://render.com/docs/free), [Render free HTT
 
 Existing local files are not automatically imported. Do not copy your local SQLite DB or test accounts to the hosted database. If the team needs existing uploads/data migrated, do that under a separate reviewed import plan.
 
-## 1. GitHub authorization (first deployment)
+## Preferred deployment: local private image (no organization integration)
+
+Use this workflow instead of the Git-backed Blueprint sections below. No GitHub Actions, source-code mirror, organization setting changes, or public image is needed. `render.yaml` remains the optional Git-backed configuration; do not create its database again.
+
+**Registry:** `ghcr.io/pafos1k/bc-social`, owned by Pafos1k and kept **private**, without linking it to a source repository. GitHub currently provides Container Registry storage and bandwidth free, including private containers; no payment method is required. This exemption differs from other GitHub Packages quotas. Review [GHCR billing](https://docs.github.com/en/billing/concepts/product-billing/github-packages) before future deployments because the policy can change. Render supports private GHCR images on Free web services. If any account requests billing, stop.
+
+### Build and publish on your Mac
+
+Install a free Docker runtime (Colima plus Docker CLI and Buildx, or a locally permitted Docker Desktop installation). Start Colima with `colima start --vm-type vz --vz-rosetta --cpu 2 --memory 3 --disk 15` on Apple Silicon. No cloud build service is involved.
+
+1. Work in the official AARDVARK checkout on `deployment/render`. Review and commit release changes first. Never include local login helpers, credentials, databases, or uploads.
+2. Run `bash scripts/build-image.sh`. It archives only committed HEAD, applies an application-only `.dockerignore`, collects WhiteNoise assets without production credentials, and builds **linux/amd64**. The image runs as a non-root user and uses existing `start.sh` for locked migrations then Gunicorn.
+3. Create a personal GitHub **classic** token with `write:packages` and `read:packages`. Keep it separate from the existing source-repository login. No organization authorization is needed for this personal package.
+4. Run `.venv/bin/python scripts/publish-image.py` in your local terminal. Enter the token at the hidden prompt, never in a shell command or chat. It checks personal ownership and rejects an existing public/internal package, uses temporary Docker credentials, publishes, verifies private visibility, and prints the image digest. Initial CLI publication defaults to private. Do not change package visibility.
+5. Use the printed immutable `ghcr.io/pafos1k/bc-social@sha256:...` reference on Render. Keep the previous digest for rollback.
+
+### Create the image-backed Render service once
+
+1. Render → My Workspace → New → Web Service → **Existing Image**. Enter the private image digest.
+2. Add a GitHub registry credential, username `Pafos1k`, using a **separate classic token with only `read:packages`**. Do not give Render the publishing token or source-repository access.
+3. Choose name `bc-social`, region **Ohio**, plan **Free**. Use image CMD; no build command and no pre-deploy command. Health path `/healthz/`. Automatic deploys OFF. Do not enable disks, paid instances, or billing.
+4. Reuse existing `bc-social-db` (`dpg-dcah78lg1s2s73b41mt0-a`) in Ohio. In its Connect panel copy the **internal** PostgreSQL URL directly into Render's secret `DATABASE_URL` field. Never log or commit it. Database expiry: **2027-01-05 07:49:54 UTC**; export before that date.
+5. Configure the production environment variables in the table below, including `DJANGO_SETTINGS_MODULE=bcsocial.settings_production`, a newly generated secret, Google OAuth credentials, and exact hostname/origin. Internal database SSL mode is `disable` as in the existing Render configuration. Keep `BC_SOCIAL_DEV_LOGIN` absent.
+6. Deploy. Startup performs deployment checks, obtains the PostgreSQL migration lock, applies migrations, and starts Gunicorn only on success. Wait for **Live**; inspect startup logs and verify `/healthz/`, sign-in, static files, and upload persistence. Configure Google's callback for the actual assigned HTTPS hostname using the OAuth section below.
+
+The connected Render tool cannot create an image-backed service or registry credentials. Those operations require your authenticated dashboard or a personally authorized Render API credential; this does not require a professor's GitHub permission.
+
+### Repeatable teammate updates and redeployment
+
+The official organization repository remains the source of truth. Deployment-specific commits stay on `deployment/render`; merge team changes into it instead of resetting the branch.
+
+```bash
+git switch deployment/render
+git status --short
+git fetch origin --prune
+git log --oneline HEAD..origin/main
+# Start with a clean tracked tree. Review changes and resolve conflicts carefully.
+git merge --no-commit --no-ff origin/main
+.venv/bin/python manage.py check
+.venv/bin/python manage.py makemigrations --check --dry-run
+.venv/bin/python manage.py test
+# Review the merge and commit it, then:
+bash scripts/build-image.sh
+.venv/bin/python scripts/publish-image.py
+```
+
+For each release, set the Render service's image to the new digest and deploy manually, or use `.venv/bin/python scripts/redeploy-image.py SERVICE_ID IMAGE_DIGEST` with your personal Render API key at its hidden prompt. The helper refuses non-Free/non-Ohio services, checks the personal image namespace, and monitors until Live. It never modifies environment variables or database resources. Retain existing `SECRET_KEY`, DATABASE_URL, OAuth credentials, and PostgreSQL records. Migrations are additive release steps, not a database reset. Before applying destructive teammate migrations, review them and export the database separately. Rollback redeploys an old image; it does not reverse database migrations or data writes.
+
+## Optional Git-backed deployment: GitHub authorization
 
 Render must have permission to clone the repository and read `deployment/render`.
 

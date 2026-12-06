@@ -131,3 +131,40 @@ class StartupMigrationTests(SimpleTestCase):
             result=subprocess.run(['/bin/bash','start.sh'],cwd=os.path.dirname(os.path.dirname(__file__)),env=env,capture_output=True,text=True)
             self.assertEqual(result.returncode,23)
             self.assertNotIn('GUNICORN',log.read_text())
+
+
+class ContainerReleaseTests(SimpleTestCase):
+    def test_asset_build_does_not_load_dotenv_or_require_production_secrets(self):
+        env = os.environ.copy()
+        for key in ['SECRET_KEY', 'DATABASE_URL', 'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET']:
+            env.pop(key, None)
+        env['DJANGO_SETTINGS_MODULE'] = 'bcsocial.settings_build'
+        result = subprocess.run([sys.executable, '-c', """from unittest.mock import patch
+with patch('dotenv.load_dotenv', side_effect=AssertionError('must not read local secrets')):
+    import django
+    django.setup()
+    from django.conf import settings
+    assert not settings.LOCAL_TEST_LOGIN_ENABLED
+    assert settings.DATABASES['default']['NAME'] == ':memory:'
+    assert settings.STORAGES['staticfiles']['BACKEND'] == 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+"""], env=env, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_redeploy_refuses_wrong_workspace_paid_or_wrong_source(self):
+        import importlib.util
+        from pathlib import Path
+        path = Path(__file__).resolve().parent.parent / 'scripts/redeploy-image.py'
+        spec = importlib.util.spec_from_file_location('redeploy_image', path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        service = {'ownerId': module.WORKSPACE, 'type': 'web_service',
+                   'serviceDetails': {'plan': 'free', 'region': 'ohio'},
+                   'imagePath': 'ghcr.io/pafos1k/bc-social@sha256:' + 'a' * 64}
+        module.validate_service(service)
+        for field, value in [('ownerId', 'other'), ('imagePath', 'ghcr.io/pafos1k/bc-social-other:latest')]:
+            with self.assertRaises(ValueError):
+                module.validate_service(dict(service, **{field: value}))
+        for field, value in [('plan', 'starter'), ('region', 'oregon')]:
+            modified = dict(service, serviceDetails=dict(service['serviceDetails'], **{field: value}))
+            with self.assertRaises(ValueError):
+                module.validate_service(modified)
