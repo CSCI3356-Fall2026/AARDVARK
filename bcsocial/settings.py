@@ -23,12 +23,15 @@ INSTALLED_APPS = [
     "allauth.socialaccount.providers.google",
     "frontend.apps.FrontendConfig",
     "accounts",
+    "notifications.apps.NotificationsConfig",
+    "messaging.apps.MessagingConfig",
     "events.apps.EventsConfig",
     "marketplace.apps.MarketplaceConfig",
     "connections.apps.ConnectionsConfig",
     "clubs.apps.ClubsConfig",
     "communities.apps.CommunitiesConfig",
     "news.apps.NewsConfig",
+    "lostfound.apps.LostFoundConfig",
     "geocache.apps.GeocacheConfig",
 ]
 MIDDLEWARE = [

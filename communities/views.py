@@ -9,6 +9,7 @@ from frontend.views import _page
 from .forms import CommunityForm, CommunityEditForm, TransferManagerForm
 from .models import Community, CommunityMembership
 from events.models import Event
+from messaging.models import Conversation
 
 # Create your views here.
 
@@ -149,3 +150,15 @@ def delete(request, slug):
     community.delete()
     messages.success(request, f"You deleted {name}.")
     return redirect("communities:index")
+
+@require_GET
+def group_chat(request, slug):
+    """Open this community's group chat in Messages, creating it the first time."""
+    community = get_object_or_404(Community, slug=slug)
+    is_member = community.memberships.filter(user=request.user).exists()
+    if not (is_member or community.is_manager(request.user)):
+        messages.error(request, "Join the community to use its group chat.")
+        return redirect("communities:detail", slug=community.slug)
+    chat, _ = Conversation.objects.get_or_create(
+        community=community, defaults={"kind": "groups", "name": community.name})
+    return redirect(chat)

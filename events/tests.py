@@ -1,4 +1,5 @@
 from datetime import timedelta
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError, transaction
@@ -41,6 +42,21 @@ class EventTests(TestCase):
         response = self.client.get(event.get_absolute_url())
         self.assertContains(response, 'Meet other students.')
         self.assertContains(response, '0 going')
+
+    def test_home_feed_shows_top_five_events_news_and_people(self):
+        from news.tests import make_article
+        for n in range(7):
+            Event.objects.create(title=f'Later event {n}', starts_at=self.start + timedelta(days=n + 1),
+                location='Gasson', description='x', organizer=self.owner, category='social')
+            make_article(title=f'Story {n}', url=f'https://example.com/{n}', published_at=timezone.now() - timedelta(hours=n))
+        response = self.client.get(reverse('home'))
+        self.assertEqual(len(response.context['today']), 5)
+        self.assertContains(response, 'Study session')
+        self.assertNotContains(response, 'Later event 6')
+        self.assertContains(response, '8</b> upcoming')
+        self.assertEqual([a.title for a in response.context['news']], [f'Story {n}' for n in range(5)])
+        self.assertContains(response, 'People you may know')
+        self.assertContains(response, reverse('connections:send', args=[self.student.pk]))
 
     def test_map_pin_saved_and_shown_on_home(self):
         self.client.post(reverse('events:create'), {**self.data, 'map_x': '62.3', 'map_y': '74'})
@@ -104,13 +120,54 @@ class EventTests(TestCase):
         self.client.post(self.url('rsvp'))
         self.assertFalse(self.event.rsvps.exists())
 
+    def test_browse_tabs_and_host_search(self):
+        past = Event.objects.create(title='Previous gathering', starts_at=timezone.now() - timedelta(days=1),
+            location='Gasson', description='Past event', organizer=self.owner)
+        attended = Event.objects.create(title='Joined gathering', starts_at=self.start + timedelta(days=1),
+            location='Fulton', description='Upcoming event', organizer=self.student)
+        RSVP.objects.create(event=attended, student=self.owner)
+        index = reverse('events:index')
+        self.assertEqual(set(self.client.get(index).context['events']), {self.event, attended})
+        self.assertEqual(list(self.client.get(index, {'tab': 'past'}).context['events']), [past])
+        self.assertEqual(set(self.client.get(index, {'tab': 'my'}).context['events']), {self.event, attended, past})
+        self.assertEqual(list(self.client.get(index, {'q': self.student.username}).context['events']), [attended])
+        self.assertContains(self.client.get(index), 'Search events, hosts, or keywords...')
+        self.assertContains(self.client.get(index, {'tab': 'past'}), 'Past events')
+
+    def test_browse_relative_dates_and_custom_dates(self):
+        index = reverse('events:index')
+        event_day = timezone.localtime(self.event.starts_at).date()
+        with patch('events.views.timezone.localdate', return_value=event_day):
+            self.assertEqual(list(self.client.get(index, {'when': 'today'}).context['events']), [self.event])
+            self.assertEqual(list(self.client.get(index, {'when': 'week'}).context['events']), [self.event])
+        custom = self.client.get(index, {'when': 'custom'})
+        self.assertContains(custom, 'Custom date range')
+        self.assertContains(custom, 'Choose at least one date for your custom range.')
+        self.assertTrue(custom.context['show_custom_dates'])
+
+    def test_date_presets_clear_stale_custom_range(self):
+        index = reverse('events:index')
+        stale = {'date_from': '2031-01-01', 'date_to': '2031-01-02'}
+        response = self.client.get(index, {**stale, 'when': ''})
+        self.assertEqual(list(response.context['events']), [self.event])
+        self.assertFalse(response.context['show_custom_dates'])
+        self.assertFalse(response.context['filters'].errors)
+        event_day = timezone.localtime(self.event.starts_at).date()
+        with patch('events.views.timezone.localdate', return_value=event_day):
+            response = self.client.get(index, {**stale, 'when': 'today'})
+            self.assertEqual(list(response.context['events']), [self.event])
+        custom = self.client.get(index, {**stale, 'when': 'custom'})
+        self.assertEqual(list(custom.context['events']), [])
+        self.assertTrue(custom.context['show_custom_dates'])
+        self.assertNotContains(response, '<option value="title"', html=False)
+
     def test_filters_sort_and_invalid_range(self):
         other = Event.objects.create(title='Arts night', starts_at=self.start + timedelta(days=2),
             location='Stokes Hall', description='Painting together', organizer=self.student, category='arts')
         index = reverse('events:index')
         for params, expected in [({'q':'exams'}, [self.event]), ({'q':'Stokes'}, [other]),
                 ({'category':'arts'}, [other]), ({'sort':'latest'}, [other, self.event]),
-                ({'sort':'title'}, [other, self.event]),
+                ({'sort':'title'}, [self.event, other]),
                 ({'date_from': str(timezone.localtime(other.starts_at).date()), 'date_to': str(timezone.localtime(other.starts_at).date())}, [other])]:
             self.assertEqual(list(self.client.get(index, params).context['events']), expected)
         response = self.client.get(index, {'date_from':'2030-02-02', 'date_to':'2030-01-01'})

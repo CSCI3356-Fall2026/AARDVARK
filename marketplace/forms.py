@@ -58,7 +58,7 @@ class ListingForm(forms.ModelForm):
 
 
 class BrowseForm(forms.Form):
-    q = forms.CharField(required=False, max_length=200, label="Search listings", widget=forms.TextInput(attrs={"class": "form-control", "placeholder": "Search listings — “mini fridge”, “desk”…"}))
+    q = forms.CharField(required=False, max_length=200, label="Search listings", widget=forms.SearchInput(attrs={"class": "form-control", "placeholder": "Search listings — “mini fridge”, “desk”…"}))
     category = forms.ChoiceField(required=False, choices=[("", "All categories"), *Listing.Category.choices], widget=forms.Select(attrs={"class": "form-select"}))
     min_price = forms.DecimalField(required=False, min_value=0, max_digits=10, decimal_places=2, label="Minimum price", widget=forms.NumberInput(attrs={"class": "form-control", "min": "0", "step": "0.01"}))
     max_price = forms.DecimalField(required=False, min_value=0, max_digits=10, decimal_places=2, label="Maximum price", widget=forms.NumberInput(attrs={"class": "form-control", "min": "0", "step": "0.01"}))

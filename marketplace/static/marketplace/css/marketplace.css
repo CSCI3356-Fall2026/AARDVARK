@@ -4,7 +4,7 @@
 .market-filters summary { color: var(--bc-maroon); cursor: pointer; padding: 6px 0; }
 .market-filter-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; padding: 8px 0 16px; }
 .market-field { min-width: 0; }
-.market-field label { display: block; margin: 10px 0 6px; color: var(--bc-muted); font-size: 11px; }
+.market-field label { display: block; margin: 10px 0 6px; color: var(--bc-muted); font-size: var(--text-caption); font-weight: 600; line-height: 1.4; }
 .market-field .muted { margin-top: 6px; }
 .field-error, .errorlist { color: var(--bc-maroon); font-size: 12px; margin-top: 6px; }
 .market-empty { padding: 44px var(--page-padding); }
@@ -26,7 +26,7 @@ span.market-card-photo { display: flex; }
 .market-detail-info { padding: 36px 32px; min-width: 0; }
 .market-detail-info h2 { margin: 18px 0 10px; overflow-wrap: anywhere; }
 .market-detail-price { font-size: 22px; margin-bottom: 24px; font-weight: 600; }
-.market-detail-info dt { color: var(--bc-muted); font-weight: 400; }
+.market-detail-info dt { color: var(--bc-muted); font-weight: 500; }
 .market-detail-info dd { margin: 2px 0 12px; }
 .market-detail-info h3 { margin: 24px 0 12px; }
 .market-detail-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }

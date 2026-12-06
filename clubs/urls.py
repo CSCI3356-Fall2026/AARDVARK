@@ -16,4 +16,5 @@ urlpatterns = [
     path("<slug:slug>/manage/roles/<int:role_id>/delete/", views.delete_role, name="delete_role"),
     path("<slug:slug>/edit/", views.edit, name="edit"),
     path("<slug:slug>/manage/transfer/", views.transfer, name="transfer"),
+    path("<slug:slug>/chat/", views.group_chat, name="chat"),
 ]

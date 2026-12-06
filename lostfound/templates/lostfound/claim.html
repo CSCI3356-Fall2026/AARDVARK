@@ -1,0 +1,68 @@
+{% extends 'lostfound/base.html' %}
+{% block lostfound_content %}
+<div class="found-claim-page">
+  <section class="found-claim-summary">
+    <a class="found-back" href="{{ item.get_absolute_url }}">‹ {{ item.title }}</a>
+    <h2>{% if is_finder %}{{ claim.claimant_name }}'s claim{% else %}Your claim{% endif %} <span class="chip chip-neutral">{% if is_finder and claim.status == 'pending' %}Needs your answer{% else %}{{ claim.get_status_display }}{% endif %}</span></h2>
+
+    {% if is_finder and claim.status == 'pending' %}
+      <p class="found-note">Compare their answers with what you know. If you're not sure, ask a follow-up question in the chat, like the color of something inside, or ask to see the serial number or Find My when you meet.</p>
+    {% endif %}
+
+    <table class="found-compare">
+      <thead><tr><th></th><th>Finder</th><th>{% if is_finder %}{{ claim.claimant_name }}{% else %}You{% endif %}</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Where</th><td>Found at {{ item.location }}</td><td>Lost at {{ claim.lost_location }}</td></tr>
+        <tr><th scope="row">When</th><td>{{ item.found_on|date:'M j, Y' }}</td><td>{{ claim.lost_on|date:'M j, Y' }}{% if is_finder and claim.lost_after_found %} <span class="chip chip-maroon">After you found it</span>{% endif %}</td></tr>
+      </tbody>
+    </table>
+
+    <h3>What makes it theirs</h3>
+    <p class="market-description">{{ claim.details }}</p>
+    {% if item.question %}
+      <h3>{{ item.question }}</h3>
+      <p class="market-description">{{ claim.answer|default:"(no answer)" }}</p>
+    {% endif %}
+
+    {% if is_finder and claim.declined_before %}
+      <p class="found-warning">Heads up: {{ claim.claimant_name }} has had {{ claim.declined_before }} other claim{{ claim.declined_before|pluralize }} declined on Lost &amp; Found.</p>
+    {% endif %}
+
+    {% if is_finder and claim.status == 'pending' %}
+      <div class="market-detail-actions">
+        <form method="post" action="{% url 'lostfound:approve' claim.pk %}">{% csrf_token %}<button class="btn btn-gold" type="submit">Yes, It's Theirs</button></form>
+        <form method="post" action="{% url 'lostfound:decline' claim.pk %}">{% csrf_token %}<button class="btn btn-outline-maroon" type="submit">Not Theirs</button></form>
+      </div>
+      <p class="muted">Approving takes the post down and closes any other claims.</p>
+    {% elif not is_finder and claim.status == 'pending' %}
+      <form method="post" action="{% url 'lostfound:withdraw' claim.pk %}" class="market-detail-actions">{% csrf_token %}<button class="btn btn-outline" type="submit">Withdraw Claim</button></form>
+    {% endif %}
+
+    {% if claim.status == 'approved' %}
+      <p class="found-panel">Plan the handoff in the chat. Meet somewhere public, like a library lobby or a dining hall, or at BCPD.</p>
+    {% elif claim.status == 'declined' and not is_finder %}
+      <p class="found-panel">The finder didn't think this one was yours. If you're sure it is, the BC Police Department can help.</p>
+    {% elif claim.status == 'closed' and not is_finder %}
+      <p class="found-panel">The finder returned this item to someone else. If you think that's a mistake, contact the BC Police Department.</p>
+    {% endif %}
+  </section>
+
+  <section class="found-chat market-conversation" aria-label="Messages about this claim">
+    <h3>Messages</h3>
+    <div class="conversation-messages">
+      {% for message in thread %}
+        <div class="message {% if message.sender_id == request.user.pk %}outgoing{% endif %}"><p class="message-sender muted">{{ message.sender.get_full_name|default:message.sender.email }}</p><p class="message-bubble market-description">{{ message.body }}</p><time class="message-receipt muted" datetime="{{ message.created_at|date:'c' }}">{{ message.created_at|date:'M j, g:i A' }}</time></div>
+      {% empty %}
+        <p class="muted">{% if is_finder %}Ask a follow-up question to make sure it's theirs.{% else %}The finder may message you here with a follow-up question.{% endif %}</p>
+      {% endfor %}
+    </div>
+    {% if claim.can_chat %}
+      <form method="post" class="message-composer market-composer">
+        {% csrf_token %}<div class="flex-grow-1">{{ form.body }}{% for error in form.body.errors %}<p class="field-error" role="alert">{{ error }}</p>{% endfor %}</div><button class="btn btn-maroon" type="submit">Send</button>
+      </form>
+    {% else %}
+      <p class="muted found-closed">This claim is closed.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

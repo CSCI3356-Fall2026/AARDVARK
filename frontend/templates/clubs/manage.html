@@ -15,9 +15,7 @@
   <section class="manage-section">
     <h2 class="eyebrow">Add members</h2>
     <form class="d-flex gap-2" method="get" action="{% url 'clubs:manage' club.slug %}" role="search">
-      <input class="form-control flex-grow-1" type="search" name="q" value="{{ query }}"
-             placeholder="Search students by name or email" aria-label="Search students">
-      <button class="btn btn-gold" type="submit">Search</button>
+      {% include 'core/components/search_bar.html' with input_id='club-members-search' value=query label='Search students' placeholder='Search students by name or email' %}
     </form>
     {% if query and query|length < 2 %}
       <p class="muted mt-2">Type at least 2 characters.</p>
