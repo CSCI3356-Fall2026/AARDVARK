@@ -1,7 +1,7 @@
 from django.shortcuts import redirect
 from .models import Profile
 
-EXEMPT_URL_NAMES = {"accounts:edit", "landing",}
+EXEMPT_URL_NAMES = {"accounts:edit", "landing", "health",}
 EXEMPT_VIEW_MODELS = ("allauth.", "django.contrib.admin", "django.contrib.staticfiles", "django.views.static",)
 #sends signed in users to edit profile until required fields (major and class year) are filled in
 class ProfileCompletionMiddleware:

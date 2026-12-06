@@ -139,5 +139,9 @@ def student_profile(request, user_id):
     from messaging.views import person
     student = get_object_or_404(get_user_model().objects.select_related("profile"), pk=user_id, is_active=True)
     profile = getattr(student, "profile", None)
+    from connections.permissions import connected
+    from connections.models import Connection
+    from django.db.models import Q
+    relation=Connection.objects.filter(Q(from_user=request.user,to_user=student)|Q(from_user=student,to_user=request.user)).first()
     return _page(request, "accounts/student.html", "Student profile", "community",
-                 student=student, person=person(student), student_profile=profile)
+                 student=student, person=person(student), student_profile=profile, can_message=connected(request.user,student), relation=relation)

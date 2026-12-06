@@ -1,3 +1,4 @@
+from connections.models import Connection
 from uuid import uuid4
 from django.test import TestCase
 from django.contrib.auth import get_user_model
@@ -17,6 +18,8 @@ class UnifiedTests(TestCase):
         major=Major.objects.create(name='Computer Science')
         for user in [self.a,self.b,self.c]:
             p=Profile.objects.create(user=user,class_year=2027);p.majors.add(major)
+        Connection.objects.get_or_create(from_user=self.a,to_user=self.b,defaults={"status":Connection.Accepted})
+        Connection.objects.get_or_create(from_user=self.a,to_user=self.c,defaults={"status":Connection.Accepted})
         self.client.force_login(self.a)
         self.chat=services.start_conversation(self.a,self.b)
         self.message=services.send_message(self.chat,self.a,'hello',uuid4())

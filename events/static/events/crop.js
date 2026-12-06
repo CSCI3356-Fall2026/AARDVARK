@@ -36,6 +36,8 @@
     ready = false; panel.hidden = true; preview.hidden = true; resetFields(); error.textContent = '';
     if (savedPreview) savedPreview.hidden = !url || Boolean(clear && clear.checked);
     if (!url) return;
+    // Existing covers may come from signed object-storage URLs.
+    source.crossOrigin = "anonymous";
     source.src = url;
     try {
       await source.decode();

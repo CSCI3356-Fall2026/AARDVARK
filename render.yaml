@@ -1,0 +1,54 @@
+# Free-tier demo only. Free PostgreSQL expires after 30 days. No resources exist yet.
+services:
+  - type: web
+    name: bc-social
+    runtime: python
+    branch: main
+    plan: free
+    region: ohio
+    autoDeployTrigger: off
+    buildCommand: bash build.sh
+    startCommand: bash start.sh
+    healthCheckPath: /healthz/
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.12
+      - key: DJANGO_SETTINGS_MODULE
+        value: bcsocial.settings_production
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: bc-social-db
+          property: connectionString
+      - key: DATABASE_SSLMODE
+        value: require
+      - key: BC_SOCIAL_DEV_LOGIN
+        value: "0"
+      - key: ALLOWED_HOSTS
+        sync: false
+      - key: CSRF_TRUSTED_ORIGINS
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: AWS_STORAGE_BUCKET_NAME
+        sync: false
+      - key: AWS_ACCESS_KEY_ID
+        sync: false
+      - key: AWS_SECRET_ACCESS_KEY
+        sync: false
+      - key: AWS_S3_ENDPOINT_URL
+        sync: false
+      - key: AWS_S3_REGION_NAME
+        value: auto
+      - key: WEB_CONCURRENCY
+        value: "1"
+databases:
+  - name: bc-social-db
+    databaseName: bcsocial
+    user: bcsocial
+    region: ohio
+    plan: free
+    ipAllowList: []

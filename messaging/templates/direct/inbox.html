@@ -20,10 +20,11 @@
       {% for message in history %}{% include 'direct/bubble.html' %}{% empty %}<p id="dm-first" class="dm-empty">Start the conversation.</p>{% endfor %}
     </div>
     <button type="button" class="btn btn-gold" id="dm-new" hidden>New messages ↓</button>
-    <form id="dm-compose" class="dm-compose" action="{% url 'messaging:send' active.pk %}" method="post">{% csrf_token %}{{ form.client_id }}{% if form.errors %}<p role="alert">{{ form.errors }}</p>{% endif %}<label for="{{ form.body.id_for_label }}">Message</label><div class="d-flex gap-2 align-items-end">{{ form.body }}<details class="dm-emoji"><summary aria-label="Insert emoji">☺</summary><div>{% for emoji in emojis %}<button type="button" data-insert-emoji="{{ emoji }}">{{ emoji }}</button>{% endfor %}</div></details><button class="btn btn-maroon" id="dm-send">Send</button></div><p class="dm-hint">Enter to send · Shift + Enter for a new line</p></form>
+    <p id="dm-connection-required" {% if can_send %}hidden{% endif %} class="dm-empty">You must be connected with this student to send messages.</p>
+    <form id="dm-compose" class="dm-compose" action="{% url 'messaging:send' active.pk %}" method="post">{% csrf_token %}{{ form.client_id }}{% if form.errors %}<p role="alert">{{ form.errors }}</p>{% endif %}<label for="{{ form.body.id_for_label }}">Message</label><div class="d-flex gap-2 align-items-end"><fieldset id="dm-send-fields" {% if not can_send %}disabled{% endif %} class="d-flex gap-2 align-items-end w-100">{{ form.body }}<details class="dm-emoji"><summary aria-label="Insert emoji">☺</summary><div>{% for emoji in emojis %}<button type="button" data-insert-emoji="{{ emoji }}">{{ emoji }}</button>{% endfor %}</div></details><button class="btn btn-maroon" id="dm-send">Send</button></fieldset></div><p class="dm-hint">Enter to send · Shift + Enter for a new line</p></form>
     {% else %}<div class="dm-welcome"><h2>Your conversations, in one place</h2><p>Search for a student to start a private conversation, or select a chat from the list.</p></div>{% endif %}
     <p id="dm-status" role="status" class="dm-status"></p>
   </section>
 </div>
 {% endblock %}
-{% block extra_js %}<script src="{% static 'messaging/direct.js' %}?v=2" defer></script>{% endblock %}
+{% block extra_js %}<script src="{% static 'messaging/direct.js' %}?v=3" defer></script>{% endblock %}

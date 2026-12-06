@@ -13,6 +13,7 @@ from . import unified
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.views.decorators.http import require_http_methods
+from connections.permissions import connected
 from . import services
 
 
@@ -86,14 +87,17 @@ def render_inbox(request, pk=None, forced_tab=None, bound_form=None):
     selected_tab=forced_tab or tab_for(request)
     users = []
     if query:
-        users = [person(u) for u in get_user_model().objects.filter(is_active=True).exclude(pk=request.user.pk).filter(
+        from connections.permissions import connected_ids
+        users = [person(u) for u in get_user_model().objects.filter(is_active=True,pk__in=connected_ids(request.user)).exclude(pk=request.user.pk).filter(
             Q(first_name__icontains=query) | Q(last_name__icontains=query) | Q(username__icontains=query)).select_related("profile")[:20]]
     for student in users:
         existing=Conversation.objects.filter(kind="direct").filter(Q(first=request.user,second_id=student["id"])|Q(second=request.user,first_id=student["id"])).first()
         student["conversation_url"]=existing.get_absolute_url() if existing else ""
+    from connections.permissions import connected
+    can_send = not active or active.kind != "direct" or connected(request.user,services.other_user(active,request.user))
     recipient=person(services.other_user(active,request.user)) if active and active.kind=="direct" else {"name":unified.name(active,request.user),"photo":"","profile_url":"#"} if active else None
     return render(request, "direct/inbox.html", {"title": "Messages", "section": "messages",
-        "emojis":EMOJIS, "active": active, "recipient": recipient, "tab":selected_tab, "tabs":[("all","All"),("direct","Direct"),("marketplace","Marketplace"),("clubs","Clubs"),("groups","Groups")], "can_manage":unified.can_manage(active,request.user) if active else False,
+        "can_send":can_send, "emojis":EMOJIS, "active": active, "recipient": recipient, "tab":selected_tab, "tabs":[("all","All"),("direct","Direct"),("marketplace","Marketplace"),("clubs","Clubs"),("groups","Groups")], "can_manage":unified.can_manage(active,request.user) if active else False,
         "history": [message_data(m, request.user) for m in history], "rows": sidebar(request.user, query, selected_tab),
         "query": query, "users": users, "form": bound_form or MessageForm(initial={"client_id": uuid4()}),
         "has_older": bool(history and active.messages.filter(pk__lt=history[0].pk).exists())})
@@ -139,7 +143,7 @@ def history(request, pk):
     changed=messages.filter(pk__in=loaded)
     hidden=list(conversation.messages.filter(pk__in=loaded,hidden_for=request.user).values_list("pk",flat=True))
     return JsonResponse({"messages": [message_data(m, request.user) for m in batch],
-                         "changed":[message_data(m,request.user) for m in changed], "hidden":hidden,
+                         "changed":[message_data(m,request.user) for m in changed], "hidden":hidden, "can_send":conversation.kind!="direct" or connected(request.user,services.other_user(conversation,request.user)),
                          "has_older": bool(batch and messages.filter(pk__lt=batch[0].pk).exists()),
                          "has_more": bool(batch and messages.filter(pk__gt=batch[-1].pk).exists())})
 

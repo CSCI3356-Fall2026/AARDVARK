@@ -224,3 +224,12 @@ db.sqlite3
 media/
 *.sqlite3
 *.sqlite3-*
+
+# Local-only test login tooling; never include in a production release.
+accounts/dev_login.py
+accounts/test_dev_login.py
+accounts/management/commands/create_local_test_student.py
+frontend/templates/accounts/local_login.html
+.env.*
+!.env.example
+!.env.production.example

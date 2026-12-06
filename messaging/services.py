@@ -40,6 +40,9 @@ def unread_count(user):
 def start_conversation(user, recipient):
     if not user.is_authenticated or user.pk == recipient.pk or not recipient.is_active:
         raise PermissionDenied
+    from connections.permissions import connected
+    if not connected(user, recipient):
+        raise PermissionDenied("You must be connected with this student to send messages.")
     first, second = sorted([user.pk, recipient.pk])
     return Conversation.objects.get_or_create(first_id=first, second_id=second)[0]
 
@@ -48,6 +51,10 @@ def start_conversation(user, recipient):
 def send_message(conversation, user, body, client_id):
     from .unified import get_chat
     get_chat(user, conversation.pk)
+    if conversation.kind == "direct":
+        from connections.permissions import connected
+        if not connected(user, other_user(conversation,user)):
+            raise PermissionDenied("You must be connected with this student to send messages.")
     body = body.strip()
     if not body or len(body) > 5000:
         raise ValidationError("Enter a message of 1–5000 characters.")
@@ -65,6 +72,8 @@ def send_message(conversation, user, body, client_id):
 
 
 def mark_read(conversation, user, message_id):
+    from notifications.services import read_conversation
+    read_conversation(conversation,user,message_id)
     if conversation.kind != "direct":
         from .models import Membership
         member,_=Membership.objects.get_or_create(conversation=conversation,user=user)
