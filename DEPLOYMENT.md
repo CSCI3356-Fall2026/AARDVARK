@@ -6,6 +6,19 @@ Deploy only branch **deployment/render** of `CSCI3356-Fall2026/AARDVARK`. Main s
 
 Only free Render resources are authorized: one Free web service and one Free PostgreSQL database in **Ohio**, My Workspace. Do not activate R2, Cloudinary, a paid database/service, billing, disks, paid cron jobs, or any subscription needing payment information. No external media provider is required.
 
+## Deployed service (December 6, 2026)
+
+- Website: https://bc-social.onrender.com
+- Dashboard: https://dashboard.render.com/web/srv-dcai1g97lnhs73bkbqa0
+- Service: `srv-dcai1g97lnhs73bkbqa0`, My Workspace, **Free**, **Ohio**, image-backed, automatic deploys OFF.
+- Release commit: `21aae58f76d357ef7d45945cdf4d94d3afe7d84d` on `deployment/render`.
+- Private image: `ghcr.io/pafos1k/bc-social@sha256:a4894facd62fd293f23a04124bb17975beba8975eeb57dc7c30de67a61282909`.
+- Initial deployment: `dep-dcai1gh7lnhs73bkbs10`, confirmed **Live**. Startup checks and all migrations succeeded, including messaging, notifications and database media storage. Render registry credentials use a separate read-only package token.
+- Verified publicly: HTTPS landing and health return 200, all three landing-page static assets return 200, security headers are present, protected routes redirect to sign-in, and `/dev/login/` returns 404.
+- OAuth initiation uses `hd=bc.edu` and the correct production callback, but Google currently returns `redirect_uri_mismatch`. The Google Cloud OAuth owner must add `https://bc-social.onrender.com/accounts/google/login/callback/` and origin `https://bc-social.onrender.com` to the existing Web client, preserving localhost entries. End-to-end real-account sign-in and authenticated hosted uploads remain unverified until this is done.
+- Database networking remains private: external connections are blocked. Do not open external access just to run a dashboard/MCP query. Production migrations were verified in startup logs and database connectivity through the live health endpoint.
+- No hosting payment information, paid plan, source mirror, organization integration, or GitHub Actions was used. Main was unchanged.
+
 ## $0 scope and expiration
 
 Render's free web service includes a free HTTPS `onrender.com` domain and can start without a card. It sleeps after 15 minutes idle, can take about one minute to wake, and shares 750 free instance hours/month with the workspace. At usage limits, a workspace without payment information may have services/builds suspended. Do not add billing to bypass limits.
@@ -148,7 +161,7 @@ Free services have no dashboard Shell/SSH/one-off jobs. Inspect migration logs a
 5. Test accepted-connection gating, notification/read counters, Marketplace listing linkage, Club/Community/Group access, message deletion/reactions, Events/RSVPs, Campus Hunt, Clubs, Communities, News and Lost & Found.
 6. Test small-screen layouts and static/map assets. No visual redesign is part of this storage change.
 
-Local checks use SQLite and production-policy subprocess tests; PostgreSQL advisory-lock tests are mocked where no local PostgreSQL runtime exists. Do not claim a live successful deployment until real Render build/startup, migrations, OAuth and uploads have been verified. No paid resource or media-storage subscription is necessary.
+Local verification passed 191 tests with SQLite (including six excluded local-login tests), then all 185 release tests inside the linux/amd64 container against disposable PostgreSQL 17 with external news refresh disabled. The production image passed deployment checks, real migrations, health, static assets, non-root execution, and database-backed image retrieval after a container restart. Hosted startup and public checks passed as recorded above; real Google sign-in and authenticated hosted uploads still require verification after OAuth callback authorization. No paid resource or media-storage subscription is necessary.
 
 ## 7. Redeployments and troubleshooting
 
