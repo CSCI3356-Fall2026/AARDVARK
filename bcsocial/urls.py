@@ -4,6 +4,7 @@ from django.urls import include, path
 from django.contrib import admin
 
 urlpatterns = [
+    path("notifications/", include("notifications.urls")),
     path("accounts/", include("allauth.urls")),
     path("admin/", admin.site.urls),
     path("marketplace/", include("marketplace.urls")),

@@ -23,6 +23,7 @@ INSTALLED_APPS = [
     "allauth.socialaccount.providers.google",
     "frontend.apps.FrontendConfig",
     "accounts",
+    "notifications.apps.NotificationsConfig",
     "messaging.apps.MessagingConfig",
     "events.apps.EventsConfig",
     "marketplace.apps.MarketplaceConfig",

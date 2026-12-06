@@ -1,0 +1,55 @@
+from django.db.models import Q
+from django.urls import reverse
+from .models import Notification
+
+
+def notify(recipient_id,actor_id,kind,key,**kwargs):
+    if recipient_id != actor_id:
+        Notification.objects.update_or_create(recipient_id=recipient_id,key=key,defaults={"actor_id":actor_id,"kind":kind,"read":False,**kwargs})
+
+
+def read_conversation(chat,user,message_id):
+    Notification.objects.filter(recipient=user,conversation=chat,message_id__lte=message_id).update(read=True)
+    if chat.marketplace_id:
+        message=chat.messages.filter(pk__lte=message_id,marketplace_message__isnull=False).order_by('-pk').first()
+        if message:Notification.objects.filter(recipient=user,marketplace_id=chat.marketplace_id,message_id__lte=message.marketplace_message_id).update(read=True)
+
+
+def payload(notice,user):
+    from messaging.unified import accessible,visible
+    actor=notice.actor.get_full_name() or notice.actor.username
+    profile=getattr(notice.actor,"profile",None)
+    photo=profile.photo.url if profile and profile.photo else ""
+    url="";text=""
+    if notice.kind=="connection":
+        if not notice.connection or notice.connection.to_user_id!=user.pk or notice.connection.status!='pending':return None
+        text=f"{actor} sent you a connection request."
+        url=reverse('connections:index')+'?tab=received'
+    elif notice.kind=="rsvp":
+        from events.models import Event
+        if not Event.objects.visible_to(user).filter(pk=notice.event_id).exists():return None
+        text=f"{actor} RSVP’d to your event: {notice.event.title}."
+        url=notice.event.get_absolute_url()
+    elif notice.kind=="message":
+        if notice.marketplace_id:
+            old=notice.marketplace
+            if user.pk not in [old.buyer_id,old.seller_id]:return None
+            chat=accessible(user).filter(marketplace=old).first()
+            message=visible(chat,user).filter(marketplace_message_id=notice.message_id).first() if chat else old.messages.filter(pk=notice.message_id).first()
+            url=chat.get_absolute_url() if chat else old.get_absolute_url()
+        else:
+            chat=accessible(user).filter(pk=notice.conversation_id).first()
+            if not chat:return None
+            message=visible(chat,user).filter(pk=notice.message_id).first();url=chat.get_absolute_url()
+        if not message:return None
+        preview='This message was deleted' if message and getattr(message,'deleted',False) else message.body[:100] if message else 'New message'
+        text=f"{actor}: {preview}"
+    return {"id":notice.pk,"text":text,"photo":photo,"kind":notice.kind,"read":notice.read,"time":notice.updated_at.isoformat(),"url":url}
+
+
+def inbox(user):
+    result=[]
+    for notice in Notification.objects.filter(recipient=user).select_related('actor__profile','connection','event','marketplace'):
+        item=payload(notice,user)
+        if item:result.append(item)
+    return result
