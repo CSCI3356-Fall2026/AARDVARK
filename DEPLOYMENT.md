@@ -11,8 +11,9 @@ Only free Render resources are authorized: one Free web service and one Free Pos
 - Website: https://bc-social.onrender.com
 - Dashboard: https://dashboard.render.com/web/srv-dcai1g97lnhs73bkbqa0
 - Service: `srv-dcai1g97lnhs73bkbqa0`, My Workspace, **Free**, **Ohio**, image-backed, automatic deploys OFF.
-- Release commit: `21aae58f76d357ef7d45945cdf4d94d3afe7d84d` on `deployment/render`.
-- Private image: `ghcr.io/pafos1k/bc-social@sha256:a4894facd62fd293f23a04124bb17975beba8975eeb57dc7c30de67a61282909`.
+- Current release commit: `579b2b51067d016907a833acf161cad222534d29` on `deployment/render`; includes the approved Messages, Events dashboard, and event-detail layouts.
+- Private image: `ghcr.io/pafos1k/bc-social@sha256:fb496c6203c823534e18b031399e4c080a160f06a42ab24f9716c6871ce6c947`.
+- Latest layout deployment: `dep-dcaq5cou01pc73e2sndg`, confirmed **Live**. Public health and all four updated reference CSS assets return 200. Local watcher baseline was advanced to this verified source commit.
 - Initial deployment: `dep-dcai1gh7lnhs73bkbs10`, confirmed **Live**. Startup checks and all migrations succeeded, including messaging, notifications and database media storage. Render registry credentials use a separate read-only package token.
 - Verified publicly: HTTPS landing and health return 200, all three landing-page static assets return 200, security headers are present, protected routes redirect to sign-in, and `/dev/login/` returns 404.
 - OAuth initiation uses `hd=bc.edu` and the correct production callback, but Google currently returns `redirect_uri_mismatch`. The Google Cloud OAuth owner must add `https://bc-social.onrender.com/accounts/google/login/callback/` and origin `https://bc-social.onrender.com` to the existing Web client, preserving localhost entries. End-to-end real-account sign-in and authenticated hosted uploads remain unverified until this is done.
@@ -75,6 +76,8 @@ The local worker in `scripts/auto-deploy.py` checks official `CSCI3356-Fall2026/
 Run `.venv/bin/python scripts/setup-auto-deploy.py` in Terminal once. Supply a personal **classic GitHub publishing token with write:packages and read:packages** at the hidden prompt. The existing authorized Render key is reused if available; otherwise another hidden prompt requests it. Credentials are stored only in `~/.config/bc-social-auto-deploy/credentials.json` with permissions 600, inside a directory with permissions 700. They never enter Git, image builds, or application environment variables. Keep them valid; update them locally if revoked/expired.
 
 The Mac must be **logged in, awake, connected to the internet, and running Docker/Colima**. No cloud runner, GitHub Actions, billing, source mirror, or organization app installation is involved. Updates resume after the Mac wakes. The worker builds linux/amd64, runs Django checks, migration consistency checks and the release tests in an isolated container with no production credentials, verifies private image visibility, then triggers and monitors a Free Ohio Render deploy and checks `/healthz/`. It preserves production environment variables and data.
+
+Installation was verified on this Mac: the LaunchAgent is loaded, checks every 120 seconds, and idle cycles exit successfully. Eight safety tests cover isolated merges, failure gates, migration review, service restrictions, credential permissions and Django initialization. A real private source fetch and the complete container test/publish/deploy path were also verified; no new teammate main push has occurred during setup.
 
 **Review gates:** merge conflicts, failed checks/tests, and **any migration-file change since the last deployed source commit** pause that revision. New schema/data migrations require review and a manual release before the worker's baseline can be advanced to the verified live commit. `--retry` alone does not bypass migration review. Resolve conflicts in `deployment/render` normally and push the reviewed fix; no teammate implementation is automatically discarded. Network/build failures back off for 30 minutes. The worker will not publish a build if main changed again during testing or overwrite a live image changed by another deployment during its build.
 
@@ -185,7 +188,7 @@ Free services have no dashboard Shell/SSH/one-off jobs. Inspect migration logs a
 5. Test accepted-connection gating, notification/read counters, Marketplace listing linkage, Club/Community/Group access, message deletion/reactions, Events/RSVPs, Campus Hunt, Clubs, Communities, News and Lost & Found.
 6. Test small-screen layouts and static/map assets. No visual redesign is part of this storage change.
 
-Local verification passed 191 tests with SQLite (including six excluded local-login tests), then all 185 release tests inside the linux/amd64 container against disposable PostgreSQL 17 with external news refresh disabled. The production image passed deployment checks, real migrations, health, static assets, non-root execution, and database-backed image retrieval after a container restart. Hosted startup and public checks passed as recorded above; real Google sign-in and authenticated hosted uploads still require verification after OAuth callback authorization. No paid resource or media-storage subscription is necessary.
+Local verification passed 193 tests with SQLite (including six excluded local-login tests), then all 187 release tests inside the linux/amd64 container against disposable PostgreSQL 17 with external news refresh disabled. The production image passed deployment checks, real migrations, health, static assets, non-root execution, and database-backed image retrieval after a container restart. Hosted startup and public checks passed as recorded above; real Google sign-in and authenticated hosted uploads still require verification after OAuth callback authorization. No paid resource or media-storage subscription is necessary.
 
 ## 7. Redeployments and troubleshooting
 
