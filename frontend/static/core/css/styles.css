@@ -632,3 +632,7 @@ a.event-card:hover, a.listing-card:hover, a.news-card:hover, a:hover > .event-ca
 .line-tabs > * { font-size: var(--text-caption); letter-spacing: .08em; }
 .connections-suggested > p.muted { margin-top: 10px; }
 .community-note, .edit-photo > p { font-size: var(--text-caption); line-height: 1.55; }
+
+/* The list beside the map is the next few events, not just today's: "Coming up" with today's date beside it. */
+.today-date { flex-wrap: wrap; row-gap: 4px; }
+.today-date strong { font-size: clamp(34px, 3.6vw, 56px); }

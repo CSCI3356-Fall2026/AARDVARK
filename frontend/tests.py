@@ -118,3 +118,49 @@ class BCEmailRuleTests(TestCase):
         ]:
             with self.subTest(claims=claims):
                 self.assertFalse(is_allowed_google_account(claims))
+
+
+class HomeMapPinTests(TestCase):
+    """Pins close together on the campus map merge into one pin showing how many events it holds."""
+
+    def item(self, title, x, y):
+        return {"title": title, "href": f"/events/{title}/", "x": x, "y": y}
+
+    def test_far_apart_pins_stay_separate(self):
+        from .views import _cluster_pins
+        pins = _cluster_pins([self.item("a", 10, 10), self.item("b", 60, 60)])
+        self.assertEqual([len(p["events"]) for p in pins], [1, 1])
+
+    def test_close_pins_merge_and_centre_on_their_events(self):
+        from .views import _cluster_pins
+        pins = _cluster_pins([self.item("a", 40, 50), self.item("b", 42, 50), self.item("c", 90, 10)])
+        self.assertEqual(len(pins), 2)
+        merged = pins[0]
+        self.assertEqual([e["title"] for e in merged["events"]], ["a", "b"])
+        self.assertAlmostEqual(merged["x"], 41)
+        self.assertAlmostEqual(merged["y"], 50)
+
+    def test_merge_distance_is_the_limit(self):
+        from .views import PIN_MERGE_DISTANCE, _cluster_pins
+        just_inside = _cluster_pins([self.item("a", 0, 0), self.item("b", PIN_MERGE_DISTANCE - 0.01, 0)])
+        just_outside = _cluster_pins([self.item("a", 0, 0), self.item("b", PIN_MERGE_DISTANCE + 0.01, 0)])
+        self.assertEqual(len(just_inside), 1)
+        self.assertEqual(len(just_outside), 2)
+
+    def test_home_merged_pin_links_to_events_and_list_says_coming_up(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        from events.models import Event
+
+        user = get_user_model().objects.create_user("pins", "pins@bc.edu")
+        Profile.objects.create(user=user, class_year=2027).majors.add(Major.objects.create(name="Biology"))
+        self.client.force_login(user)
+        start = timezone.now() + timedelta(days=2)
+        for title, x in (("First", 40), ("Second", 41)):
+            Event.objects.create(title=title, starts_at=start, location="Gasson", description="x",
+                                 organizer=user, category="social", map_x=x, map_y=50)
+        response = self.client.get(reverse("home"))
+        self.assertEqual(len(response.context["pins"]), 1)
+        self.assertContains(response, 'class="campus-marker is-cluster" href="%s"' % reverse("events:index"))
+        self.assertContains(response, 'data-events-url="%s"' % reverse("events:index"))
+        self.assertContains(response, "<strong>Coming up</strong>")

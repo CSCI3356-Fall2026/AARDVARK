@@ -9,7 +9,7 @@
   var plan = document.querySelector(".campus-plan");
   if (!plan) return;
   var pins = [].slice.call(plan.querySelectorAll("[data-pin]"));
-  pins.forEach(function (p) { p.dataset.x = parseFloat(p.style.getPropertyValue("--x")); p.dataset.y = parseFloat(p.style.getPropertyValue("--y")); p.dataset.title = p.title; });
+  pins.forEach(function (p) { p.dataset.x = parseFloat(p.style.getPropertyValue("--x")); p.dataset.y = parseFloat(p.style.getPropertyValue("--y")); p.dataset.title = p.title; p.dataset.href = p.getAttribute("href"); });
   function merge() {
     var w = plan.clientWidth, h = plan.clientHeight, groups = [];
     pins.forEach(function (p) {
@@ -25,6 +25,8 @@
       lead.textContent = g.n; lead.classList.toggle("is-cluster", g.n > 1);
       lead.title = g.pins.map(function (p) { return p.dataset.title; }).join("\n");
       lead.dataset.group = g.pins.map(function (p) { return p.dataset.hrefs; }).join(" ");
+      // A pin standing for several spots opens the Events page; on its own it opens its own link again.
+      lead.setAttribute("href", g.pins.length > 1 ? plan.dataset.eventsUrl : lead.dataset.href);
     });
   }
   merge();
@@ -51,7 +53,7 @@
     </header>
 
     <div class="campus">
-      <div class="campus-plan">
+      <div class="campus-plan" data-events-url="{% url 'events:index' %}">
         {% include 'core/components/campus_map.html' %}
         {# One pin per spot; events too close to tell apart merge into one pin showing how many. #}
         {% for pin in pins %}
@@ -61,7 +63,7 @@
     </div>
 
     <section class="today" aria-labelledby="today-heading">
-      <h2 id="today-heading" class="today-date"><span>{% now "l" %}</span><strong>{% now "j" %}</strong><span>{% now "F" %}</span></h2>
+      <h2 id="today-heading" class="today-date"><strong>Coming up</strong><span>{% now "l, F j" %}</span></h2>
       <p class="today-summary">
         <a href="{% url 'events:index' %}"><b>{{ upcoming_count }}</b> upcoming on campus</a>
         · <a href="{% url 'messaging:inbox' %}"><b>{{ unread_messages }}</b> unread</a>
