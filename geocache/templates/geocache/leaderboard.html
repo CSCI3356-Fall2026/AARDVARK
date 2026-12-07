@@ -1,0 +1,23 @@
+{% extends 'core/app_base.html' %}
+{% block content %}
+<div class="browse-content">
+  <div class="d-flex flex-wrap gap-3 mb-4">
+    <a class="btn btn-outline-maroon" href="{% url 'geocache:play' %}">← Campus Hunt</a>
+    <a class="btn btn-gold" href="{% url 'geocache:shop' %}">Shop</a>
+  </div>
+  <nav class="d-flex gap-2 mb-4" aria-label="Leaderboard period">
+    <a class="btn {% if period == 'all' %}btn-maroon{% else %}btn-outline-maroon{% endif %}" href="?period=all" {% if period == 'all' %}aria-current="page"{% endif %}>All time</a>
+    <a class="btn {% if period == 'week' %}btn-maroon{% else %}btn-outline-maroon{% endif %}" href="?period=week" {% if period == 'week' %}aria-current="page"{% endif %}>This week</a>
+  </nav>
+  <ol class="list-unstyled">
+    {% for row in rows %}
+    <li class="person-row border-bottom py-3">
+      <span class="chip">{{ row.rank }}</span>
+      {% if row.photo_url %}<img class="avatar" src="{{ row.photo_url }}" alt="">{% endif %}
+      <a class="person-name" href="{% url 'accounts:student' row.user.pk %}">{{ row.name }}{% if row.is_me %} (you){% endif %}</a>
+      <strong class="ms-auto">{{ row.points }} points</strong>
+    </li>
+    {% empty %}<li class="muted">No catches yet{% if period == 'week' %} this week{% endif %}.</li>{% endfor %}
+  </ol>
+</div>
+{% endblock %}
