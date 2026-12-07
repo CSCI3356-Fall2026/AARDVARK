@@ -51,10 +51,17 @@
 
   // Compass
 
+  // How far the screen is turned from upright (0, 90, 180 or 270), so a sideways phone still points right.
+  function screenAngle() {
+    if (screen.orientation && typeof screen.orientation.angle === "number") return screen.orientation.angle;
+    return typeof window.orientation === "number" ? window.orientation : 0;     // older iPhones
+  }
+
   function headingFrom(e) {
-    if (typeof e.webkitCompassHeading === "number") return e.webkitCompassHeading;   // iPhone
-    if (e.absolute && typeof e.alpha === "number") return (360 - e.alpha) % 360;     // Android
-    return null;
+    var h = null;
+    if (typeof e.webkitCompassHeading === "number") h = e.webkitCompassHeading;   // iPhone
+    else if (e.absolute && typeof e.alpha === "number") h = 360 - e.alpha;        // Android
+    return h === null ? null : (h + screenAngle() + 720) % 360;
   }
 
   function onOrientation(e) {
@@ -198,5 +205,18 @@
     timerEl.textContent = "⏱ " + text;
   }
 
-  window.HuntCamera = { open: open, close: close, setTimer: setTimer };
+  function currentSpawnId() { return state ? state.spawn.id : null; }
+
+  // The code ran out of time (or left the map) while the camera was open: fade it out and close.
+  function vanish(message) {
+    if (!state || state.done) return;
+    var session = state;
+    session.done = true;
+    code.classList.add("caught");
+    hint.textContent = "Back to the map…";
+    showToast(message, false);
+    setTimeout(function () { if (state === session) close(); }, 1600);
+  }
+
+  window.HuntCamera = { open: open, close: close, setTimer: setTimer, currentSpawnId: currentSpawnId, vanish: vanish };
 })();
