@@ -28,13 +28,13 @@ def index(request):
     source = source if source in SOURCES_BY_KEY else ""
 
     articles = search_articles(query) if query else Article.objects.all()
-    if source:
-        articles = articles.filter(source=source)
-    # Source counts follow the search and topic, so each chip says how many stories it would show.
-    counted = articles.filter(topic=topic) if topic else articles
-    counts = dict(counted.values_list("source").annotate(n=Count("id")))
     if topic:
         articles = articles.filter(topic=topic)
+    # Count before narrowing to one source, so the other source chips stay visible and say
+    # how many stories each would show for the current search and topic.
+    counts = dict(articles.values_list("source").annotate(n=Count("id")))
+    if source:
+        articles = articles.filter(source=source)
     page = Paginator(articles, PER_PAGE).get_page(request.GET.get("page"))
 
     def link(**changes):

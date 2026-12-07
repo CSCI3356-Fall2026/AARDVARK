@@ -261,6 +261,14 @@ class NewsPageTests(TestCase):
         self.assertContains(response, f'href="{self.game.url}" target="_blank" rel="noopener noreferrer"')
         self.assertContains(response, "<strong>BC Athletics</strong>")
 
+    def test_other_source_chips_stay_after_picking_one(self):
+        response = self.client.get(reverse("news:index"), {"source": "bc-news"})
+        chips = {chip["label"]: chip for chip in response.context["source_chips"]}
+        self.assertEqual(set(chips), {"All sources", "BC News", "BC Athletics", "The Heights"})
+        self.assertTrue(chips["BC News"]["active"])
+        self.assertEqual(chips["BC Athletics"]["count"], 1)
+        self.assertEqual(chips["BC Athletics"]["url"], "?source=bc-athletics")
+
     def test_tabs_keep_search(self):
         response = self.client.get(reverse("news:index"), {"q": "hall"})
         sports_tab = next(tab for tab in response.context["topic_tabs"] if tab["label"] == "Sports")
