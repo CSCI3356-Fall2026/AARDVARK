@@ -4,6 +4,7 @@ from unittest import mock
 
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
+from django.template import response
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
@@ -284,9 +285,8 @@ class NewsPageTests(TestCase):
 
     def test_site_search_finds_real_news(self):
         response = self.client.get(reverse("search"), {"q": "hockey"})
-        news = dict((label, items) for label, _, items in response.context["groups"])["News"]
+        news = {group["label"]: group["items"] for group in response.context["groups"]}["News"]
         self.assertEqual(news[0]["href"], self.game.url)
-
 
 class AutoRefreshTests(TestCase):
     def setUp(self):
