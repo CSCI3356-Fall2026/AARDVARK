@@ -379,6 +379,7 @@ select.chip.add-tag {appearance: none; -webkit-appearance: none; width: auto; ma
 .tile-events { --tile: #b4532a; --glyph: #fff; }                     /* terracotta */
 .tile-marketplace { --tile: #5a2848; --glyph: #fff; }                /* aubergine */
 .tile-news { --tile: #2f3b63; --glyph: #fff; }                       /* ink indigo */
+.tile-hunt { --tile: #3f6b3a; --glyph: #fff; }                       /* moss (Campus Hunt) */
 .tile-lostfound { --tile: #4e6b45; --glyph: #fff; }                  /* moss */
 .tile-search { --tile: #a39a8c; --glyph: var(--ink); }               /* stone */
 .tile-profile { --tile: #d9ccb2; --glyph: var(--ink); }              /* sand */
@@ -403,7 +404,6 @@ select.chip.add-tag {appearance: none; -webkit-appearance: none; width: auto; ma
 .dock a:focus-visible, .dock button:focus-visible { outline: 2px solid var(--bc-gold); outline-offset: 3px; }
 
 /* Search: one big Swiss input, results grouped by app. */
-.app-main:has(.search-page) { background: #f3efe6; }
 .search-page { max-width: 820px; padding: 64px 6% 80px; font-family: var(--swiss); }
 .search-count { margin: 18px 0 32px; color: var(--bc-muted); font-size: 12px; letter-spacing: .04em; }
 .search-group { margin-bottom: 34px; }
@@ -632,3 +632,7 @@ a.event-card:hover, a.listing-card:hover, a.news-card:hover, a:hover > .event-ca
 .line-tabs > * { font-size: var(--text-caption); letter-spacing: .08em; }
 .connections-suggested > p.muted { margin-top: 10px; }
 .community-note, .edit-photo > p { font-size: var(--text-caption); line-height: 1.55; }
+
+/* The list beside the map is the next few events, not just today's: "Coming up" with today's date beside it. */
+.today-date { flex-wrap: wrap; row-gap: 4px; }
+.today-date strong { font-size: clamp(34px, 3.6vw, 56px); }

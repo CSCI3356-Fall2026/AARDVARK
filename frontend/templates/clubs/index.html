@@ -18,7 +18,9 @@
       <p class="muted">{{ member_count }} member{{ member_count|pluralize }}{% if club.founded_year %} · Founded {{ club.founded_year }}{% endif %}</p>
     </div>
     <div class="ms-auto d-flex gap-2">
-      <button class="btn btn-gold" type="button" disabled>Join Club Group Chat</button>
+      {% if is_member or is_manager %}
+        <a class="btn btn-gold" href="{% url 'clubs:chat' club.slug %}">Open Group Chat</a>
+      {% endif %}
       {% if is_manager %}
       <a class="btn btn-outline-maroon" href="{% url 'clubs:manage' club.slug %}">Add Members</a>
       <a class="btn btn-outline-maroon" href="{% url 'clubs:edit' club.slug %}">Edit Club</a>

@@ -1,9 +1,9 @@
 /* Approved event-detail reference; existing permissions, RSVP and map are preserved. */
 .event-reference-main > .page-header { margin-left:40px; margin-right:30px; padding-top:8px; padding-bottom:22px; }
 .event-detail-wrap { margin:28px 30px 40px 40px; }
-.event-toolbar { display:flex; justify-content:space-between; align-items:center; gap:16px; width:calc(100% - 344px - 28px); margin-bottom:14px; min-height:44px; }
+.event-toolbar { display:flex; justify-content:space-between; align-items:center; gap:16px; width:calc(100% - 280px - 28px); margin-bottom:14px; min-height:44px; }
 .event-back { color:var(--bc-maroon); font-size:16px; font-weight:750; text-transform:uppercase; }
-.event-page { max-width:none; margin:0; grid-template-columns:minmax(0,1fr) 344px; gap:28px; min-height:0; }
+.event-page { max-width:none; margin:0; grid-template-columns:minmax(0,1fr) 280px; gap:28px; min-height:0; }
 .event-page .event-detail { min-width:0; padding:0; }
 .event-cover-photo { display:block; width:100%; aspect-ratio:3.5; height:auto; object-fit:cover; object-position:center bottom; background:var(--bc-paper); border:1px solid var(--bc-line); }
 .event-page .event-category { margin:24px 0 6px; color:var(--bc-maroon); font-size:14px; line-height:1.4; font-weight:800; text-transform:uppercase; letter-spacing:.02em; }
@@ -27,24 +27,24 @@
 .event-organizer-initial { display:grid; place-items:center; background:var(--bc-tint); color:var(--bc-maroon); font-weight:700; }
 .event-organizer>p { margin-top:12px; font-size:15px; }
 .event-organizer>p a { color:var(--bc-maroon); text-decoration:underline; }
-.event-page .attendees { display:block; align-self:start; margin:0; padding:24px 29px; background:transparent; border:2px solid var(--ink); box-shadow:5px 5px 0 var(--ink); }
-.event-page .attendees h3 { color:var(--ink); font-size:28px; line-height:1.2; letter-spacing:-.04em; }
-.event-count { margin:16px 0 12px; color:var(--bc-maroon); font-size:40px; line-height:1.1; font-weight:750; letter-spacing:-.04em; }
-.event-rsvp-note { font-size:20px; line-height:1.4; color:var(--ink); }
-.event-page .rsvp-button,.event-ended { width:100%; margin-top:28px; padding:16px 12px; font-size:20px; }
+.event-page .attendees { display:block; align-self:start; margin:0; padding:20px; background:transparent; border:2px solid var(--ink); box-shadow:5px 5px 0 var(--ink); }
+.event-page .attendees h3 { color:var(--ink); font-size:20px; line-height:1.2; letter-spacing:-.04em; }
+.event-count { margin:12px 0 8px; color:var(--bc-maroon); font-size:30px; line-height:1.1; font-weight:750; letter-spacing:-.04em; }
+.event-rsvp-note { font-size:14px; line-height:1.5; color:var(--ink); }
+.event-page .rsvp-button,.event-ended { width:100%; min-height:42px; margin-top:18px; padding:10px 12px; font-size:13px; }
 .event-ended { border:0; color:var(--ink); background:#d8d2c5; font-weight:750; }
-.event-actions { display:grid; gap:16px; margin-top:28px; padding-top:24px; border-top:1px solid rgba(20,20,20,.5); }
-.event-actions .btn { display:flex; justify-content:center; align-items:center; gap:18px; padding:10px; font-size:15px; letter-spacing:.02em; background:transparent; }
-.event-actions svg { width:25px; height:25px; }
+.event-actions { display:grid; gap:10px; margin-top:18px; padding-top:18px; border-top:1px solid rgba(20,20,20,.5); }
+.event-actions .btn { display:flex; justify-content:center; align-items:center; gap:10px; padding:9px 10px; font-size:12px; letter-spacing:.02em; background:transparent; }
+.event-actions svg { width:18px; height:18px; }
 @media(max-width:1100px) and (min-width:768px){
-  .event-detail-wrap{margin-inline:28px;}.event-facts{grid-template-columns:repeat(2,minmax(0,1fr));}.event-page{grid-template-columns:minmax(0,1fr) 280px;gap:22px;}
-  .event-toolbar{width:calc(100% - 302px);}.event-page .attendees{padding:22px;}
+  .event-detail-wrap{margin-inline:28px;}.event-facts{grid-template-columns:repeat(2,minmax(0,1fr));}.event-page{grid-template-columns:minmax(0,1fr) 260px;gap:22px;}
+  .event-toolbar{width:calc(100% - 282px);}.event-page .attendees{padding:18px;}
   .event-facts dd strong{font-size:16px;}.event-facts dd{font-size:15px;}.event-fact{gap:12px;}.event-fact + .event-fact{padding-left:20px;}
 }
 @media(max-width:767px){
   .event-reference-main > .page-header{margin-inline:18px;padding-top:22px;}
   .event-detail-wrap{margin:20px 18px 100px;}.event-toolbar{width:100%;}
-  .event-page{grid-template-columns:minmax(0,1fr);gap:24px;}.event-page .attendees{margin:0;padding:24px;}
+  .event-page{grid-template-columns:minmax(0,1fr);gap:24px;}.event-page .attendees{margin:0;padding:20px;}
   .event-facts{grid-template-columns:minmax(0,1fr);gap:16px;}.event-fact + .event-fact{border:0;padding:0;}
   .event-page h2{font-size:36px;}.event-description h3{font-size:24px;}
 }

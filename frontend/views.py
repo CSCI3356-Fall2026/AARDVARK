@@ -3,8 +3,14 @@ from django.contrib.auth.decorators import login_not_required
 from django.shortcuts import redirect, render
 from datetime import timedelta
 
+from django.contrib.auth import get_user_model
+from django.db.models import Count, Q
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_GET
+from accounts.models import Profile
+from clubs.models import Club, ClubMembership
+from communities.models import Community, CommunityMembership
 from . import sample_data as samples
 from marketplace.models import Listing
 from events.models import Event
@@ -23,6 +29,7 @@ DOCK_APPS = [
     {"key": "events", "label": "Events", "url": "events:index", "place": "Conte Forum"},
     {"key": "marketplace", "label": "Marketplace", "url": "marketplace:index", "place": "The Mods"},
     {"key": "news", "label": "News", "url": "news:index", "place": "McElroy"},
+    {"key": "hunt", "label": "Campus Hunt", "url": "geocache:play"},
     {"key": "lostfound", "label": "Lost & Found", "url": "lostfound:index"},
 ]
 
@@ -95,7 +102,7 @@ def home(request):
 
     now = timezone.now()
     available = Listing.objects.filter(status=Listing.Status.AVAILABLE)
-    upcoming = Event.objects.filter(starts_at__gte=now).select_related("organizer")
+    upcoming = Event.objects.visible_to(request.user).filter(starts_at__gte=now).select_related("organizer")
     today = [{"title": e.title, "time": timezone.localtime(e.starts_at).strftime("%b %d · %I:%M %p"),
               "place": e.location, "href": e.get_absolute_url(), "x": e.map_x, "y": e.map_y}
              for e in upcoming[:20]]
@@ -133,37 +140,110 @@ def message_individual(request):
 def message_club(request):
     return _page(request, "messaging/club.html", "CS Club — Fall Hackathon", "messages", conversation=samples.CONVERSATIONS["club"])
 
+SEARCH_ALL_LIMIT = 6
+SEARCH_TYPE_LIMIT = 30
 
-def _matches(query, *fields):
-    return any(query in (field or "").lower() for field in fields)
+
+def _text_match(query, *fields):
+    """Any of these fields contains the search, ignoring capitalization."""
+    match = Q()
+    for field in fields:
+        match |= Q(**{f"{field}__icontains": query})
+    return match
+
+
+def _search_students(query):
+    """Every word must match the student's name, a major, minor or interest, class year or school."""
+    people = get_user_model().objects.filter(is_active=True)
+    for word in query.split()[:5]:
+        lowered = word.lower()
+        match = _text_match(word, "first_name", "last_name", "profile__majors__name",
+                            "profile__minors__name", "profile__interests__name")
+        if "@" in word:
+            match |= Q(email__icontains=word)
+        if word.isdigit() and len(word) == 4:
+            match |= Q(profile__class_year=int(word))
+        schools = [value for value, label in Profile.School.choices
+                   if lowered == value or (len(lowered) >= 4 and lowered in label.lower())]
+        if schools:
+            match |= Q(profile__school__in=schools)
+        people = people.filter(match)
+    return (people.distinct().select_related("profile")
+            .prefetch_related("profile__majors", "profile__minors").order_by("first_name", "last_name"))
+
+
+def _search_querysets(user, query):
+    """(key, label, icon, matching results) for each type, in the order they appear."""
+    now = timezone.now()
+    return [
+        ("students", "Students", "communities", _search_students(query)),
+        ("clubs", "Clubs", "clubs", Club.objects.filter(_text_match(query, "name", "description"))
+            .annotate(member_count=Count("memberships")).order_by("name")),
+        ("communities", "Communities", "community", Community.objects.filter(_text_match(query, "name", "description"))
+            .annotate(member_count=Count("memberships")).order_by("name")),
+        ("events", "Events", "events", Event.objects.visible_to(user).filter(starts_at__gte=now)
+            .filter(_text_match(query, "title", "description", "location")).order_by("starts_at", "pk")),
+        ("marketplace", "Marketplace", "marketplace", Listing.objects.filter(status=Listing.Status.AVAILABLE)
+            .filter(_text_match(query, "title", "description")).select_related("seller")),
+        ("lostfound", "Lost & Found", "lostfound", FoundItem.objects.filter(status=FoundItem.Status.OPEN)
+            .filter(_text_match(query, "title", "description", "location"))),
+        ("news", "News", "news", Article.objects.filter(_text_match(query, "title", "summary", "publisher"))),
+    ]
+
+
+def _search_card(key, obj, mine):
+    """How one result is shown: title, detail line, picture, link and tags."""
+    if key == "students":
+        profile = getattr(obj, "profile", None)
+        return {"title": obj.get_full_name() or obj.email, "meta": _profile_line(obj),
+                "image": profile.photo.url if profile and profile.photo else "", "href": f"/profile/{obj.pk}/"}
+    if key in ("clubs", "communities"):
+        url_name = "clubs:detail" if key == "clubs" else "communities:detail"
+        noun = "member" if key == "clubs" else "BC student"
+        return {"title": obj.name, "meta": f"{obj.member_count} {noun}{'' if obj.member_count == 1 else 's'}",
+                "image": obj.logo.url if obj.logo else "", "href": reverse(url_name, args=[obj.slug]),
+                "tags": ["Member"] if obj.pk in mine[key] else []}
+    if key == "events":
+        when = timezone.localtime(obj.starts_at).strftime("%a, %b %d · %I:%M %p")
+        return {"title": obj.title, "meta": f"{when} · {obj.location}", "image": obj.photo.url if obj.photo else "",
+                "href": obj.get_absolute_url(), "tags": ["Members only"] if obj.members_only else []}
+    if key == "marketplace":
+        return {"title": obj.title, "meta": f"{obj.seller_name} · {obj.get_category_display()}",
+                "image": obj.photo.url if obj.photo else "", "href": obj.get_absolute_url(),
+                "tags": [f"${obj.price:.2f}"]}
+    if key == "lostfound":
+        return {"title": obj.title, "meta": f"Found at {obj.location} · {obj.found_on.strftime('%b %d')}",
+                "image": obj.photo.url if obj.photo else "", "href": obj.get_absolute_url(),
+                "tags": ["At BCPD"] if obj.at_bcpd else []}
+    return {"title": obj.title, "meta": f"{obj.publisher} · {obj.age}", "href": obj.url, "external": True}
 
 
 @require_GET
 def search(request):
-    """One search box across the app: real listings, students, events, news and found items, plus the sample clubs."""
-    from django.contrib.auth import get_user_model
-    from django.db.models import Q
+    """One search box across BC Social, grouped by type, with a tab for each type."""
     query = request.GET.get("q", "").strip()[:100]
+    active_type = request.GET.get("type", "all")
     groups = []
     if query:
-        q = query.lower()
-        listings = Listing.objects.filter(status=Listing.Status.AVAILABLE).filter(
-            Q(title__icontains=query) | Q(description__icontains=query)).select_related("seller")[:8]
-        students = get_user_model().objects.filter(is_active=True).filter(
-            Q(first_name__icontains=query) | Q(last_name__icontains=query) | Q(email__icontains=query))[:8]
-        events = Event.objects.visible_to(request.user).filter(Q(title__icontains=query) | Q(description__icontains=query) | Q(location__icontains=query))[:8]
-        found = FoundItem.objects.filter(status=FoundItem.Status.OPEN).filter(
-            Q(title__icontains=query) | Q(description__icontains=query) | Q(location__icontains=query))[:8]
-        news = Article.objects.filter(Q(title__icontains=query) | Q(summary__icontains=query) | Q(publisher__icontains=query))[:8]
-        groups = [
-            ("Marketplace", "marketplace", [{"title": l.title, "meta": f"${l.price:.2f} · {l.seller_name}", "href": l.get_absolute_url()} for l in listings]),
-            ("Students", "communities", [{"title": u.get_full_name() or u.email, "meta": u.email, "href": f"/profile/{u.pk}/"} for u in students]),
-            ("Clubs", "clubs", [{"title": c["name"], "meta": "Club", "url": "clubs:index"} for c in samples.CLUBS if _matches(q, c["name"])]),
-            ("Communities", "community", [{"title": c["name"], "meta": "Community", "url": "communities:index"} for c in samples.COMMUNITIES if _matches(q, c["name"])]),
-            ("Events", "events", [{"title": e.title, "meta": e.location, "href": e.get_absolute_url()} for e in events]),
-            ("News", "news", [{"title": a.title, "meta": f"{a.publisher} · {a.age}", "href": a.url} for a in news]),
-            ("Lost & Found", "lostfound", [{"title": i.title, "meta": f"Found at {i.location}" + (" · at BCPD" if i.at_bcpd else ""), "href": i.get_absolute_url()} for i in found]),
-        ]
-        groups = [group for group in groups if group[2]]
+        mine = {
+            "clubs": set(ClubMembership.objects.filter(user=request.user).values_list("club_id", flat=True)),
+            "communities": set(CommunityMembership.objects.filter(user=request.user).values_list("community_id", flat=True)),
+        }
+        for key, label, icon, results in _search_querysets(request.user, query):
+            count = results.count()
+            if count:
+                groups.append({"key": key, "label": label, "icon": icon, "count": count, "results": results})
+        if active_type not in {group["key"] for group in groups}:
+            active_type = "all"
+        for group in groups:
+            if active_type == "all":
+                limit = SEARCH_ALL_LIMIT
+            elif group["key"] == active_type:
+                limit = SEARCH_TYPE_LIMIT
+            else:
+                limit = 0
+            group["items"] = [_search_card(group["key"], obj, mine) for obj in group.pop("results")[:limit]]
+            group["more"] = active_type == "all" and group["count"] > limit
+            group["truncated"] = group["key"] == active_type and group["count"] > limit
     return _page(request, "core/search.html", "Search", "search", query=query, groups=groups,
-                 total=sum(len(group[2]) for group in groups))
+                 active_type=active_type, total=sum(group["count"] for group in groups))
