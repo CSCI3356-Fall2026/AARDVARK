@@ -237,8 +237,35 @@ def manage(request,pk):
     from django import forms
     chat=thread(request,pk)
     if not unified.can_manage(chat,request.user):raise PermissionDenied
-    if chat.club_id:return redirect("/clubs/"+chat.club.slug+"/")
-    if chat.community_id:return redirect("/community/"+chat.community.slug+"/")
+    if chat.club_id:return redirect("clubs:manage", slug=chat.club.slug)
+    if chat.community_id:
+        from communities.models import Community, CommunityMembership
+        class CommunityMembersForm(forms.Form):
+            members = forms.ModelMultipleChoiceField(
+                queryset=completed_students(), widget=forms.CheckboxSelectMultiple,
+                label="Community members", help_text="Keep the owner selected. Changes also apply to community chat access.")
+
+            def clean_members(self):
+                members = self.cleaned_data["members"]
+                if not members.filter(pk=request.user.pk).exists():
+                    raise forms.ValidationError("The owner must remain a member. Transfer ownership before leaving.")
+                return members
+
+        form = CommunityMembersForm(
+            request.POST if request.method == "POST" else None,
+            initial={"members": chat.community.memberships.values_list("user_id", flat=True)})
+        form.fields["members"].label_from_instance = lambda user: user.get_full_name() or user.email
+        if request.method == "POST" and form.is_valid():
+            with transaction.atomic():
+                community = Community.objects.select_for_update().get(pk=chat.community_id)
+                if not community.is_manager(request.user):
+                    raise PermissionDenied
+                members = form.cleaned_data["members"]
+                community.memberships.filter(user_id__in=completed_students().values("pk")).exclude(user__in=members).delete()
+                for user in members:
+                    CommunityMembership.objects.get_or_create(community=community, user=user)
+            return redirect(chat)
+        return render(request, "direct/manage.html", {"title": "Manage community members", "section": "messages", "form": form})
     class MembersForm(forms.Form):
         name=forms.CharField(max_length=150)
         members=forms.ModelMultipleChoiceField(queryset=completed_students(),widget=forms.CheckboxSelectMultiple)
