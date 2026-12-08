@@ -225,7 +225,7 @@ select.chip.add-tag {appearance: none; -webkit-appearance: none; width: auto; ma
 .card-caption { padding: 13px 12px 10px; }
 .card-caption h2, .card-caption h3 { font-size: 12px; line-height: 1.45; }
 .card-caption .muted { font-size: var(--text-caption); line-height: 1.5; margin-top: 6px; }
-.marketplace-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 16px; align-content: start; padding-right: 18%; padding-top: 26px; }
+.marketplace-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 28px; align-content: start; padding-top: 26px; }
 .listing-card > img { display: block; width: 100%; aspect-ratio: 1.08; object-fit: cover; }
 .listing-card .card-caption { min-height: 42px; align-items: center; }
 .listing-card .price { font-size: 12px; white-space: nowrap; }
@@ -351,7 +351,7 @@ select.chip.add-tag {appearance: none; -webkit-appearance: none; width: auto; ma
   .conversation-messages { padding: 20px 16px; }
   .message { width: 82%; }
   .message-composer { padding: 16px; gap: 8px; }
-  .marketplace-grid { grid-template-columns: repeat(2,minmax(0,1fr)); padding-right: 18px; gap: 12px; }
+  .marketplace-grid { grid-template-columns: repeat(2,minmax(0,1fr)); padding-right: 18px; gap: 20px; }
   .listing-card .card-caption { flex-wrap: wrap; padding: 10px; }
   .event-cover, .news-image { height: 130px; }
   .news-toolbar .category-tabs { flex-wrap: wrap; gap: 7px; }
