@@ -21,15 +21,25 @@
     if (!response.ok) throw new Error(data.error || (response.status === 404 ? 'This conversation is no longer available.' : 'Request failed. Please try again.'));
     return data;
   }
+  // Reuse photos already on screen so polling doesn't reload them (that made them flash white).
+  let photoCache = new Map();
   function avatar(person) {
+    const cached = person.photo && photoCache.get(person.photo);
+    if (cached) { photoCache.delete(person.photo); return cached; }
     const node = document.createElement(person.photo ? 'img' : 'span');
     node.className = 'dm-avatar' + (person.photo ? '' : ' dm-initial');
     if (person.photo) { node.src = person.photo; node.alt = ''; }
     else node.textContent = person.name.slice(0,1).toUpperCase();
     return node;
   }
+  let lastRows = '';
   function renderRows(rows) {
-    const container = document.getElementById('dm-threads'), fragment = document.createDocumentFragment();
+    const key = JSON.stringify(rows);
+    if (key === lastRows) return;   // nothing changed, leave the list alone
+    lastRows = key;
+    const container = document.getElementById('dm-threads');
+    photoCache = new Map([...container.querySelectorAll('img.dm-avatar')].map(img => [img.getAttribute('src'), img]));
+    const fragment = document.createDocumentFragment();
     for (const row of rows) {
       const a = document.createElement('a'); a.href = row.url; a.className = 'dm-row';
       if (String(row.id) === app.dataset.thread) { a.classList.add('selected'); a.setAttribute('aria-current','page'); }
@@ -46,6 +56,7 @@
     }
     if (!rows.length) { const empty = document.createElement('p'); empty.className='dm-empty'; empty.textContent='No conversations found. Search for a student to start a chat.'; fragment.append(empty); }
     container.replaceChildren(fragment);
+    photoCache = new Map();
   }
   const emojis = ["👍","❤️","😂","😮","😢","🔥"];
   function bubble(message) {
