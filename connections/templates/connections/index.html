@@ -1,4 +1,6 @@
 {% extends 'core/app_base.html' %}
+{% load static %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'connections/list.css' %}">{% endblock %}
 {% block page_header %}
   <header class="page-header">
     <h1>Connections</h1>

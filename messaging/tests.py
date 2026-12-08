@@ -1,3 +1,4 @@
+from connections.models import Connection
 from uuid import uuid4
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError, transaction
@@ -21,6 +22,8 @@ class MessagingTests(TestCase):
             profile.majors.add(major)
 
     def setUp(self):
+        Connection.objects.get_or_create(from_user=self.a,to_user=self.b,defaults={"status":Connection.Accepted})
+        Connection.objects.get_or_create(from_user=self.a,to_user=self.c,defaults={"status":Connection.Accepted})
         self.client.force_login(self.a)
         self.thread = services.start_conversation(self.a, self.b)
 

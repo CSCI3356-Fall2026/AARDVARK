@@ -12,7 +12,7 @@ from messaging.models import Conversation,Membership
 from messaging import services
 from .models import Notification
 
-class NotificationTests(TestCase):
+class CriticalRequirementsTests(TestCase):
     def setUp(self):
         self.a=get_user_model().objects.create_user('alice','a@bc.edu')
         self.b=get_user_model().objects.create_user('bob','b@bc.edu')
@@ -22,6 +22,22 @@ class NotificationTests(TestCase):
             profile=Profile.objects.create(user=user,class_year=2027);profile.majors.add(major)
         self.client.force_login(self.a)
 
+    def test_connection_states_direction_removal_and_http(self):
+        with self.assertRaises(PermissionDenied):services.start_conversation(self.a,self.b)
+        relation=Connection.objects.create(from_user=self.b,to_user=self.a)
+        with self.assertRaises(PermissionDenied):services.start_conversation(self.a,self.b)
+        relation.status=Connection.Accepted;relation.save()
+        chat=services.start_conversation(self.a,self.b)
+        services.send_message(chat,self.b,'allowed',uuid4())
+        relation.delete()
+        with self.assertRaises(PermissionDenied):services.send_message(chat,self.a,'blocked',uuid4())
+        self.assertEqual(self.client.post(reverse('messaging:start',args=[self.b.pk])).status_code,403)
+        self.assertEqual(self.client.post(reverse('messaging:send',args=[chat.pk]),{'body':'bypass','client_id':uuid4()}).status_code,403)
+        response=self.client.get(chat.get_absolute_url())
+        self.assertContains(response,'allowed');self.assertFalse(response.context['can_send'])
+        self.assertContains(response,'You must be connected with this student to send messages.')
+        self.assertEqual(self.client.get(reverse('messaging:inbox'),{'q':'bob'}).context['users'],[])
+        self.assertContains(self.client.get(reverse('accounts:student',args=[self.b.pk])),'Connect')
 
     def test_request_rsvp_dedup_and_self(self):
         self.client.post(reverse('connections:send',args=[self.b.pk]))
@@ -97,6 +113,16 @@ class NotificationTests(TestCase):
         self.assertFalse(Notification.objects.filter(kind='connection').exists())
 
 
+    def test_declined_request_and_pending_http_cannot_message(self):
+        relation=Connection.objects.create(from_user=self.a,to_user=self.b)
+        for declined in [False,True]:
+            if declined:
+                self.client.force_login(self.b)
+                self.client.post(reverse('connections:decline',args=[relation.pk]))
+                self.client.force_login(self.a)
+            self.assertEqual(self.client.post(reverse('messaging:start',args=[self.b.pk])).status_code,403)
+            with self.assertRaises(PermissionDenied):services.start_conversation(self.a,self.b)
+        self.assertFalse(Conversation.objects.exists())
 
     def test_notification_preview_uses_trigger_message_and_respects_hide(self):
         Connection.objects.create(from_user=self.a,to_user=self.b,status=Connection.Accepted)
