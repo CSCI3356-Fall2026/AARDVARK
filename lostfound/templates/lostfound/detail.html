@@ -45,6 +45,7 @@
         <a class="btn btn-gold" href="{% url 'lostfound:create_claim' item.pk %}">This Is Mine</a>
       </div>
     {% endif %}
+    {% if request.user.pk != item.finder_id %}<p class="mt-3"><a href="{% url 'notifications:report' 'found' item.pk %}">Report this post</a></p>{% endif %}
   </section>
 </div>
 

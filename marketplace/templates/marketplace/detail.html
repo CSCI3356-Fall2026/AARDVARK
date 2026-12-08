@@ -19,6 +19,7 @@
     {% else %}
       <p>This item has been sold. Existing conversations are still available in <a href="{% url 'messaging:marketplace' %}">Marketplace messages</a>.</p>
     {% endif %}
+    {% if request.user.pk != listing.seller_id %}<p class="mt-3"><a href="{% url 'notifications:report' 'listing' listing.pk %}">Report this post</a></p>{% endif %}
     </div>
   </section>
 </div>

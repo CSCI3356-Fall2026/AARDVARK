@@ -1,4 +1,7 @@
 {% extends 'marketplace/base.html' %}
+{% load static %}
+{% block main_class %}browse-dashboard{% endblock %}
+{% block extra_css %}{{ block.super }}<link rel="stylesheet" href="{% static 'core/css/browse-dashboard.css' %}">{% endblock %}
 {% block marketplace_content %}
 <form method="get" class="market-filter-form">
   <div class="search-toolbar">

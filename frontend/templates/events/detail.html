@@ -55,6 +55,7 @@
           <span class="campus-marker" style="--x: {{ event.map_x|stringformat:'.2f' }}%; --y: {{ event.map_y|stringformat:'.2f' }}%" role="img" aria-label="{{ event.location }} on the campus map"></span>
         </div>
       {% endif %}
+    {% if request.user.pk != event.organizer_id %}<p class="mt-3"><a href="{% url 'notifications:report' 'event' event.pk %}">Report this post</a></p>{% endif %}
     </aside>
   </div>
 </div>
