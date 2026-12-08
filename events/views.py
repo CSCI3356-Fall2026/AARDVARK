@@ -2,6 +2,7 @@ from datetime import timedelta
 import calendar
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.db import transaction
 from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -40,6 +41,8 @@ def index(request):
         events = events.filter(starts_at__gt=timezone.now())
     if form.is_valid():
         data = form.cleaned_data
+        if data.get("community"):
+            events = events.filter(community=data["community"])
         for term in data.get("q", "").split():
             events = events.filter(Q(title__icontains=term) | Q(description__icontains=term) | Q(location__icontains=term) | Q(organizer__first_name__icontains=term) | Q(organizer__last_name__icontains=term) | Q(organizer__username__icontains=term) | Q(club__name__icontains=term) | Q(community__name__icontains=term))
         if data.get("category"):
@@ -98,7 +101,8 @@ def edit_form(request, event=None):
             # Older covers have no separate source; preserve the best available file.
             previous = Event.objects.get(pk=event.pk)
             saved.original_photo = previous.photo.name
-        saved.save()
+        with transaction.atomic():
+            saved.save()
         return redirect(saved)
     return page(request, "events/create.html", form=form, event=event)
 

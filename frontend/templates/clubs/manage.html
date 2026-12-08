@@ -12,6 +12,14 @@
     <div class="alert {% if message.level_tag == 'error' %}alert-danger{% elif message.level_tag == 'info' %}alert-secondary{% else %}alert-success{% endif %} py-2">{{ message }}</div>
   {% endfor %}
 
+  <section class="manage-section" id="join-requests">
+    <h2 class="eyebrow">Membership requests</h2>
+    {% for join in join_requests %}
+      <div class="manage-row"><strong>{{ join.student.get_full_name|default:join.student.email }}</strong>
+        <form method="post" action="{% url 'clubs:review_join' club.slug join.pk %}">{% csrf_token %}<button class="btn btn-gold btn-small" name="decision" value="approve">Approve</button><button class="btn btn-outline-maroon btn-small" name="decision" value="decline">Decline</button></form>
+      </div>
+    {% empty %}<p class="muted">No pending membership requests.</p>{% endfor %}
+  </section>
   <section class="manage-section">
     <h2 class="eyebrow">Add members</h2>
     <form class="d-flex gap-2" method="get" action="{% url 'clubs:manage' club.slug %}" role="search">

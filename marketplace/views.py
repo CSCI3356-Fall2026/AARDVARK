@@ -17,17 +17,6 @@ def _render(request, template, **context):
     return render(request, f"marketplace/{template}", {"title": "Marketplace", "section": "marketplace", **context})
 
 
-def _remove_unused_photo(name):
-    if not name:
-        return
-
-    def cleanup():
-        if not Listing.objects.filter(photo=name).exists():
-            Listing._meta.get_field("photo").storage.delete(name)
-
-    transaction.on_commit(cleanup)
-
-
 @login_required
 @require_GET
 def index(request):
@@ -75,7 +64,8 @@ def create(request):
     if request.method == "POST" and form.is_valid():
         listing = form.save(commit=False)
         listing.seller = request.user
-        listing.save()
+        with transaction.atomic():
+            listing.save()
         messages.success(request, "Your listing is now available in Marketplace.")
         return redirect(listing)
     return _render(request, "create.html", form=form)
@@ -85,14 +75,12 @@ def create(request):
 @require_http_methods(["GET", "POST"])
 def edit(request, pk):
     listing = get_object_or_404(Listing, pk=pk, seller=request.user)
-    old_photo = listing.photo.name
     form = ListingForm(request.POST if request.method == "POST" else None, request.FILES or None, instance=listing)
     if request.method == "POST" and form.is_valid():
         updated = form.save(commit=False)
         # Do not overwrite seller/status if another request marked the item sold.
-        updated.save(update_fields=["title", "price", "category", "description", "photo", "updated_at"])
-        if old_photo != updated.photo.name:
-            _remove_unused_photo(old_photo)
+        with transaction.atomic():
+            updated.save(update_fields=["title", "price", "category", "description", "photo", "updated_at"])
         messages.success(request, "Your listing has been updated.")
         return redirect(listing)
     return _render(request, "create.html", form=form, listing=listing, editing=True)
@@ -103,11 +91,9 @@ def edit(request, pk):
 def delete(request, pk):
     listing = get_object_or_404(Listing, pk=pk, seller=request.user)
     if request.method == "POST":
-        old_photo = listing.photo.name
         with transaction.atomic():
             listing.conversations.update(listing_title=listing.title, listing_price=listing.price)
             listing.delete()
-            _remove_unused_photo(old_photo)
         messages.success(request, "Your listing was deleted. Existing conversations are still available.")
         return redirect("marketplace:mine")
     return _render(request, "confirm_delete.html", listing=listing)

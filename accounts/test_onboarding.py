@@ -131,11 +131,11 @@ class DiscoveryTests(TestCase):
         CommunityMembership.objects.create(community=community, user=self.hidden)
         self.assertNotIn(self.hidden, TransferManagerForm(community=community).fields['new_manager'].queryset)
 
-    def test_group_management_preserves_hidden_existing_members(self):
+    def test_group_management_preserves_selected_incomplete_existing_members(self):
         from messaging.models import Conversation, Membership
         chat = Conversation.objects.create(kind='groups', name='Existing group')
         Membership.objects.create(conversation=chat, user=self.me, admin=True)
         Membership.objects.create(conversation=chat, user=self.hidden)
-        response = self.client.post(reverse('messaging:manage', args=[chat.pk]), {'name': 'Updated group', 'members': [self.me.pk], 'admins': [self.me.pk]})
+        response = self.client.post(reverse('messaging:manage', args=[chat.pk]), {'name': 'Updated group', 'members': [self.me.pk, self.hidden.pk], 'admins': [self.me.pk]})
         self.assertEqual(response.status_code, 302)
         self.assertTrue(chat.memberships.filter(user=self.hidden).exists())

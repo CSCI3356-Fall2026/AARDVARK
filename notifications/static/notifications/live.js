@@ -20,7 +20,7 @@
       const row = document.createElement('article');
       row.className = 'notification-row' + (item.read ? '' : ' is-unread');
       const tile = document.createElement('span');
-      tile.className = 'notification-type tile-' + ({message: 'messages', rsvp: 'events', connection: 'connections'}[item.kind] || 'messages');
+      tile.className = 'notification-type tile-' + ({message: 'messages', rsvp: 'events', connection: 'connections', club: 'clubs', lostfound: 'lostfound'}[item.kind] || 'messages');
       tile.setAttribute('aria-hidden', 'true');
       const symbol = document.getElementById('notification-icon-' + item.kind)
         || document.getElementById('notification-icon-message');

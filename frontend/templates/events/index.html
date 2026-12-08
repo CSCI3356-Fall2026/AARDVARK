@@ -7,7 +7,7 @@
 {% block content %}
 <div class="browse-content events-reference-content">
   <form method="get" class="events-filter-form" aria-label="Filter events">
-    <input type="hidden" name="tab" value="{{ event_tab }}">
+    <input type="hidden" name="tab" value="{{ event_tab }}">{{ filters.community }}
     <div class="events-filter-row">
       {% include 'core/components/search_bar.html' with bound_field=filters.q label='Search events, hosts, or keywords' submit_label='Apply event filters' search_class='events-search-field' %}
       <div><label class="visually-hidden" for="{{ filters.category.id_for_label }}">Category</label>{{ filters.category }}</div>
@@ -20,7 +20,7 @@
       <div><label for="{{ filters.date_to.id_for_label }}">To</label>{{ filters.date_to }}</div>
       <p id="events-range-help">Choose a start date, an end date, or both. Both dates are included.</p>
     </fieldset>
-    <div class="events-filter-actions"><button class="btn btn-maroon" type="submit">Apply filters</button><a class="btn btn-outline-maroon" href="{% url 'events:index' %}?tab={{ event_tab }}">Clear filters</a></div>
+    <div class="events-filter-actions"><button class="btn btn-maroon" type="submit">Apply filters</button><a class="btn btn-outline-maroon" href="{% url 'events:index' %}?tab={{ event_tab }}{% if filters.community.value %}&amp;community={{ filters.community.value|urlencode }}{% endif %}">Clear filters</a></div>
     {% if filters.errors %}<div class="events-filter-errors" role="alert">{{ filters.non_field_errors }}{% for field in filters %}{{ field.errors }}{% endfor %}</div>{% endif %}
   </form>
   <nav class="events-tabs" aria-label="Event types">{% for key,label in event_tabs %}<a class="btn {% if event_tab == key %}btn-maroon{% else %}btn-outline-maroon{% endif %}" href="{% querystring tab=key %}" {% if event_tab == key %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>

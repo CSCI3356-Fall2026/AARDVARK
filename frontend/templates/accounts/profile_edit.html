@@ -21,6 +21,7 @@
       <label for="id_photo" class="btn btn-outline-maroon">Change Photo</label>
       <input type="file" id="id_photo" name="photo" accept="image/jpeg,image/png" hidden>
       <p class="muted">JPG or PNG, up to 5MB</p>
+      {% if profile.photo_url %}<label class="d-flex align-items-center gap-2 mt-2"><input type="checkbox" id="id_remove_photo" name="remove_photo"> Remove profile photo</label>{% endif %}
     </aside>
     <section class="profile-fields" aria-label="Edit profile">
       {% if onboarding %}<p class="muted mb-4">Add your name, class year, and primary major to continue. Your photo and other details are optional.</p>{% endif %}
@@ -99,7 +100,7 @@
         <span>— optional</span>
       </h2>
       <div id="interest-tags" class="chip-row">
-        {% for interest in profile.interests|slice:':3' %}
+        {% for interest in profile.interests %}
           <span class="chip">
             {{ interest }}
             <input type="hidden" name="interests" value="{{ interest }}">

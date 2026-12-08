@@ -26,6 +26,23 @@ def person(user):
             "profile_url": f"/profile/{user.pk}/"}
 
 
+def conversation_person(chat, user):
+    if chat.kind == "direct":
+        return person(services.other_user(chat, user))
+    result = {"name": unified.name(chat, user), "photo": "", "profile_url": None}
+    if chat.club_id:
+        result.update(profile_url=reverse("clubs:detail", args=[chat.club.slug]), photo=chat.club.logo.url if chat.club.logo else "")
+    elif chat.community_id:
+        result.update(profile_url=reverse("communities:detail", args=[chat.community.slug]), photo=chat.community.logo.url if chat.community.logo else "")
+    elif chat.marketplace_id:
+        listing = chat.marketplace.listing
+        if listing:
+            result.update(profile_url=listing.get_absolute_url(), photo=listing.photo.url if listing.photo else "")
+    else:
+        result["profile_url"] = reverse("messaging:members", args=[chat.pk])
+    return result
+
+
 EMOJIS = ["👍", "❤️", "😂", "😮", "😢", "🔥"]
 
 
@@ -53,10 +70,7 @@ def sidebar(user, query, tab="all"):
         title=unified.name(chat,user)
         if query and (chat.kind=="direct" or query.lower() not in title.lower()):continue
         last=unified.visible(chat,user).order_by("-pk").first()
-        recipient=person(services.other_user(chat,user)) if chat.kind=="direct" else {"name":title,"photo":"","profile_url":"#"}
-        if chat.club_id and chat.club.logo:recipient["photo"]=chat.club.logo.url
-        if chat.community_id and chat.community.logo:recipient["photo"]=chat.community.logo.url
-        if chat.marketplace_id and chat.marketplace.listing and chat.marketplace.listing.photo:recipient["photo"]=chat.marketplace.listing.photo.url
+        recipient = conversation_person(chat, user)
         recipient["name"]=title
         rows.append({"id":chat.pk,"url":(chat.marketplace.get_absolute_url() if chat.marketplace_id else chat.get_absolute_url())+"?tab="+tab,"person":recipient,
             "kind":chat.kind,"label":chat.get_kind_display(),
@@ -97,7 +111,7 @@ def render_inbox(request, pk=None, forced_tab=None, bound_form=None):
         student["conversation_url"]=existing.get_absolute_url() if existing else ""
     from connections.permissions import connected
     can_send = not active or active.kind != "direct" or connected(request.user,services.other_user(active,request.user))
-    recipient=person(services.other_user(active,request.user)) if active and active.kind=="direct" else {"name":unified.name(active,request.user),"photo":"","profile_url":"#"} if active else None
+    recipient = conversation_person(active, request.user) if active else None
     return render(request, "direct/inbox.html", {"title": "Messages", "section": "messages",
         "can_send":can_send, "emojis":EMOJIS, "active": active, "recipient": recipient, "tab":selected_tab, "tabs":[("all","All"),("direct","Direct"),("marketplace","Marketplace"),("clubs","Clubs"),("groups","Groups")], "can_manage":unified.can_manage(active,request.user) if active else False,
         "history": [message_data(m, request.user) for m in history], "rows": sidebar(request.user, query, selected_tab),
@@ -139,7 +153,12 @@ def history(request, pk):
     else:
         batch = list(messages.filter(pk__gt=after).order_by("pk")[:100])
     try:
-        loaded=[int(value) for value in request.GET.get("loaded", "").split(",") if value][:1000]
+        values = [value for value in request.GET.get("loaded", "").split(",") if value]
+        if len(values) > 1000:
+            raise ValueError
+        loaded = [int(value) for value in values]
+        if any(value < 0 or value > 9223372036854775807 for value in loaded):
+            raise ValueError
     except ValueError:
         return JsonResponse({"error":"Invalid loaded messages."},status=400)
     changed=messages.filter(pk__in=loaded)
@@ -242,7 +261,7 @@ def manage(request,pk):
         from communities.models import Community, CommunityMembership
         class CommunityMembersForm(forms.Form):
             members = forms.ModelMultipleChoiceField(
-                queryset=completed_students(), widget=forms.CheckboxSelectMultiple,
+                queryset=get_user_model().objects.filter(Q(pk__in=completed_students().values("pk")) | Q(community_memberships__community=chat.community)).distinct(), widget=forms.CheckboxSelectMultiple,
                 label="Community members", help_text="Keep the owner selected. Changes also apply to community chat access.")
 
             def clean_members(self):
@@ -261,15 +280,16 @@ def manage(request,pk):
                 if not community.is_manager(request.user):
                     raise PermissionDenied
                 members = form.cleaned_data["members"]
-                community.memberships.filter(user_id__in=completed_students().values("pk")).exclude(user__in=members).delete()
+                community.memberships.exclude(user__in=members).delete()
                 for user in members:
                     CommunityMembership.objects.get_or_create(community=community, user=user)
             return redirect(chat)
         return render(request, "direct/manage.html", {"title": "Manage community members", "section": "messages", "form": form})
+    group_students = get_user_model().objects.filter(Q(pk__in=completed_students().values("pk")) | Q(pk__in=chat.memberships.values("user_id")))
     class MembersForm(forms.Form):
         name=forms.CharField(max_length=150)
-        members=forms.ModelMultipleChoiceField(queryset=completed_students(),widget=forms.CheckboxSelectMultiple)
-        admins=forms.ModelMultipleChoiceField(queryset=completed_students(),widget=forms.CheckboxSelectMultiple)
+        members=forms.ModelMultipleChoiceField(queryset=group_students,widget=forms.CheckboxSelectMultiple)
+        admins=forms.ModelMultipleChoiceField(queryset=group_students,widget=forms.CheckboxSelectMultiple)
         def clean(self):
             data=super().clean()
             if data.get("members") is not None and data.get("admins") is not None:
@@ -277,13 +297,15 @@ def manage(request,pk):
                     raise forms.ValidationError("Keep at least one administrator, and ensure all administrators are members.")
             return data
     form=MembersForm(request.POST if request.method=="POST" else None,initial={"name":chat.name,"members":chat.memberships.values_list("user_id",flat=True),"admins":chat.memberships.filter(admin=True).values_list("user_id",flat=True)})
+    for field in ("members", "admins"):
+        form.fields[field].label_from_instance = lambda user: user.get_full_name() or user.email
     if request.method=="POST" and form.is_valid():
         with transaction.atomic():
             Conversation.objects.select_for_update().get(pk=chat.pk)
             if not unified.can_manage(chat,request.user):raise PermissionDenied
             chat.name=form.cleaned_data["name"];chat.save(update_fields=["name"])
             members=form.cleaned_data["members"];admins=set(form.cleaned_data["admins"].values_list("pk",flat=True))
-            chat.memberships.filter(user_id__in=completed_students().values("pk")).exclude(user__in=members).delete()
+            chat.memberships.exclude(user__in=members).delete()
             for user in members:Membership.objects.update_or_create(conversation=chat,user=user,defaults={"admin":user.pk in admins})
         return redirect("messaging:inbox")
     return render(request,"direct/manage.html",{"title":"Manage group","section":"messages","form":form})
@@ -313,3 +335,43 @@ def market_inbox(request):
 @require_GET
 def club_inbox(request):
     return inbox(request,forced_tab="clubs")
+
+
+@login_required
+@require_GET
+def members(request, pk):
+    chat = thread(request, pk)
+    if chat.kind != "groups" or chat.community_id:
+        from django.http import Http404
+        raise Http404
+    can_manage = unified.can_manage(chat, request.user)
+    memberships = chat.memberships.select_related("user__profile")
+    if not can_manage:
+        memberships = memberships.filter(user_id__in=completed_students().values("pk"))
+    return render(request, "direct/members.html", {"title": chat.name, "section": "messages", "chat": chat,
+                  "memberships": memberships.order_by("-admin", "user__first_name", "user__last_name"), "can_manage": can_manage})
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def leave_group(request, pk):
+    from django.contrib import messages
+    from django.http import Http404
+    chat = thread(request, pk)
+    if chat.kind != "groups" or chat.community_id:
+        raise Http404
+    error = ""
+    if request.method == "POST":
+        with transaction.atomic():
+            Conversation.objects.select_for_update().get(pk=chat.pk)
+            member = get_object_or_404(Membership, conversation=chat, user=request.user)
+            if member.admin and chat.memberships.exclude(user=request.user).exists() and not chat.memberships.filter(admin=True).exclude(user=request.user).exists():
+                error = "Assign another administrator in Manage members before leaving this group."
+            elif request.POST.get("confirm") != "yes":
+                error = "Confirm that you want to leave the group."
+            else:
+                member.delete()
+                messages.success(request, "You left the group.")
+                return redirect("messaging:inbox")
+    return render(request, "direct/leave.html", {"title": "Leave group", "section": "messages", "chat": chat, "error": error,
+                  "can_manage": unified.can_manage(chat, request.user)})

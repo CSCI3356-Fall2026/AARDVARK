@@ -26,8 +26,9 @@ def payload(notice,user):
         text=f"{actor} sent you a connection request."
         url=reverse('connections:index')+'?tab=received'
     elif notice.kind=="rsvp":
-        from events.models import Event
+        from events.models import Event, RSVP
         if not Event.objects.visible_to(user).filter(pk=notice.event_id).exists():return None
+        if not RSVP.objects.filter(event_id=notice.event_id, student_id=notice.actor_id).exists():return None
         text=f"{actor} RSVP’d to your event: {notice.event.title}."
         url=notice.event.get_absolute_url()
     elif notice.kind=="club":
@@ -35,7 +36,21 @@ def payload(notice,user):
         if not club:return None
         what=notice.key.split(":")[0]
         if club.logo:photo=club.logo.url
-        if what=="club-approved":
+        if what in {"club-join-request", "club-join-result"}:
+            join = notice.club_join_request
+            if not join or not club.is_published:
+                return None
+            if what == "club-join-request":
+                if club.manager_id != user.pk or join.status != "pending":
+                    return None
+                text = f"{actor} requested to join {club.name}."
+                url = reverse("clubs:manage", args=[club.slug]) + "#join-requests"
+            else:
+                if join.student_id != user.pk or join.status not in {"approved", "declined"}:
+                    return None
+                text = f"Your request to join {club.name} was {join.get_status_display().lower()}."
+                url = reverse("clubs:detail", args=[club.slug])
+        elif what=="club-approved":
             if club.status!="published":return None
             text=f"Your club {club.name} was approved and is now live."
             url=reverse("clubs:detail",args=[club.slug])
@@ -52,6 +67,25 @@ def payload(notice,user):
             text=f"{actor} applied to register {club.name}."
             url=reverse("clubs:review")
         else:return None
+    elif notice.kind == "lostfound":
+        claim = notice.claim
+        if not claim or user.pk not in {claim.claimant_id, claim.item.finder_id}:
+            return None
+        what = notice.key.split(":")[0]
+        url = claim.get_absolute_url()
+        if what == "claim-created":
+            if user.pk != claim.item.finder_id or claim.status != "pending":
+                return None
+            text = f"{actor} submitted a claim for {claim.item.title}."
+        elif what == "claim-status":
+            text = f"The claim for {claim.item.title} is now {claim.get_status_display().lower()}."
+        elif what == "claim-message":
+            message = claim.messages.filter(pk=notice.message_id).first()
+            if not message:
+                return None
+            text = f"{actor} about {claim.item.title}: {message.body[:100]}"
+        else:
+            return None
     elif notice.kind=="message":
         if notice.marketplace_id:
             old=notice.marketplace
@@ -71,7 +105,12 @@ def payload(notice,user):
 
 def inbox(user):
     result=[]
-    for notice in Notification.objects.filter(recipient=user).select_related('actor__profile','connection','event','marketplace','club'):
+    for notice in Notification.objects.filter(recipient=user).select_related('actor__profile','connection','event','marketplace','club','club_join_request','claim__item'):
         item=payload(notice,user)
         if item:result.append(item)
     return result
+
+
+def notify_claim_status(claim, actor):
+    recipient = claim.claimant_id if actor.pk == claim.item.finder_id else claim.item.finder_id
+    notify(recipient, actor.pk, "lostfound", f"claim-status:{claim.pk}", claim=claim)

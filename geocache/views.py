@@ -59,7 +59,9 @@ def claim(request):
     try:
         data = json.loads(request.body or b"{}")
     except ValueError:
-        data = {}
+        return _error_json(GameError("invalid_request", "Send a valid JSON object.", status=400))
+    if not isinstance(data, dict):
+        return _error_json(GameError("invalid_request", "Send a JSON object.", status=400))
     try:
         spawn_id = int(data.get("spawn_id"))
     except (TypeError, ValueError):

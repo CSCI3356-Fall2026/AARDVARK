@@ -227,14 +227,16 @@ def flair_for(user):
 
 
 def leaderboard(period="all", now=None, limit=config.LEADERBOARD_SIZE):
+    from accounts.discovery import completed_students
+    eligible = completed_students().values("pk")
     # Ranked rows of {user, name, points}. `period` is "all" or "week"
     now = now or timezone.now()
     if period == "week":
-        totals = (Catch.objects.filter(caught_at__gte=now - timedelta(days=7))
+        totals = (Catch.objects.filter(caught_at__gte=now - timedelta(days=7), user_id__in=eligible)
                   .values("user").annotate(total=Sum("points")).order_by("-total", "user")[:limit])
         pairs = [(row["user"], row["total"]) for row in totals]
     else:
-        pairs = list(Player.objects.filter(lifetime_points__gt=0).order_by("-lifetime_points", "user")
+        pairs = list(Player.objects.filter(lifetime_points__gt=0, user_id__in=eligible).order_by("-lifetime_points", "user")
                      .values_list("user", "lifetime_points")[:limit])
     users = get_user_model().objects.in_bulk([user_id for user_id, _ in pairs])
     rows, rank, previous = [], 0, None

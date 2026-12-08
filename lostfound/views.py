@@ -8,6 +8,8 @@ from django.views.decorators.http import require_GET, require_POST, require_http
 
 from .forms import CAMPUS_SPOTS, BrowseForm, ClaimForm, FoundItemForm, MessageForm
 from .models import Claim, ClaimMessage, FoundItem
+from notifications.models import Notification
+from notifications.services import notify_claim_status
 
 # How many claims one person can have waiting at once, so nobody can claim every pair of AirPods.
 MAX_PENDING_CLAIMS = 3
@@ -15,17 +17,6 @@ MAX_PENDING_CLAIMS = 3
 
 def _render(request, template, **context):
     return render(request, f"lostfound/{template}", {"title": "Lost & Found", "section": "lostfound", "campus_spots": CAMPUS_SPOTS, **context})
-
-
-def _remove_unused_photo(name):
-    if not name:
-        return
-
-    def cleanup():
-        if not FoundItem.objects.filter(photo=name).exists():
-            FoundItem._meta.get_field("photo").storage.delete(name)
-
-    transaction.on_commit(cleanup)
 
 
 def waiting_claims(user):
@@ -103,7 +94,8 @@ def create(request):
     if request.method == "POST" and form.is_valid():
         item = form.save(commit=False)
         item.finder = request.user
-        item.save()
+        with transaction.atomic():
+            item.save()
         messages.success(request, "Thanks for posting! You'll see claims on this page and under My Posts & Claims.")
         return redirect(item)
     return _render(request, "form.html", form=form)
@@ -112,12 +104,10 @@ def create(request):
 @require_http_methods(["GET", "POST"])
 def edit(request, pk):
     item = get_object_or_404(FoundItem, pk=pk, finder=request.user)
-    old_photo = item.photo.name
     form = FoundItemForm(request.POST if request.method == "POST" else None, request.FILES or None, instance=item)
     if request.method == "POST" and form.is_valid():
-        updated = form.save()
-        if old_photo != updated.photo.name:
-            _remove_unused_photo(old_photo)
+        with transaction.atomic():
+            form.save()
         messages.success(request, "Your post has been updated.")
         return redirect(item)
     return _render(request, "form.html", form=form, item=item, editing=True)
@@ -128,7 +118,6 @@ def delete(request, pk):
     item = get_object_or_404(FoundItem, pk=pk, finder=request.user)
     if request.method == "POST":
         with transaction.atomic():
-            _remove_unused_photo(item.photo.name)
             item.delete()
         messages.success(request, "Your post was deleted.")
         return redirect("lostfound:mine")
@@ -167,6 +156,7 @@ def _claim_for(request, pk):
 @require_http_methods(["GET", "POST"])
 def claim_detail(request, pk):
     claim = _claim_for(request, pk)
+    Notification.objects.filter(recipient=request.user, claim=claim).update(read=True)
     is_finder = claim.item.finder_id == request.user.pk
     form = MessageForm(request.POST if request.method == "POST" else None)
     if request.method == "POST":
@@ -187,12 +177,17 @@ def approve(request, pk):
     claim = get_object_or_404(Claim, pk=pk, item__finder=request.user)
     with transaction.atomic():
         item = FoundItem.objects.select_for_update().get(pk=claim.item_id)
+        claim.refresh_from_db()
         if claim.status != Claim.Status.PENDING or item.status != FoundItem.Status.OPEN:
             messages.error(request, "This claim can't be approved any more.")
             return redirect(claim)
         now = timezone.now()
         Claim.objects.filter(pk=claim.pk).update(status=Claim.Status.APPROVED, decided_at=now)
+        other_claims = list(item.claims.filter(status=Claim.Status.PENDING).exclude(pk=claim.pk))
         item.claims.filter(status=Claim.Status.PENDING).update(status=Claim.Status.CLOSED, decided_at=now)
+        notify_claim_status(claim, request.user)
+        for other in other_claims:
+            notify_claim_status(other, request.user)
         item.status = FoundItem.Status.RETURNED
         item.save(update_fields=["status", "updated_at"])
     messages.success(request, f"Approved. Your post is taken down and other claims are closed. Use the chat below to plan the handoff with {claim.claimant_name}.")
@@ -205,6 +200,7 @@ def decline(request, pk):
         status=Claim.Status.DECLINED, decided_at=timezone.now())
     claim = get_object_or_404(Claim, pk=pk, item__finder=request.user)
     if updated:
+        notify_claim_status(claim, request.user)
         messages.success(request, f"Declined {claim.claimant_name}'s claim. The item stays posted for its real owner.")
     return redirect(claim.item)  # Back to the other claims.
 
@@ -214,5 +210,6 @@ def withdraw(request, pk):
     updated = Claim.objects.filter(pk=pk, claimant=request.user, status=Claim.Status.PENDING).update(
         status=Claim.Status.WITHDRAWN, decided_at=timezone.now())
     if updated:
+        notify_claim_status(get_object_or_404(Claim.objects.select_related("item"), pk=pk, claimant=request.user), request.user)
         messages.success(request, "Claim withdrawn.")
     return redirect("lostfound:claim", pk=pk)

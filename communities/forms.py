@@ -42,7 +42,7 @@ class CommunityEditForm(CommunityForm):
     def save(self, commit=True):
         community = super().save(commit=False)
         if self.cleaned_data.get("remove_logo") and "logo" not in self.files:
-            community.logo.delete(save=False)
+            community.logo = ""
         if commit:
             community.save()
         return community

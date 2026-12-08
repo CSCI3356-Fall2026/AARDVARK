@@ -1,4 +1,4 @@
-from django.db.models.signals import post_save
+from django.db.models.signals import post_save, post_delete
 from django.dispatch import receiver
 from connections.models import Connection
 from events.models import RSVP
@@ -39,3 +39,26 @@ def marketplace_notice(sender,instance,created,**kwargs):
         chat=instance.conversation
         recipient=chat.seller_id if chat.buyer_id==instance.sender_id else chat.buyer_id
         notify(recipient,instance.sender_id,'message',f'market:{chat.pk}',marketplace=chat,message_id=instance.pk)
+
+
+@receiver(post_delete, sender=RSVP)
+def remove_canceled_rsvp_notice(sender, instance, **kwargs):
+    from .models import Notification
+    Notification.objects.filter(kind="rsvp", event_id=instance.event_id, actor_id=instance.student_id).delete()
+
+
+from lostfound.models import Claim, ClaimMessage
+
+
+@receiver(post_save, sender=Claim)
+def found_claim_notice(sender, instance, created, **kwargs):
+    if created:
+        notify(instance.item.finder_id, instance.claimant_id, "lostfound", f"claim-created:{instance.pk}", claim=instance)
+
+
+@receiver(post_save, sender=ClaimMessage)
+def found_message_notice(sender, instance, created, **kwargs):
+    if created:
+        claim = instance.claim
+        recipient = claim.item.finder_id if instance.sender_id == claim.claimant_id else claim.claimant_id
+        notify(recipient, instance.sender_id, "lostfound", f"claim-message:{claim.pk}", claim=claim, message_id=instance.pk)
