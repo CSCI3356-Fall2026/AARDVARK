@@ -179,7 +179,7 @@ def _search_querysets(user, query):
     now = timezone.now()
     return [
         ("students", "Students", "communities", _search_students(query)),
-        ("clubs", "Clubs", "clubs", Club.objects.filter(_text_match(query, "name", "description"))
+        ("clubs", "Clubs", "clubs", Club.objects.published().filter(_text_match(query, "name", "description"))
             .annotate(member_count=Count("memberships")).order_by("name")),
         ("communities", "Communities", "community", Community.objects.filter(_text_match(query, "name", "description"))
             .annotate(member_count=Count("memberships")).order_by("name")),

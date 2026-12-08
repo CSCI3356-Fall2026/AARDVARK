@@ -4,11 +4,37 @@
   Registered BC organizations
 {% endblock %}
 {% block directory_action %}
-  <a class="btn btn-gold browse-clubs" href="{% url 'clubs:browse' %}">Browse Clubs</a>
+  <div class="directory-actions">
+    <a class="btn btn-gold" href="{% url 'clubs:browse' %}">Browse Clubs</a>
+    <a class="btn btn-gold" href="{% url 'clubs:apply' %}">Register a Club</a>
+    <a class="btn btn-outline" href="{% url 'clubs:applications' %}">My Applications</a>
+    {% if request.user.is_staff %}
+      <a class="btn btn-outline-maroon" href="{% url 'clubs:review' %}">Review Clubs{% if pending_review_count %} ({{ pending_review_count }}){% endif %}</a>
+    {% endif %}
+  </div>
 {% endblock %}
 {% block directory_detail %}
 {% for message in messages %}
   <div class="alert {% if message.level_tag == 'error' %}alert-danger{% else %}alert-success{% endif %} py-2 mb-3">{{ message }}</div>
+{% endfor %}
+{% if club and not club.is_published %}
+  <div class="alert alert-warning py-2 mb-3">
+    {% if club.status == "pending" %}
+      This club is under review and isn't visible to other students yet.
+    {% else %}
+      This application wasn't approved{% if club.review_note %}: {{ club.review_note }}{% else %}.{% endif %}
+    {% endif %}
+  </div>
+{% endif %}
+{% for ask in officer_requests %}
+  <div class="alert alert-info py-2 mb-3 d-flex flex-wrap align-items-center gap-2">
+    <span>{{ ask.applicant.get_full_name|default:ask.applicant.email }} listed you as an officer or advisor of <strong>{{ ask.name }}</strong> in a club application. Is that right?</span>
+    <form class="ms-auto d-flex gap-2" method="post" action="{% url 'clubs:confirm_officer' ask.slug %}">
+      {% csrf_token %}
+      <button class="btn btn-maroon btn-small" type="submit" name="answer" value="yes">Confirm</button>
+      <button class="btn btn-outline btn-small" type="submit" name="answer" value="no">This isn't me</button>
+    </form>
+  </div>
 {% endfor %}
 {% if club %}
   <header class="group-heading">

@@ -20,7 +20,7 @@ def sync(user):
     from marketplace.messaging import conversations_for
     from clubs.models import Club
     from communities.models import Community
-    for club in Club.objects.filter(Q(memberships__user=user)|Q(manager=user)).distinct():
+    for club in Club.objects.published().filter(Q(memberships__user=user)|Q(manager=user)).distinct():
         Conversation.objects.get_or_create(club=club, defaults={'kind':'clubs','name':club.name})
     for community in Community.objects.filter(Q(memberships__user=user)|Q(manager=user)).distinct():
         Conversation.objects.get_or_create(community=community, defaults={'kind':'groups','name':community.name})
