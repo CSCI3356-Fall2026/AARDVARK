@@ -1,3 +1,4 @@
+from accounts.discovery import completed_students
 from django import forms
 from django.contrib.auth import get_user_model
 from .models import Community
@@ -49,7 +50,7 @@ class CommunityEditForm(CommunityForm):
 class TransferManagerForm(forms.Form):
     new_manager = forms.ModelChoiceField(
         queryset=get_user_model().objects.none(),
-        label="New manager",
+        label="New owner",
         empty_label="Choose a member",
         widget=forms.Select(attrs={"class": "form-select"}),
     )
@@ -57,7 +58,7 @@ class TransferManagerForm(forms.Form):
     def __init__(self, *args, community, **kwargs):
         super().__init__(*args, **kwargs)
         field = self.fields["new_manager"]
-        field.queryset = (get_user_model().objects
+        field.queryset = (completed_students()
                           .filter(community_memberships__community=community)
                           .exclude(pk=community.manager_id)
                           .order_by("first_name", "last_name", "email"))

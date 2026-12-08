@@ -3,6 +3,7 @@
 kind:
   rss         - a normal RSS or Atom feed
   bc_news     - BC's official news office, which has no feed, so its homepage is read instead
+  gavel       - current publisher homepage article cards (the old WordPress RSS is gone)
   google_news - Google News search results for "Boston College"; each story is credited to its own outlet
 topic: force every story from this source into one topic (otherwise it's worked out per story).
 """
@@ -28,9 +29,9 @@ SOURCES = [
     {
         "key": "the-gavel",
         "name": "The Gavel",
-        "kind": "rss",
-        "url": "https://www.bcgavel.com/feed/",
-        "homepage": "https://www.bcgavel.com/",
+        "kind": "gavel",
+        "url": "https://www.thegavelbc.com/",
+        "homepage": "https://www.thegavelbc.com/",
         "about": "BC student news magazine",
     },
     {
@@ -59,7 +60,7 @@ SOURCES = [
         "homepage": "https://news.google.com/search?q=%22Boston%20College%22",
         "about": "Boston College coverage from outlets like The Boston Globe and ESPN, found through Google News",
         # Skip outlets already pulled directly above so the same story doesn't appear twice.
-        "skip_domains": ["bcheights.com", "bcgavel.com", "bceagles.com", "bcinterruption.com", "bc.edu"],
+        "skip_domains": ["bcheights.com", "bcgavel.com", "thegavelbc.com", "bceagles.com", "bcinterruption.com", "bc.edu"],
         "limit": 40,
     },
 ]

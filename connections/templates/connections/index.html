@@ -1,4 +1,5 @@
 {% extends 'core/app_base.html' %}
+{% load profile_tags %}
 {% load static %}
 {% block extra_css %}<link rel="stylesheet" href="{% static 'connections/list.css' %}">{% endblock %}
 {% block page_header %}
@@ -67,7 +68,7 @@
           {% if suggestion.photo_url %}
             <img class="avatar" src="{{ suggestion.photo_url }}" alt="">
           {% else %}
-            <span class="avatar avatar-blank"></span>
+            <span class="avatar avatar-initials" aria-label="{{ suggestion.name }}">{{ suggestion.person|initials }}</span>
           {% endif %}
           <span class="person-name">
             {{ suggestion.name }}{% if suggestion.year %} '{{ suggestion.year|slice:"-2:" }}{% endif %}

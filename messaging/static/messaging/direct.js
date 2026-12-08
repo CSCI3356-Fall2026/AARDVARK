@@ -25,7 +25,7 @@
     const node = document.createElement(person.photo ? 'img' : 'span');
     node.className = 'dm-avatar' + (person.photo ? '' : ' dm-initial');
     if (person.photo) { node.src = person.photo; node.alt = ''; }
-    else node.textContent = person.name.slice(0,1).toUpperCase();
+    else node.textContent = person.initials || person.name.trim().split(/\s+/).filter(Boolean).map(s => s[0]).filter((_,i,a) => i===0 || i===a.length-1).join('').toUpperCase();
     return node;
   }
   function renderRows(rows) {

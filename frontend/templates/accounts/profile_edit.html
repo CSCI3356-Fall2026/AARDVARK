@@ -1,10 +1,11 @@
 {% extends 'core/app_base.html' %}
+{% load profile_tags %}
 {% load static %}
 {% block page_header %}
   <header class="page-header">
-    <h1>Edit Profile</h1>
+    <h1>{% if onboarding %}Complete your profile{% else %}Edit Profile{% endif %}</h1>
     <div class="d-flex gap-2">
-      <a class="btn btn-outline" href="{% url 'accounts:profile' %}">Cancel</a>
+      {% if not onboarding %}<a class="btn btn-outline" href="{% url 'accounts:profile' %}">Cancel</a>{% endif %}
       <button class="btn btn-gold" type="submit" form="profile-form">Save Changes</button>
     </div>
   </header>
@@ -16,13 +17,17 @@
   <div class="profile-layout">
     <aside class="profile-summary edit-photo">
       <img id="photo-preview" class="profile-photo" src="{{ profile.photo_url }}" alt="Profile photo" {% if not profile.photo_url %}hidden{% endif %}>
-      <span id="photo-blank" class="profile-photo avatar-blank" {% if profile.photo_url %}hidden{% endif %}></span>
+      <span id="photo-blank" class="profile-photo avatar-initials" {% if profile.photo_url %}hidden{% endif %}>{{ profile.initials }}</span>
       <label for="id_photo" class="btn btn-outline-maroon">Change Photo</label>
       <input type="file" id="id_photo" name="photo" accept="image/jpeg,image/png" hidden>
       <p class="muted">JPG or PNG, up to 5MB</p>
     </aside>
     <section class="profile-fields" aria-label="Edit profile">
+      {% if onboarding %}<p class="muted mb-4">Add your name, class year, and primary major to continue. Your photo and other details are optional.</p>{% endif %}
       <div class="row g-4">
+        <div class="col-md-6"><label class="eyebrow" for="first-name">First name <span>— required</span></label><input id="first-name" class="form-control" name="first_name" maxlength="150" required autocomplete="given-name" value="{{ profile.first_name }}"></div>
+        <div class="col-md-6"><label class="eyebrow" for="last-name">Last name <span>— required</span></label><input id="last-name" class="form-control" name="last_name" maxlength="150" required autocomplete="family-name" value="{{ profile.last_name }}"></div>
+        <div class="col-md-6"><label class="eyebrow" for="primary-major">Primary major <span>— required</span></label><select id="primary-major" class="form-select" name="primary_major" required><option value="">Select primary major</option>{% for major in all_majors %}<option value="{{ major }}" {% if major == profile.primary_major %}selected{% endif %}>{{ major }}</option>{% endfor %}</select></div>
         <div class="col-md-6">
           <label class="eyebrow" for="class-year">
             Class year
@@ -37,17 +42,17 @@
         </div>
         <div class="col-md-6">
           <span class="eyebrow">
-            Major
-            <span>— required</span>
+            Additional majors
+            <span>— optional</span>
           </span>
           <div id="major-tags" class="input-chip-group">
-            {% for major in profile.majors %}
+            {% for major in profile.majors %}{% if major != profile.primary_major %}
               <span class="chip chip-maroon">
                 {{ major }}
                 <input type="hidden" name="majors" value="{{ major }}">
                 <button type="button" class="remove-major" aria-label="Remove {{ major }}">×</button>
               </span>
-            {% endfor %}
+            {% endif %}{% endfor %}
             <select id="add-major" class="chip add-tag" aria-label="Add a major">
             <option value="">+ Add Major</option>
             {% for major in all_majors %}<option value="{{ major }}">{{ major }}</option>{% endfor %}

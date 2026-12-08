@@ -1,3 +1,4 @@
+from accounts.test_utils import complete_student
 from uuid import uuid4
 from datetime import timedelta
 from django.test import TestCase
@@ -20,6 +21,7 @@ class CriticalRequirementsTests(TestCase):
         major=Major.objects.create(name='Computer Science')
         for user in [self.a,self.b,self.c]:
             profile=Profile.objects.create(user=user,class_year=2027);profile.majors.add(major)
+            complete_student(profile.user)
         self.client.force_login(self.a)
 
     def test_connection_states_direction_removal_and_http(self):

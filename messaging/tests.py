@@ -1,3 +1,4 @@
+from accounts.test_utils import complete_student
 from connections.models import Connection
 from uuid import uuid4
 from django.contrib.auth import get_user_model
@@ -20,6 +21,7 @@ class MessagingTests(TestCase):
         for user in (cls.a, cls.b, cls.c):
             profile = Profile.objects.create(user=user, class_year=2027)
             profile.majors.add(major)
+            complete_student(profile.user)
 
     def setUp(self):
         Connection.objects.get_or_create(from_user=self.a,to_user=self.b,defaults={"status":Connection.Accepted})

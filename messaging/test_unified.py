@@ -1,3 +1,4 @@
+from accounts.test_utils import complete_student
 from connections.models import Connection
 from uuid import uuid4
 from django.test import TestCase
@@ -18,6 +19,7 @@ class UnifiedTests(TestCase):
         major=Major.objects.create(name='Computer Science')
         for user in [self.a,self.b,self.c]:
             p=Profile.objects.create(user=user,class_year=2027);p.majors.add(major)
+            complete_student(p.user)
         Connection.objects.get_or_create(from_user=self.a,to_user=self.b,defaults={"status":Connection.Accepted})
         Connection.objects.get_or_create(from_user=self.a,to_user=self.c,defaults={"status":Connection.Accepted})
         self.client.force_login(self.a)

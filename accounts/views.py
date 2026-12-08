@@ -1,5 +1,8 @@
 from django.shortcuts import render, redirect
 from django.contrib.auth.decorators import login_required
+from django.db import transaction
+from .discovery import completed_students
+from .templatetags.profile_tags import initials
 
 from frontend import sample_data
 from frontend.views import _page
@@ -54,16 +57,14 @@ def user_clubs(user):
 
 def user_communities(user):
     """Names of every community this user belongs to."""
-    return list(
-        CommunityMembership.objects.filter(user=user)
-        .order_by("community__name")
-        .values_list("community__name", flat=True)
-    )
+    return [m.community.name + (" — Owner" if m.community.manager_id == user.pk else "")
+            for m in CommunityMembership.objects.filter(user=user).select_related("community").order_by("community__name")]
 
 def template_profile(profile, values):
     data = dict(sample_data.PROFILE)
     data.update({
         "name": display_name(profile.user),
+        "initials": initials(profile.user),
         "email": profile.user.email,
         "clubs": user_clubs(profile.user),
         "communities": user_communities(profile.user),
@@ -76,6 +77,8 @@ def template_profile(profile, values):
 def saved_values(profile):
     return {
         "year": profile.class_year,
+        "first_name": profile.user.first_name, "last_name": profile.user.last_name,
+        "primary_major": profile.primary_major.name if profile.primary_major_id else "",
         "majors": [major.name for major in profile.majors.all()],
         "minors": [minor.name for minor in profile.minors.all()],
         "school": profile.school,
@@ -98,6 +101,7 @@ def profile_view(request):
 def profile_edit(request):
     profile, _ = Profile.objects.get_or_create(user=request.user)
     errors = []
+    onboarding = not profile.is_complete
 
     if request.method == "POST":
         form = ProfileForm(request.POST, request.FILES, instance=profile)
@@ -111,16 +115,23 @@ def profile_edit(request):
             errors.extend([f"{label}: {error}" if label else error for error in field_errors])
         if bad_majors or bad_minors:
             errors.append("Only official BC majors and minors are allowed.")
-        if not majors:
-            errors.append("At least one major must be selected.")
+        primary = form.cleaned_data.get("primary_major", "")
+        majors = list(dict.fromkeys(([primary] if primary else []) + majors))
+        minors = [minor for minor in minors if minor not in majors]
         if form_ok and not errors:
-            profile = form.save()
-            profile.majors.set([Major.objects.get_or_create(name=major)[0] for major in majors])
-            profile.minors.set([Major.objects.get_or_create(name=minor)[0] for minor in minors])
-            profile.interests.set([get_or_create_tag(name) for name in interests])
-            return redirect("accounts:profile")
+            with transaction.atomic():
+                profile = form.save(commit=False)
+                profile.primary_major = Major.objects.get_or_create(name=primary)[0]
+                profile.save()
+                request.user.first_name = form.cleaned_data["first_name"]
+                request.user.last_name = form.cleaned_data["last_name"]
+                request.user.save(update_fields=["first_name", "last_name"])
+                profile.majors.set([Major.objects.get_or_create(name=major)[0] for major in majors])
+                profile.minors.set([Major.objects.get_or_create(name=minor)[0] for minor in minors])
+                profile.interests.set([get_or_create_tag(name) for name in interests])
+            return redirect("home" if onboarding else "accounts:profile")
         profile.refresh_from_db()
-        values = {"year": to_int(request.POST.get("class_year")), "majors": majors, "minors": minors,
+        values = {"first_name": request.POST.get("first_name", ""), "last_name": request.POST.get("last_name", ""), "primary_major": request.POST.get("primary_major", ""), "year": to_int(request.POST.get("class_year")), "majors": majors, "minors": minors,
                   "school": request.POST.get("school", ""), "pronouns": request.POST.get("pronouns", ""),
                   "bio": request.POST.get("bio", ""), "interests": interests}
     else:
@@ -130,14 +141,14 @@ def profile_edit(request):
         profile=template_profile(profile, values),
         all_majors=MAJORS, class_year_choices=profile.CLASS_YEAR_CHOICES, school_choices=Profile.School.choices,
         tag_suggestions=InterestTag.objects.order_by("name").values_list("name", flat=True), 
-        errors=errors)
+        errors=errors, onboarding=onboarding)
 
 @login_required
 def student_profile(request, user_id):
     from django.contrib.auth import get_user_model
     from django.shortcuts import get_object_or_404
     from messaging.views import person
-    student = get_object_or_404(get_user_model().objects.select_related("profile"), pk=user_id, is_active=True)
+    student = get_object_or_404(completed_students().select_related("profile"), pk=user_id)
     profile = getattr(student, "profile", None)
     from connections.permissions import connected
     from connections.models import Connection

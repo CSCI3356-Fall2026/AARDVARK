@@ -1,5 +1,7 @@
 from django.shortcuts import redirect
 from .models import Profile
+from django.http import JsonResponse
+from django.urls import reverse
 
 EXEMPT_URL_NAMES = {"accounts:edit", "landing", "health", "database_media",}
 EXEMPT_VIEW_MODELS = ("allauth.", "django.contrib.admin", "django.contrib.staticfiles", "django.views.static",)
@@ -20,4 +22,7 @@ class ProfileCompletionMiddleware:
         profile = Profile.objects.filter(user=request.user).first()
         if profile and profile.is_complete:
             return None
+        if (request.method not in {"GET", "HEAD"} or "application/json" in request.headers.get("Accept", "")
+                or request.content_type == "application/json"):
+            return JsonResponse({"error": "profile_incomplete", "redirect": reverse("accounts:edit")}, status=403)
         return redirect("accounts:edit")

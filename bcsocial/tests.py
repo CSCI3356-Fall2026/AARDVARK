@@ -12,7 +12,7 @@ from .auth import GoogleSessionBackend
 
 def production_env():
     env=os.environ.copy()
-    for key in ['RENDER_EXTERNAL_HOSTNAME','DATABASE_SSLMODE']:
+    for key in ['RENDER_EXTERNAL_HOSTNAME','DATABASE_SSLMODE','NEWS_AUTO_REFRESH']:
         env.pop(key,None)
     env.update(DJANGO_SETTINGS_MODULE='bcsocial.settings_production',
         SECRET_KEY='test-only-production-contract-'+'x'*64,
@@ -171,3 +171,10 @@ with patch('dotenv.load_dotenv', side_effect=AssertionError('must not read local
             modified = dict(service, serviceDetails=dict(service['serviceDetails'], **{field: value}))
             with self.assertRaises(ValueError):
                 module.validate_service(modified)
+
+
+class ProductionNewsRefreshTests(SimpleTestCase):
+    def test_production_has_a_news_refresh_path_without_a_paid_scheduler(self):
+        code = "import django; django.setup(); from django.conf import settings; assert settings.NEWS_AUTO_REFRESH"
+        result = subprocess.run([sys.executable, '-c', code], env=production_env(), capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)

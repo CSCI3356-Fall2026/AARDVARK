@@ -1,1 +1,2 @@
-{% if person.photo %}<img class="dm-avatar" src="{{ person.photo }}" alt="">{% else %}<span class="dm-avatar dm-initial" aria-hidden="true">{{ person.name|first|upper }}</span>{% endif %}
+{% load profile_tags %}
+{% if person.photo %}<img class="dm-avatar" src="{{ person.photo }}" alt="">{% else %}<span class="dm-avatar dm-initial" aria-hidden="true">{% if person.initials %}{{ person.initials }}{% else %}{{ person.name|initials }}{% endif %}</span>{% endif %}

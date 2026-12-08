@@ -1,3 +1,4 @@
+{% load profile_tags %}
 {# Bottom app dock. Kept as sidebar.html so existing includes keep working. #}
 <nav class="dock" aria-label="Main navigation">
   <a class="dock-brand {% if section == 'home' %}is-active{% endif %}" href="{% url 'home' %}" aria-label="Home" {% if section == 'home' %}aria-current="page"{% endif %}>
@@ -26,7 +27,7 @@
     {% if nav_photo_url %}
       <img class="dock-photo" src="{{ nav_photo_url }}" alt="">
     {% else %}
-      {% include 'core/components/app_icon.html' with name='profile' %}
+      <span class="dock-photo avatar-initials" aria-label="{{ request.user.get_full_name }}">{{ request.user|initials }}</span>
     {% endif %}
     <span class="dock-label" aria-hidden="true">Profile</span>
   </a>

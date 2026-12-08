@@ -71,8 +71,9 @@ SECURE_HSTS_PRELOAD = False
 SECURE_CONTENT_TYPE_NOSNIFF = True
 SECURE_REFERRER_POLICY = "same-origin"
 X_FRAME_OPTIONS = "DENY"
-# Keep best-effort page-triggered refresh out of production workers; use fetch_news explicitly.
-NEWS_AUTO_REFRESH = False
+# Reuse the bounded page-triggered refresh; cached stories render immediately.
+# Free hosting has no separate scheduler. Tests may still explicitly opt out.
+NEWS_AUTO_REFRESH = os.environ.get("NEWS_AUTO_REFRESH", "true").lower() in {"1", "true", "yes"}
 LOGGING = {"version": 1, "disable_existing_loggers": False,
            "handlers": {"console": {"class": "logging.StreamHandler"}},
            "root": {"handlers": ["console"], "level": "INFO"}}

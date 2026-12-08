@@ -1,3 +1,4 @@
+from accounts.discovery import completed_students
 from urllib.parse import urlencode
 
 from django.contrib import messages
@@ -23,7 +24,7 @@ def _display_name(user):
 
 def _my_clubs_rail(user, current=None):
     """The list of clubs this user is a part of."""
-    clubs = Club.objects.filter(memberships__user=user).order_by("name")
+    clubs = Club.objects.filter(Q(memberships__user=user) | Q(manager=user)).distinct().order_by("name")
     return [
         {
             "name": club.name,
@@ -62,7 +63,7 @@ def _manage_url(club, query=""):
 @require_GET
 def index(request):
     """Automatically display the user's first club, or empty state if there are none."""
-    first = Club.objects.filter(memberships__user=request.user).order_by("name").first()
+    first = Club.objects.filter(Q(memberships__user=request.user) | Q(manager=request.user)).distinct().order_by("name").first()
     if first:
         return redirect("clubs:detail", slug=first.slug)
     return _page(request, "clubs/index.html", "Clubs", "clubs", groups=[], club=None)
@@ -73,7 +74,7 @@ def detail(request, slug):
     is_member = ClubMembership.objects.filter(club=club, user=request.user).exists()
     officers = [
         (_display_name(m.user), m.role.name)
-        for m in club.memberships.filter(role__isnull=False)
+        for m in club.memberships.filter(role__isnull=False, user_id__in=completed_students().values("pk"))
                                  .select_related("user", "role")
                                  .order_by("role__order", "role__name")
     ]
@@ -90,7 +91,7 @@ def detail(request, slug):
 def leave(request, slug):
     club = get_object_or_404(Club, slug=slug)
     if club.is_manager(request.user):
-        messages.error(request, "Transfer the manager role before leaving the club.")
+        messages.error(request, "Transfer ownership before leaving the club.")
         return redirect("clubs:detail", slug=club.slug)
     deleted, _ = ClubMembership.objects.filter(club=club, user=request.user).delete()
     if deleted:
@@ -118,7 +119,7 @@ def manage(request, slug):
     if len(query) >= 2:
         member_ids = club.memberships.values_list("user_id", flat=True)
         results = (
-            User.objects.filter(is_active=True)
+            completed_students()
             .filter(Q(first_name__icontains=query) | Q(last_name__icontains=query) | Q(email__icontains=query))
             .exclude(pk__in=member_ids)
             .order_by("first_name", "last_name", "email")[:20]
@@ -128,13 +129,13 @@ def manage(request, slug):
         .order_by(F("role__order").asc(nulls_last=True), "user__first_name", "user__email")
     )
     roles = club.roles.annotate(holder_count=Count("memberships"))
-    transfer_choices = [m for m in memberships if m.user_id != club.manager_id]
+    transfer_choices = [m for m in memberships if m.user_id != club.manager_id and m.user_id in set(completed_students().values_list("pk", flat=True))]
     return _page(request, "clubs/manage.html", f"Manage {club.name}", "clubs", club=club, query=query, results=results, memberships=memberships, roles=roles, transfer_choices=transfer_choices)
 
 @require_POST
 def add_member(request, slug):
     club = _get_managed_club(request, slug)
-    student = get_object_or_404(User, pk=_id_from_post(request, "user_id"), is_active=True)
+    student = get_object_or_404(completed_students(), pk=_id_from_post(request, "user_id"))
     role = _role_from_post(request, club)
     name = student.get_full_name() or student.email
     _, created = ClubMembership.objects.get_or_create(club=club, user=student, defaults={"role": role})
@@ -160,7 +161,7 @@ def remove_member(request, slug, membership_id):
     membership = get_object_or_404(ClubMembership, pk=membership_id, club=club)
     name = membership.user.get_full_name() or membership.user.email
     if membership.user_id == club.manager_id:
-        messages.error(request, "The manager can't be removed. Transfer the manager role first.")
+        messages.error(request, "The owner can't be removed. Transfer ownership first.")
     else:
         membership.delete()
         messages.success(request, f"Removed {name} from {club.name}.")
@@ -211,10 +212,10 @@ def transfer(request, slug):
     new_membership = get_object_or_404(
         ClubMembership.objects.select_related("user"),
         pk=_id_from_post(request, "membership_id"),
-        club=club,
+        club=club, user_id__in=completed_students().values("pk"),
     )
     if new_membership.user_id == club.manager_id:
-        messages.error(request, "You're already the manager. Choose another member.")
+        messages.error(request, "You're already the owner. Choose another member.")
         return redirect("clubs:manage", slug=club.slug)
 
     new_name = new_membership.user.get_full_name() or new_membership.user.email
@@ -227,9 +228,9 @@ def transfer(request, slug):
             ClubMembership.objects.filter(club=club, user=request.user).delete()
 
     if leaving:
-        messages.success(request, f"{new_name} is now the manager of {club.name}, and you've left the club.")
+        messages.success(request, f"{new_name} is now the owner of {club.name}, and you've left the club.")
         return redirect("clubs:index")
-    messages.success(request, f"{new_name} is now the manager of {club.name}.")
+    messages.success(request, f"{new_name} is now the owner of {club.name}.")
     return redirect("clubs:detail", slug=club.slug)
 
 @require_GET
