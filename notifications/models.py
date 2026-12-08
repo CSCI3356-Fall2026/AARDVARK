@@ -4,10 +4,11 @@ from django.db import models
 class Notification(models.Model):
     recipient=models.ForeignKey(settings.AUTH_USER_MODEL,on_delete=models.CASCADE,related_name="notifications")
     actor=models.ForeignKey(settings.AUTH_USER_MODEL,on_delete=models.CASCADE,related_name="acted_notifications")
-    kind=models.CharField(max_length=12,choices=[("connection","Connection request"),("rsvp","Event RSVP"),("message","Message")])
+    kind=models.CharField(max_length=12,choices=[("connection","Connection request"),("rsvp","Event RSVP"),("message","Message"),("club","Club")])
     key=models.CharField(max_length=100)
     connection=models.ForeignKey("connections.Connection",null=True,blank=True,on_delete=models.CASCADE)
     event=models.ForeignKey("events.Event",null=True,blank=True,on_delete=models.CASCADE)
+    club=models.ForeignKey("clubs.Club",null=True,blank=True,on_delete=models.CASCADE)    
     conversation=models.ForeignKey("messaging.Conversation",null=True,blank=True,on_delete=models.CASCADE)
     marketplace=models.ForeignKey("marketplace.MarketplaceConversation",null=True,blank=True,on_delete=models.CASCADE)
     message_id=models.PositiveBigIntegerField(default=0)

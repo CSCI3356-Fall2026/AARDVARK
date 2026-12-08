@@ -3,8 +3,28 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.utils.text import slugify
 # Create your models here.
+
+from django.db.models import Q
+
+RESERVED_SLUGS = {"browse", "apply", "applications", "review"}
+
+class ClubQuerySet(models.QuerySet):
+    def published(self):
+        return self.filter(status=Club.Status.PUBLISHED)
+
 class Club(models.Model):
     """An Official BC Organization. Created by developers, managed by a set Club Manager."""
+    class Status(models.TextChoices):
+        PENDING = "pending", "Under review"
+        PUBLISHED = "published", "Published"
+        REJECTED = "rejected", "Rejected"
+
+    class OfficerStatus(models.TextChoices):
+        NONE = "", "Not requested"
+        WAITING = "waiting", "Waiting for confirmation"
+        CONFIRMED = "confirmed", "Confirmed"
+        DECLINED = "declined", "Declined"
+
     name = models.CharField(max_length=150, unique=True)
     slug = models.SlugField(max_length=150, unique=True, blank=True, help_text="Used in the URL, filled in from the name.")
     description = models.TextField(max_length=1000)
@@ -16,20 +36,54 @@ class Club(models.Model):
     join_link = models.URLField(blank=True, help_text="Optional link to application or interest form")
     manager = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="managed_clubs", help_text="The one student account that can add members, set titles, and edit this club")
     created_at = models.DateTimeField(auto_now_add=True)
-    
+
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PUBLISHED, db_index=True)
+    applicant = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                  related_name="club_applications")
+    applicant_role = models.CharField(max_length=60, blank=True, help_text="The applicant's role, e.g. President")
+    proof_link = models.URLField(blank=True, help_text="Link proving the club exists, e.g. its official BC listing")
+    officer_email = models.EmailField(blank=True, help_text="Optional second officer or advisor who can confirm")
+    officer_status = models.CharField(max_length=10, choices=OfficerStatus.choices, blank=True)
+    review_note = models.TextField(max_length=1000, blank=True, help_text="Shown to the applicant if rejected")
+    submitted_at = models.DateTimeField(null=True, blank=True)
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    reviewed_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                    related_name="reviewed_clubs")
+    objects = ClubQuerySet.as_manager()
+
     class Meta:
         ordering = ["name"]
+        constraints = [
+            models.UniqueConstraint(fields=["applicant"], condition=Q(status="pending"),
+                                    name="one_pending_club_application"),
+        ]
    
     def __str__(self):
         return self.name
 
     def save(self, *args, **kwargs):
-        if not self.slug:
-            self.slug = slugify(self.name)
+        if not self.slug or self.slug in RESERVED_SLUGS:
+            self.slug = self._unique_slug()
         super().save(*args, **kwargs)
+
+    def _unique_slug(self):
+        base = slugify(self.name)[:140] or "club"
+        slug, n = base, 2
+        while slug in RESERVED_SLUGS or Club.objects.filter(slug=slug).exclude(pk=self.pk).exists():
+            slug = f"{base}-{n}"
+            n += 1
+        return slug
 
     def is_manager(self, user):
         return user.is_authenticated and self.manager_id == user.id
+
+    @property
+    def is_published(self):
+        return self.status == self.Status.PUBLISHED
+
+    def can_view(self, user):
+        """Published clubs are public; pending or rejected ones only to their applicant and staff."""
+        return self.is_published or (user.is_authenticated and (user.is_staff or self.applicant_id == user.id))
 
 class ClubRole(models.Model):
     """A title within one club, such as President."""

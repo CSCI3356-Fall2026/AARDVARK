@@ -1,0 +1,48 @@
+{% extends 'core/app_base.html' %}
+{% block page_header %}
+<header class="page-header">
+  <h1>Review Clubs</h1>
+  <a class="btn btn-outline" href="{% url 'clubs:index' %}">Back to Clubs</a>
+</header>
+{% endblock %}
+{% block content %}
+<div class="browse-content manage-page">
+  {% for message in messages %}
+    <div class="alert {% if message.level_tag == 'error' %}alert-danger{% else %}alert-success{% endif %} py-2">{{ message }}</div>
+  {% endfor %}
+  {% for club in pending %}
+    <section class="manage-section">
+      <header class="club-card-heading">
+        {% if club.logo %}<img src="{{ club.logo.url }}" alt="">{% endif %}
+        <div>
+          <h2>{{ club.name }}</h2>
+          <p class="muted">Submitted {{ club.submitted_at|date:"M j, Y g:i A" }} by {{ club.applicant.get_full_name|default:club.applicant.email }} ({{ club.applicant_role }})</p>
+        </div>
+      </header>
+      <p>{{ club.description|linebreaksbr }}</p>
+      <p><strong>Proof:</strong> <a href="{{ club.proof_link }}" target="_blank" rel="noopener">{{ club.proof_link }}</a></p>
+      <p><strong>Second officer or advisor:</strong> {% if club.officer_email %}{{ club.officer_email }} ({{ club.get_officer_status_display }}){% else %}None listed{% endif %}</p>
+      {% if club.founded_year %}<p><strong>Founded:</strong> {{ club.founded_year }}</p>{% endif %}
+      <p><strong>Contact:</strong> {{ club.contact_email|default:"—" }}{% if club.contact_link %} · <a href="{{ club.contact_link }}" target="_blank" rel="noopener">{{ club.contact_link }}</a>{% endif %}</p>
+      {% if club.join_info or club.join_link %}
+        <p><strong>How to join:</strong> {{ club.join_info }}{% if club.join_link %} <a href="{{ club.join_link }}" target="_blank" rel="noopener">{{ club.join_link }}</a>{% endif %}</p>
+      {% endif %}
+      <a href="{% url 'clubs:detail' club.slug %}">Preview club page →</a>
+      <div class="d-flex flex-wrap gap-3 align-items-start mt-3">
+        <form method="post" action="{% url 'clubs:approve' club.slug %}">
+          {% csrf_token %}
+          <button class="btn btn-maroon" type="submit">Approve &amp; publish</button>
+        </form>
+        <form class="d-flex gap-2 flex-grow-1" method="post" action="{% url 'clubs:reject' club.slug %}">
+          {% csrf_token %}
+          <input class="form-control" name="review_note" maxlength="1000" required
+                 placeholder="Reason for rejecting (shown to the applicant)" aria-label="Reason for rejecting {{ club.name }}">
+          <button class="btn btn-outline" type="submit">Reject</button>
+        </form>
+      </div>
+    </section>
+  {% empty %}
+    <p class="muted">No applications waiting for review.</p>
+  {% endfor %}
+</div>
+{% endblock %}

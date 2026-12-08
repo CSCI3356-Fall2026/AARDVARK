@@ -12,7 +12,9 @@ class ClubMembershipInline(admin.TabularInline):
 
 @admin.register(Club)
 class ClubAdmin(admin.ModelAdmin):
-    list_display = ["name", "manager", "founded_year"]
+    list_display = ["name", "status", "manager", "applicant", "submitted_at"]
+    list_filter = ["status"]
+    readonly_fields = ["submitted_at", "reviewed_at", "reviewed_by"]
     search_fields = ["name"]
     prepopulated_fields = {"slug": ("name",)}
     autocomplete_fields = ["manager"]

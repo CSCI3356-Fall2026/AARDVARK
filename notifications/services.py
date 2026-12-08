@@ -30,6 +30,28 @@ def payload(notice,user):
         if not Event.objects.visible_to(user).filter(pk=notice.event_id).exists():return None
         text=f"{actor} RSVP’d to your event: {notice.event.title}."
         url=notice.event.get_absolute_url()
+    elif notice.kind=="club":
+        club=notice.club
+        if not club:return None
+        what=notice.key.split(":")[0]
+        if club.logo:photo=club.logo.url
+        if what=="club-approved":
+            if club.status!="published":return None
+            text=f"Your club {club.name} was approved and is now live."
+            url=reverse("clubs:detail",args=[club.slug])
+        elif what=="club-rejected":
+            if club.status!="rejected" or club.applicant_id!=user.pk:return None
+            text=f"Your application for {club.name} wasn't approved: {club.review_note}"
+            url=reverse("clubs:applications")
+        elif what=="club-officer":
+            if club.status!="pending" or club.officer_status!="waiting" or club.officer_email.lower()!=(user.email or "").lower():return None
+            text=f"{actor} listed you as an officer or advisor of {club.name}. Please confirm."
+            url=reverse("clubs:index")
+        elif what=="club-review":
+            if not user.is_staff or club.status!="pending":return None
+            text=f"{actor} applied to register {club.name}."
+            url=reverse("clubs:review")
+        else:return None
     elif notice.kind=="message":
         if notice.marketplace_id:
             old=notice.marketplace
@@ -49,7 +71,7 @@ def payload(notice,user):
 
 def inbox(user):
     result=[]
-    for notice in Notification.objects.filter(recipient=user).select_related('actor__profile','connection','event','marketplace'):
+    for notice in Notification.objects.filter(recipient=user).select_related('actor__profile','connection','event','marketplace','club'):
         item=payload(notice,user)
         if item:result.append(item)
     return result

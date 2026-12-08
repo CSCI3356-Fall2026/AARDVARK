@@ -1,0 +1,33 @@
+{% extends 'core/app_base.html' %}
+{% block page_header %}
+<header class="page-header">
+  <h1>{% if club %}Edit Application{% else %}Register a Club{% endif %}</h1>
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline" href="{% url 'clubs:applications' %}">Cancel</a>
+    <button class="btn btn-gold" type="submit" form="club-form">Submit for Review</button>
+  </div>
+</header>
+{% endblock %}
+{% block content %}
+<div class="browse-content edit-club">
+  <p class="muted mb-4">Everything above "For reviewers" appears on your club's page once it's approved. Our team checks each application before it's published.</p>
+  {% if club.review_note %}<div class="alert alert-warning py-2">Why it wasn't approved: {{ club.review_note }}</div>{% endif %}
+  {% if form.non_field_errors %}<div class="alert alert-danger py-2">{{ form.non_field_errors }}</div>{% endif %}
+
+  <form id="club-form" method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    {% for field in form %}
+      {% if field.name == "applicant_role" %}<h2 class="eyebrow mt-4">For reviewers — not shown publicly</h2>{% endif %}
+      <div class="edit-field">
+        <label class="eyebrow" for="{{ field.id_for_label }}">
+          {{ field.label }}{% if not field.field.required %} <span>— optional</span>{% endif %}
+        </label>
+        {% if field.name == "logo" and club.logo %}<img class="current-logo" src="{{ club.logo.url }}" alt="Current logo">{% endif %}
+        {{ field }}
+        {% if field.help_text %}<p class="muted mt-1">{{ field.help_text }}</p>{% endif %}
+        {% for error in field.errors %}<p class="text-danger small mt-1">{{ error }}</p>{% endfor %}
+      </div>
+    {% endfor %}
+  </form>
+</div>
+{% endblock %}

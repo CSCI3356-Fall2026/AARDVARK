@@ -49,7 +49,7 @@ def display_name(user):
 def user_clubs(user):
     """Lists every club and title within the club this user belongs to."""
     memberships = (
-        ClubMembership.objects.filter(user=user)
+        ClubMembership.objects.filter(user=user, club__status="published")
         .select_related("club", "role")
         .order_by("club__name")
     )

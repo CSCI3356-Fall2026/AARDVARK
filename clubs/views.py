@@ -12,10 +12,12 @@ from django.urls import reverse
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from frontend.views import _page
-from .forms import ClubForm
+from django.utils import timezone
+from .forms import ClubApplicationForm, ClubForm
 from .models import Club, ClubMembership, ClubRole
 from events.models import Event
 from messaging.models import Conversation
+from notifications.services import notify
 
 User = get_user_model()
 # Create your views here.
@@ -24,7 +26,7 @@ def _display_name(user):
 
 def _my_clubs_rail(user, current=None):
     """The list of clubs this user is a part of."""
-    clubs = Club.objects.filter(Q(memberships__user=user) | Q(manager=user)).distinct().order_by("name")
+    clubs = Club.objects.published().filter(Q(memberships__user=user) | Q(manager=user)).distinct().order_by("name")
     return [
         {
             "name": club.name,
@@ -37,7 +39,7 @@ def _my_clubs_rail(user, current=None):
 
 def _get_managed_club(request, slug):
     """The club if the current user manages it; otherwise 403 Forbidden."""
-    club = get_object_or_404(Club, slug=slug)
+    club = get_object_or_404(Club.objects.published(), slug=slug)
     if not club.is_manager(request.user):
         raise PermissionDenied
     return club
@@ -63,14 +65,17 @@ def _manage_url(club, query=""):
 @require_GET
 def index(request):
     """Automatically display the user's first club, or empty state if there are none."""
-    first = Club.objects.filter(Q(memberships__user=request.user) | Q(manager=request.user)).distinct().order_by("name").first()
+    first = Club.objects.published().filter(Q(memberships__user=request.user) | Q(manager=request.user)).distinct().order_by("name").first()
     if first:
         return redirect("clubs:detail", slug=first.slug)
-    return _page(request, "clubs/index.html", "Clubs", "clubs", groups=[], club=None)
-
+    return _page(request, "clubs/index.html", "Clubs", "clubs", groups=[], club=None,
+                 pending_review_count=_pending_review_count(request.user),
+                 officer_requests=_officer_requests(request.user))
 @require_GET
 def detail(request, slug):
     club = get_object_or_404(Club, slug=slug)
+    if not club.can_view(request.user):
+        raise Http404
     is_member = ClubMembership.objects.filter(club=club, user=request.user).exists()
     officers = [
         (_display_name(m.user), m.role.name)
@@ -85,11 +90,13 @@ def detail(request, slug):
                  officers=officers,
                  is_member=is_member,
                  is_manager=club.is_manager(request.user),
-                 upcoming_events=Event.objects.visible_to(request.user).filter(club=club).upcoming())
+                 upcoming_events=Event.objects.visible_to(request.user).filter(club=club).upcoming(),
+                 pending_review_count=_pending_review_count(request.user),
+                 officer_requests=_officer_requests(request.user))
 
 @require_POST
 def leave(request, slug):
-    club = get_object_or_404(Club, slug=slug)
+    club = get_object_or_404(Club.objects.published(), slug=slug)
     if club.is_manager(request.user):
         messages.error(request, "Transfer ownership before leaving the club.")
         return redirect("clubs:detail", slug=club.slug)
@@ -102,7 +109,7 @@ def leave(request, slug):
 def browse(request):
     """Every club on campus, optionally filtered by a search term."""
     query = request.GET.get("q", "").strip()[:100]
-    clubs = Club.objects.annotate(member_count=Count("memberships")).order_by("name")
+    clubs = Club.objects.published().annotate(member_count=Count("memberships")).order_by("name")
     if query:
         clubs = clubs.filter(Q(name__icontains=query) | Q(description__icontains=query))
     my_club_ids = set(
@@ -236,7 +243,7 @@ def transfer(request, slug):
 @require_GET
 def group_chat(request, slug):
     """Open this club's group chat in Messages, creating it the first time."""
-    club = get_object_or_404(Club, slug=slug)
+    club = get_object_or_404(Club.objects.published(), slug=slug)
     is_member = club.memberships.filter(user=request.user).exists()
     if not (is_member or club.is_manager(request.user)):
         messages.error(request, "Only club members can use the club's group chat.")
@@ -244,3 +251,149 @@ def group_chat(request, slug):
     chat, _ = Conversation.objects.get_or_create(
         club=club, defaults={"kind": "clubs", "name": club.name})
     return redirect(chat)
+
+def _submit(club, user):
+    """Mark an application as submitted for review."""
+    club.status = Club.Status.PENDING
+    club.applicant = user
+    club.manager = None
+    club.submitted_at = timezone.now()
+    club.review_note = ""
+    club.officer_status = Club.OfficerStatus.WAITING if club.officer_email else Club.OfficerStatus.NONE
+    club.save()
+    if club.officer_email:
+        officer = User.objects.filter(email__iexact=club.officer_email, is_active=True).first()
+        if officer:
+            notify(officer.pk, user.pk, "club", f"club-officer:{club.pk}", club=club)
+    for staff_id in User.objects.filter(is_staff=True, is_active=True).values_list("pk", flat=True):
+        notify(staff_id, user.pk, "club", f"club-review:{club.pk}", club=club)
+
+
+def _has_pending(user):
+    return Club.objects.filter(applicant=user, status=Club.Status.PENDING).exists()
+
+
+@require_http_methods(["GET", "POST"])
+def apply(request):
+    if _has_pending(request.user):
+        messages.info(request, "You already have an application under review. You can submit another once it's decided.")
+        return redirect("clubs:applications")
+    form = ClubApplicationForm(request.POST or None, request.FILES or None, user=request.user)
+    if request.method == "POST" and form.is_valid():
+        club = form.save(commit=False)
+        _submit(club, request.user)
+        messages.success(request, f"Your application for {club.name} was submitted for review.")
+        return redirect("clubs:applications")
+    return _page(request, "clubs/apply.html", "Register a Club", "clubs", form=form, club=None)
+
+
+@require_GET
+def applications(request):
+    apps = Club.objects.filter(applicant=request.user).order_by("-submitted_at")
+    return _page(request, "clubs/applications.html", "My Club Applications", "clubs", applications=apps)
+
+
+@require_http_methods(["GET", "POST"])
+def reapply(request, slug):
+    club = get_object_or_404(Club, slug=slug, applicant=request.user, status=Club.Status.REJECTED)
+    if _has_pending(request.user):
+        messages.info(request, "You already have an application under review.")
+        return redirect("clubs:applications")
+    form = ClubApplicationForm(request.POST or None, request.FILES or None,
+                               instance=Club.objects.get(pk=club.pk), user=request.user)
+    if request.method == "POST" and form.is_valid():
+        _submit(form.save(commit=False), request.user)
+        messages.success(request, f"Your application for {club.name} was resubmitted.")
+        return redirect("clubs:applications")
+    return _page(request, "clubs/apply.html", "Edit Application", "clubs", form=form, club=club)
+
+
+@require_POST
+def withdraw(request, slug):
+    club = get_object_or_404(Club, slug=slug, applicant=request.user,
+                             status__in=[Club.Status.PENDING, Club.Status.REJECTED])
+    name = club.name
+    if club.logo:
+        club.logo.delete(save=False)
+    club.delete()
+    messages.success(request, f"Withdrew your application for {name}.")
+    return redirect("clubs:applications")
+
+def _staff_only(request):
+    """Non-staff get an ordinary 'Page not found', so the page's existence isn't revealed."""
+    if not request.user.is_staff:
+        raise Http404
+
+
+def _pending_review_count(user):
+    return Club.objects.filter(status=Club.Status.PENDING).count() if user.is_staff else 0
+
+
+@require_GET
+def review(request):
+    _staff_only(request)
+    pending = Club.objects.filter(status=Club.Status.PENDING).select_related("applicant").order_by("submitted_at")
+    return _page(request, "clubs/review.html", "Review Clubs", "clubs", pending=pending)
+
+
+@require_POST
+def approve(request, slug):
+    _staff_only(request)
+    club = get_object_or_404(Club, slug=slug, status=Club.Status.PENDING)
+    if not club.applicant_id:
+        messages.error(request, f"{club.name}'s applicant no longer has an account, so it can't be approved.")
+        return redirect("clubs:review")
+    with transaction.atomic():
+        club.status = Club.Status.PUBLISHED
+        club.manager = club.applicant
+        club.review_note = ""
+        club.reviewed_at = timezone.now()
+        club.reviewed_by = request.user
+        club.save()
+        role, _ = ClubRole.objects.get_or_create(club=club, name=club.applicant_role or "Founder", defaults={"order": 1})
+        membership, _ = ClubMembership.objects.get_or_create(club=club, user_id=club.applicant_id)
+        membership.role = role
+        membership.save(update_fields=["role"])
+    notify(club.applicant_id, request.user.pk, "club", f"club-approved:{club.pk}", club=club)
+    messages.success(request, f"Approved {club.name}. It's now live.")
+    return redirect("clubs:review")
+
+
+@require_POST
+def reject(request, slug):
+    _staff_only(request)
+    club = get_object_or_404(Club, slug=slug, status=Club.Status.PENDING)
+    note = request.POST.get("review_note", "").strip()[:1000]
+    if not note:
+        messages.error(request, "Give a reason so the applicant knows what to fix.")
+        return redirect("clubs:review")
+    club.status = Club.Status.REJECTED
+    club.review_note = note
+    club.reviewed_at = timezone.now()
+    club.reviewed_by = request.user
+    club.save(update_fields=["status", "review_note", "reviewed_at", "reviewed_by"])
+    if club.applicant_id:
+        notify(club.applicant_id, request.user.pk, "club", f"club-rejected:{club.pk}", club=club)
+    messages.success(request, f"Rejected {club.name}. The applicant will see your reason.")
+    return redirect("clubs:review")
+
+def _officer_requests(user):
+    """Pending applications that name this user as the second officer or advisor."""
+    if not user.email:
+        return Club.objects.none()
+    return (Club.objects.filter(status=Club.Status.PENDING, officer_status=Club.OfficerStatus.WAITING,
+                                officer_email__iexact=user.email)
+            .select_related("applicant"))
+
+
+@require_POST
+def confirm_officer(request, slug):
+    club = get_object_or_404(_officer_requests(request.user), slug=slug)
+    if request.POST.get("answer") == "yes":
+        club.officer_status = Club.OfficerStatus.CONFIRMED
+        messages.success(request, f"Thanks. You confirmed you're involved with {club.name}.")
+    else:
+        club.officer_status = Club.OfficerStatus.DECLINED
+        messages.info(request, f"Got it. We'll let the reviewers know you aren't involved with {club.name}.")
+    club.save(update_fields=["officer_status"])
+    return redirect("clubs:index")
