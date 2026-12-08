@@ -224,6 +224,7 @@ def _search_card(key, obj, mine):
 def search(request):
     """One search box across BC Social, grouped by type, with a tab for each type."""
     query = request.GET.get("q", "").strip()[:100]
+    find_connection = request.GET.get("scope") == "connections"
     active_type = request.GET.get("type", "all")
     groups = []
     if query:
@@ -233,14 +234,17 @@ def search(request):
             "clubs": set(ClubMembership.objects.filter(user=request.user).values_list("club_id", flat=True)),
             "communities": set(CommunityMembership.objects.filter(user=request.user).values_list("community_id", flat=True)),
         }
-        for key, label, icon, results in _search_querysets(request.user, query):
+        sources = [("students", "Students", "communities", _search_students(query).exclude(pk=request.user.pk))] if find_connection else _search_querysets(request.user, query)
+        for key, label, icon, results in sources:
             count = results.count()
             if count:
                 groups.append({"key": key, "label": label, "icon": icon, "count": count, "results": results})
         if active_type not in {group["key"] for group in groups}:
             active_type = "all"
         for group in groups:
-            if active_type == "all":
+            if find_connection:
+                limit = SEARCH_TYPE_LIMIT
+            elif active_type == "all":
                 limit = SEARCH_ALL_LIMIT
             elif group["key"] == active_type:
                 limit = SEARCH_TYPE_LIMIT
@@ -248,6 +252,6 @@ def search(request):
                 limit = 0
             group["items"] = [_search_card(group["key"], obj, mine) for obj in group.pop("results")[:limit]]
             group["more"] = active_type == "all" and group["count"] > limit
-            group["truncated"] = group["key"] == active_type and group["count"] > limit
+            group["truncated"] = (find_connection or group["key"] == active_type) and group["count"] > limit
     return _page(request, "core/search.html", "Search", "search", query=query, groups=groups,
-                 active_type=active_type, total=sum(group["count"] for group in groups))
+                 find_connection=find_connection, active_type=active_type, total=sum(group["count"] for group in groups))

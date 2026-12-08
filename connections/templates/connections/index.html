@@ -5,7 +5,7 @@
 {% block page_header %}
   <header class="page-header">
     <h1>Connections</h1>
-    <a class="btn btn-gold" href="#suggested">+ New Connection</a>
+    <a class="btn btn-gold" href="{% url 'search' %}?scope=connections">+ New Connection</a>
   </header>
 {% endblock %}
 {% block content %}
