@@ -29,3 +29,17 @@ class HuntPageTests(TestCase):
         Player.objects.create(user=self.user, lifetime_points=100)
         self.assertContains(self.client.get(reverse('geocache:leaderboard')), '100 points')
         self.assertContains(self.client.get(reverse('geocache:leaderboard'), {'period': 'week'}), 'No catches yet this week.')
+
+    def test_equipped_rewards_render_on_own_and_student_profiles(self):
+        from .models import OwnedCosmetic
+        frame = Cosmetic.objects.create(kind='frame', slug='review-frame', name='Review frame', price=1, css_class='frame-gold')
+        banner = Cosmetic.objects.create(kind='banner', slug='review-banner', name='Review banner', price=1, css_class='banner-maroon')
+        badge = Cosmetic.objects.create(kind='badge', slug='review-badge', name='Review badge', price=1, glyph='★')
+        Player.objects.create(user=self.user, points=42, equipped_frame=frame, equipped_banner=banner)
+        OwnedCosmetic.objects.create(user=self.user, cosmetic=badge, showcased=True)
+        for url in (reverse('accounts:profile'), reverse('accounts:student', args=[self.user.pk])):
+            with self.subTest(url=url):
+                response = self.client.get(url)
+                self.assertContains(response, 'flair-photo frame-gold')
+                self.assertContains(response, 'flair-banner banner-maroon')
+                self.assertContains(response, 'Review badge')
