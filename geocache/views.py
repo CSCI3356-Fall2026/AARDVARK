@@ -132,4 +132,3 @@ def leaderboard(request):
         row["photo_url"] = profile.photo.url if profile and profile.photo else ""
     return _page(request, "geocache/leaderboard.html", "Leaderboard", SECTION, rows=rows, period=period,
                  me=services.player_for(request.user))
-    

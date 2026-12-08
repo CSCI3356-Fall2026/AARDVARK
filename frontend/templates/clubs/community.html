@@ -18,10 +18,11 @@
         {% if community.logo %}<img class="community-photo" src="{{ community.logo.url }}" alt="{{ community.name }}">{% endif %}
     <div>
       <h2>{{ community.name }}</h2>
+      {% if is_manager %}<span class="chip chip-gold">Owner</span>{% endif %}
       <p class="muted">{{ member_count }} BC student{{ member_count|pluralize }}</p>
     </div>
     <div class="ms-auto d-flex gap-2">
-      {% if is_member %}
+      {% if is_member or is_manager %}
         <a class="btn btn-gold" href="{% url 'communities:chat' community.slug %}">Open Group Chat</a>
         {% if is_manager %}
           <a class="btn btn-outline" href="{% url 'communities:edit' community.slug %}">Edit Community</a>

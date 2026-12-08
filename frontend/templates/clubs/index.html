@@ -15,6 +15,7 @@
     {% if club.logo %}<img src="{{ club.logo.url }}" alt="{{ club.name }}">{% endif %}
     <div>
       <h2>{{ club.name }}</h2>
+      {% if is_manager %}<span class="chip chip-gold">Owner</span>{% endif %}
       <p class="muted">{{ member_count }} member{{ member_count|pluralize }}{% if club.founded_year %} · Founded {{ club.founded_year }}{% endif %}</p>
     </div>
     <div class="ms-auto d-flex gap-2">

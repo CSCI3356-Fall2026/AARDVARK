@@ -18,7 +18,7 @@ from .models import Catch, Cosmetic, OwnedCosmetic, Player, Spawn
 
 
 class GameError(Exception):
-    # A rule was broken. `code` is for the front end, `message` is for the player 
+    # A rule was broken. `code` is for the front end, `message` is for the player
     status = 400
 
     def __init__(self, code, message, status=None, **extra):
@@ -55,7 +55,7 @@ def _check_speed(player, lat, lng, accuracy, now):
 
     # Both readings could be off by their accuracy, so that much of the jump doesn't count
     # (Readings rougher than MAX_ACCURACY_M are never stored, so the slack stays small)
-    
+
     if player.last_seen_at is None or player.last_lat is None:
         return
     elapsed = max((now - player.last_seen_at).total_seconds(), 1)

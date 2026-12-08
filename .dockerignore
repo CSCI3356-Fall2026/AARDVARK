@@ -1,0 +1,33 @@
+# Allow only application source; also applies to direct docker builds.
+**
+!Dockerfile
+!requirements.txt
+!LICENSE
+!manage.py
+!gunicorn.conf.py
+!start.sh
+!bcsocial/**
+!accounts/**
+!frontend/**
+!mediafiles/**
+!notifications/**
+!messaging/**
+!events/**
+!marketplace/**
+!connections/**
+!clubs/**
+!communities/**
+!news/**
+!lostfound/**
+!geocache/**
+!scripts/**
+# Re-exclude sensitive/local material after the application allowlist.
+**/.env*
+**/*.sqlite3*
+**/__pycache__/**
+**/*.pyc
+**/*.log
+accounts/dev_login.py
+accounts/test_dev_login.py
+accounts/management/commands/create_local_test_student.py
+frontend/templates/accounts/local_login.html

@@ -1,3 +1,5 @@
+from accounts.discovery import completed_students
+from accounts.templatetags.profile_tags import initials
 """GET-only prototype pages; feature templates keep stable, feature-owned paths."""
 from django.contrib.auth.decorators import login_not_required
 from django.shortcuts import redirect, render
@@ -140,8 +142,8 @@ def message_individual(request):
 def message_club(request):
     return _page(request, "messaging/club.html", "CS Club — Fall Hackathon", "messages", conversation=samples.CONVERSATIONS["club"])
 
-SEARCH_ALL_LIMIT = 6     
-SEARCH_TYPE_LIMIT = 30   
+SEARCH_ALL_LIMIT = 6
+SEARCH_TYPE_LIMIT = 30
 
 
 def _text_match(query, *fields):
@@ -154,7 +156,7 @@ def _text_match(query, *fields):
 
 def _search_students(query):
     """Every word must match the student's name, a major, minor or interest, class year or school."""
-    people = get_user_model().objects.filter(is_active=True)
+    people = completed_students()
     for word in query.split()[:5]:
         lowered = word.lower()
         match = _text_match(word, "first_name", "last_name", "profile__majors__name",
@@ -195,14 +197,14 @@ def _search_card(key, obj, mine):
     """How one result is shown: title, detail line, picture, link and tags."""
     if key == "students":
         profile = getattr(obj, "profile", None)
-        return {"title": obj.get_full_name() or obj.email, "meta": _profile_line(obj),
+        return {"title": obj.get_full_name() or obj.email, "initials": initials(obj), "meta": _profile_line(obj),
                 "image": profile.photo.url if profile and profile.photo else "", "href": f"/profile/{obj.pk}/"}
     if key in ("clubs", "communities"):
         url_name = "clubs:detail" if key == "clubs" else "communities:detail"
         noun = "member" if key == "clubs" else "BC student"
         return {"title": obj.name, "meta": f"{obj.member_count} {noun}{'' if obj.member_count == 1 else 's'}",
                 "image": obj.logo.url if obj.logo else "", "href": reverse(url_name, args=[obj.slug]),
-                "tags": ["Member"] if obj.pk in mine[key] else []}
+                "tags": ["Owner"] if obj.pk in mine.get("owned_" + key, set()) else ["Member"] if obj.pk in mine[key] else []}
     if key == "events":
         when = timezone.localtime(obj.starts_at).strftime("%a, %b %d · %I:%M %p")
         return {"title": obj.title, "meta": f"{when} · {obj.location}", "image": obj.photo.url if obj.photo else "",
@@ -226,6 +228,8 @@ def search(request):
     groups = []
     if query:
         mine = {
+            "owned_clubs": set(Club.objects.filter(manager=request.user).values_list("pk", flat=True)),
+            "owned_communities": set(Community.objects.filter(manager=request.user).values_list("pk", flat=True)),
             "clubs": set(ClubMembership.objects.filter(user=request.user).values_list("club_id", flat=True)),
             "communities": set(CommunityMembership.objects.filter(user=request.user).values_list("community_id", flat=True)),
         }

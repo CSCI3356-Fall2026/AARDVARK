@@ -2,6 +2,7 @@
 
 Each source is fetched on its own, so one site being down never stops the others.
 """
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import html
 import logging
 import re
@@ -12,16 +13,17 @@ from urllib.parse import urljoin, urlsplit
 
 import requests
 from django.utils import timezone
+from django.db import DatabaseError
 
 from .models import Article, Topic
 from .sources import SOURCES
 
 log = logging.getLogger(__name__)
 
-TIMEOUT = 10
+TIMEOUT = (3.05, 6)
 HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; BCSocialNews/1.0)"}
 # Pages opened per source per refresh to find a missing picture or headline.
-PAGE_LOOKUPS_PER_SOURCE = 12
+PAGE_LOOKUPS_PER_SOURCE = 2
 
 NS = {
     "atom": "http://www.w3.org/2005/Atom",
@@ -277,7 +279,30 @@ def read_bc_news(source):
     return stories
 
 
-READERS = {"rss": read_feed, "google_news": read_google_news, "bc_news": read_bc_news}
+def read_gavel(source):
+    """The publisher moved from WordPress RSS to server-rendered article cards."""
+    page = get(source["url"]).text
+    stories, seen = [], set()
+    for match in re.finditer(r'<a\b[^>]*href=["\'](/articles/[^"\']+)["\'][^>]*>(.*?)</a>', page, re.S | re.I):
+        url = urljoin(source["url"], html.unescape(match.group(1)))
+        if url in seen:
+            continue
+        block = match.group(2)
+        title = re.search(r'<h[23]\b[^>]*>(.*?)</h[23]>', block, re.S | re.I)
+        if not title:
+            continue
+        seen.add(url)
+        date = re.search(r'<time\b[^>]*datetime=["\']([^"\']+)', block, re.I)
+        image = first_image(block)
+        stories.append({"title": clean_text(title.group(1)), "url": url,
+                        "image": urljoin(source["url"], image) if image else "",
+                        "published": parse_date(date.group(1)) if date else None})
+    if not stories:
+        raise ValueError("The Gavel returned no recognizable article cards")
+    return stories[:24]
+
+
+READERS = {"rss": read_feed, "google_news": read_google_news, "bc_news": read_bc_news, "gavel": read_gavel}
 
 
 # ---------------------------------------------------------------- saving
@@ -326,10 +351,14 @@ def save_stories(source, stories):
 def refresh(sources=SOURCES):
     """Fetch every source. Returns {source key: number added, or the error message}."""
     results = {}
-    for source in sources:
-        try:
-            results[source["key"]] = save_stories(source, READERS[source["kind"]](source))
-        except (requests.RequestException, ET.ParseError, ValueError) as error:
-            log.warning("News source %s failed: %s", source["key"], error)
-            results[source["key"]] = f"failed: {error}"
+    # Only network reading is concurrent; database writes stay on this thread.
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        pending = {pool.submit(READERS[source["kind"]], source): source for source in sources}
+        for future in as_completed(pending):
+            source = pending[future]
+            try:
+                results[source["key"]] = save_stories(source, future.result())
+            except (requests.RequestException, ET.ParseError, ValueError, DatabaseError) as error:
+                log.warning("News source %s failed: %s", source["key"], error)
+                results[source["key"]] = f"failed: {error}"
     return results

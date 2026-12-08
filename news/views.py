@@ -6,7 +6,7 @@ from django.views.decorators.http import require_GET
 
 from frontend.views import _page
 from .models import Article, Topic, age_label
-from .refresh import is_refreshing, last_refreshed, refresh_if_stale
+from .refresh import is_refreshing, last_refreshed, refresh_if_stale, refresh_failed
 from .sources import SOURCES, SOURCES_BY_KEY
 
 PER_PAGE = 18
@@ -55,5 +55,5 @@ def index(request):
         previous_url=link(page=page.previous_page_number()) if page.has_previous() else "",
         next_url=link(page=page.next_page_number()) if page.has_next() else "",
         filtered=bool(query or topic or source), has_any=Article.objects.exists(),
-        refreshing=is_refreshing(), last_checked=age_label(last_refreshed()) if last_refreshed() else "",
+        refreshing=is_refreshing(), refresh_failed=refresh_failed(), last_checked=age_label(last_refreshed()) if last_refreshed() else "",
     )

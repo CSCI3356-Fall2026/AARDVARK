@@ -1,9 +1,10 @@
+{% load profile_tags %}
 {# One person in a tab. Expects `row` (built in connection_views.build_rows) and `tab`. #}
 <div class="person-row">
   {% if row.photo_url %}
     <img class="avatar" src="{{ row.photo_url }}" alt="">
   {% else %}
-    <span class="avatar avatar-blank"></span>
+    <span class="avatar avatar-initials" aria-label="{{ row.name }}">{{ row.person|initials }}</span>
   {% endif %}
   <span class="person-name">
     <a href="{% url 'accounts:student' row.person.pk %}">{{ row.name }}{% if row.year %} '{{ row.year|slice:"-2:" }}{% endif %}</a>

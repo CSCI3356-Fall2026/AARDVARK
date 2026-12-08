@@ -63,3 +63,7 @@ class CommunityMembership(models.Model):
 
     def __str__(self):
         return f"{self.user} in {self.community}"
+
+    @property
+    def title(self):
+        return "Owner" if self.community.manager_id == self.user_id else "Member"

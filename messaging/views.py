@@ -1,3 +1,4 @@
+from accounts.discovery import completed_students
 from uuid import uuid4
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
@@ -13,12 +14,14 @@ from . import unified
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.views.decorators.http import require_http_methods
+from connections.permissions import connected
 from . import services
+from accounts.templatetags.profile_tags import initials
 
 
 def person(user):
     profile = getattr(user, "profile", None)
-    return {"id": user.pk, "name": user.get_full_name() or user.username,
+    return {"id": user.pk, "initials": initials(user), "name": user.get_full_name() or user.username,
             "photo": profile.photo.url if profile and profile.photo else "",
             "profile_url": f"/profile/{user.pk}/"}
 
@@ -86,14 +89,17 @@ def render_inbox(request, pk=None, forced_tab=None, bound_form=None):
     selected_tab=forced_tab or tab_for(request)
     users = []
     if query:
-        users = [person(u) for u in get_user_model().objects.filter(is_active=True).exclude(pk=request.user.pk).filter(
+        from connections.permissions import connected_ids
+        users = [person(u) for u in completed_students().filter(pk__in=connected_ids(request.user)).exclude(pk=request.user.pk).filter(
             Q(first_name__icontains=query) | Q(last_name__icontains=query) | Q(username__icontains=query)).select_related("profile")[:20]]
     for student in users:
         existing=Conversation.objects.filter(kind="direct").filter(Q(first=request.user,second_id=student["id"])|Q(second=request.user,first_id=student["id"])).first()
         student["conversation_url"]=existing.get_absolute_url() if existing else ""
+    from connections.permissions import connected
+    can_send = not active or active.kind != "direct" or connected(request.user,services.other_user(active,request.user))
     recipient=person(services.other_user(active,request.user)) if active and active.kind=="direct" else {"name":unified.name(active,request.user),"photo":"","profile_url":"#"} if active else None
     return render(request, "direct/inbox.html", {"title": "Messages", "section": "messages",
-        "emojis":EMOJIS, "active": active, "recipient": recipient, "tab":selected_tab, "tabs":[("all","All"),("direct","Direct"),("marketplace","Marketplace"),("clubs","Clubs"),("groups","Groups")], "can_manage":unified.can_manage(active,request.user) if active else False,
+        "can_send":can_send, "emojis":EMOJIS, "active": active, "recipient": recipient, "tab":selected_tab, "tabs":[("all","All"),("direct","Direct"),("marketplace","Marketplace"),("clubs","Clubs"),("groups","Groups")], "can_manage":unified.can_manage(active,request.user) if active else False,
         "history": [message_data(m, request.user) for m in history], "rows": sidebar(request.user, query, selected_tab),
         "query": query, "users": users, "form": bound_form or MessageForm(initial={"client_id": uuid4()}),
         "has_older": bool(history and active.messages.filter(pk__lt=history[0].pk).exists())})
@@ -102,7 +108,7 @@ def render_inbox(request, pk=None, forced_tab=None, bound_form=None):
 @login_required
 @require_POST
 def start(request, user_id):
-    recipient = get_object_or_404(get_user_model(), pk=user_id, is_active=True)
+    recipient = get_object_or_404(completed_students(), pk=user_id)
     return redirect(services.start_conversation(request.user, recipient))
 
 
@@ -139,7 +145,7 @@ def history(request, pk):
     changed=messages.filter(pk__in=loaded)
     hidden=list(conversation.messages.filter(pk__in=loaded,hidden_for=request.user).values_list("pk",flat=True))
     return JsonResponse({"messages": [message_data(m, request.user) for m in batch],
-                         "changed":[message_data(m,request.user) for m in changed], "hidden":hidden,
+                         "changed":[message_data(m,request.user) for m in changed], "hidden":hidden, "can_send":conversation.kind!="direct" or connected(request.user,services.other_user(conversation,request.user)),
                          "has_older": bool(batch and messages.filter(pk__lt=batch[0].pk).exists()),
                          "has_more": bool(batch and messages.filter(pk__gt=batch[-1].pk).exists())})
 
@@ -214,7 +220,7 @@ def group_create(request):
     from django import forms
     class GroupForm(forms.Form):
         name=forms.CharField(max_length=150)
-        members=forms.ModelMultipleChoiceField(queryset=get_user_model().objects.filter(is_active=True).exclude(pk=request.user.pk),widget=forms.CheckboxSelectMultiple)
+        members=forms.ModelMultipleChoiceField(queryset=completed_students().exclude(pk=request.user.pk),widget=forms.CheckboxSelectMultiple)
     form=GroupForm(request.POST if request.method=="POST" else None)
     if request.method=="POST" and form.is_valid():
         with transaction.atomic():
@@ -235,8 +241,8 @@ def manage(request,pk):
     if chat.community_id:return redirect("/community/"+chat.community.slug+"/")
     class MembersForm(forms.Form):
         name=forms.CharField(max_length=150)
-        members=forms.ModelMultipleChoiceField(queryset=get_user_model().objects.filter(is_active=True),widget=forms.CheckboxSelectMultiple)
-        admins=forms.ModelMultipleChoiceField(queryset=get_user_model().objects.filter(is_active=True),widget=forms.CheckboxSelectMultiple)
+        members=forms.ModelMultipleChoiceField(queryset=completed_students(),widget=forms.CheckboxSelectMultiple)
+        admins=forms.ModelMultipleChoiceField(queryset=completed_students(),widget=forms.CheckboxSelectMultiple)
         def clean(self):
             data=super().clean()
             if data.get("members") is not None and data.get("admins") is not None:
@@ -250,7 +256,7 @@ def manage(request,pk):
             if not unified.can_manage(chat,request.user):raise PermissionDenied
             chat.name=form.cleaned_data["name"];chat.save(update_fields=["name"])
             members=form.cleaned_data["members"];admins=set(form.cleaned_data["admins"].values_list("pk",flat=True))
-            chat.memberships.exclude(user__in=members).delete()
+            chat.memberships.filter(user_id__in=completed_students().values("pk")).exclude(user__in=members).delete()
             for user in members:Membership.objects.update_or_create(conversation=chat,user=user,defaults={"admin":user.pk in admins})
         return redirect("messaging:inbox")
     return render(request,"direct/manage.html",{"title":"Manage group","section":"messages","form":form})

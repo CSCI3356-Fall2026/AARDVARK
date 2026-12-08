@@ -1,0 +1,36 @@
+{% extends 'core/app_base.html' %}
+{% block content %}
+<div class="browse-content">
+  <div class="d-flex flex-wrap align-items-center gap-3 mb-4">
+    <a class="btn btn-outline-maroon" href="{% url 'geocache:play' %}">← Campus Hunt</a>
+    <a class="btn btn-outline-maroon" href="{% url 'geocache:leaderboard' %}">Leaderboard</a>
+    <strong class="ms-auto">{{ player.points }} points available</strong>
+  </div>
+  {% for message in messages %}<p class="alert alert-info" role="status">{{ message }}</p>{% endfor %}
+  {% for section in sections %}
+  <section class="mb-4" aria-labelledby="shop-{{ section.kind }}">
+    <h2 id="shop-{{ section.kind }}" class="mb-3">{{ section.label }}</h2>
+    <div class="card-grid">
+      {% for entry in section.items %}
+      <article class="listing-card">
+        <div class="card-caption">
+          <h3>{{ entry.item.glyph }} {{ entry.item.name }}</h3>
+          <p class="muted">{{ entry.item.description }}</p>
+          <p class="mt-2 mb-3"><strong>{{ entry.item.price }} points</strong></p>
+          {% if entry.owned %}
+            {% if entry.equipped %}
+            <form method="post" action="{% url 'geocache:unequip' %}">{% csrf_token %}<input type="hidden" name="cosmetic_id" value="{{ entry.item.pk }}"><button class="btn btn-outline-maroon">Unequip</button></form>
+            {% else %}
+            <form method="post" action="{% url 'geocache:equip' %}">{% csrf_token %}<input type="hidden" name="cosmetic_id" value="{{ entry.item.pk }}"><button class="btn btn-outline-maroon">Equip</button></form>
+            {% endif %}
+          {% else %}
+          <form method="post" action="{% url 'geocache:buy' %}">{% csrf_token %}<input type="hidden" name="cosmetic_id" value="{{ entry.item.pk }}"><button class="btn btn-gold" {% if not entry.affordable %}disabled{% endif %}>{% if entry.affordable %}Buy{% else %}Not enough points{% endif %}</button></form>
+          {% endif %}
+        </div>
+      </article>
+      {% empty %}<p class="muted">No items available.</p>{% endfor %}
+    </div>
+  </section>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,3 +1,4 @@
+from accounts.test_utils import complete_student
 from datetime import timedelta
 from unittest.mock import patch
 
@@ -20,6 +21,7 @@ class EventTests(TestCase):
         for user in (cls.owner, cls.student):
             profile = Profile.objects.create(user=user, class_year=2027)
             profile.majors.add(major)
+            complete_student(profile.user)
 
     def setUp(self):
         self.client.force_login(self.owner)

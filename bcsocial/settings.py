@@ -6,9 +6,12 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-load_dotenv(BASE_DIR / ".env")
+if os.environ.get("DJANGO_SETTINGS_MODULE") not in {"bcsocial.settings_production", "bcsocial.settings_build"}:
+    load_dotenv(BASE_DIR / ".env")
 SECRET_KEY = "local-development-only-bcsocial-prototype"
 DEBUG = True
+# Opt in per local process; never enabled by default.
+LOCAL_TEST_LOGIN_ENABLED = os.environ.get("BC_SOCIAL_DEV_LOGIN") == "1"
 ALLOWED_HOSTS = ["localhost", "127.0.0.1", "[::1]"]
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -23,6 +26,7 @@ INSTALLED_APPS = [
     "allauth.socialaccount.providers.google",
     "frontend.apps.FrontendConfig",
     "accounts",
+    "mediafiles.apps.MediaFilesConfig",
     "notifications.apps.NotificationsConfig",
     "messaging.apps.MessagingConfig",
     "events.apps.EventsConfig",
@@ -35,6 +39,7 @@ INSTALLED_APPS = [
     "geocache.apps.GeocacheConfig",
 ]
 MIDDLEWARE = [
+    "mediafiles.middleware.MediaLimitMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -111,3 +116,7 @@ MEDIA_ROOT = BASE_DIR / "media"
 # Off while running tests so tests never reach the internet.
 NEWS_AUTO_REFRESH = "test" not in sys.argv
 NEWS_REFRESH_MINUTES = 30
+
+# Optional local tooling is intentionally not included in the release.
+if DEBUG and LOCAL_TEST_LOGIN_ENABLED:
+    AUTHENTICATION_BACKENDS.append("accounts.dev_login.LocalTestBackend")

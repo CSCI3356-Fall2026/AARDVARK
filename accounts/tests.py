@@ -22,7 +22,7 @@ class ProfileIntegrationTests(TestCase):
         response = self.client.get("/profile/edit/")
         self.assertTemplateUsed(response, "accounts/profile_edit.html")
         self.assertTemplateUsed(response, "core/base.html")
-        self.assertContains(response, '/static/core/css/styles.css?v=theme-7')
+        self.assertContains(response, '/static/core/css/styles.css?v=theme-8')
         self.assertContains(response, '/static/vendor/bootstrap/bootstrap.min.css')
         for field in ('id="profile-form"', 'name="photo"', 'name="class_year"',
                       'id="add-major"', 'id="interest-tags"', 'id="id_photo"', 'for="id_photo"'):
@@ -33,11 +33,11 @@ class ProfileIntegrationTests(TestCase):
         Image.new("RGB", (20, 20), "white").save(image, format="PNG")
         with TemporaryDirectory() as media, override_settings(MEDIA_ROOT=media):
             response = self.client.post("/profile/edit/", {
-                "class_year": "2027", "majors": ["Computer Science"],
+                "first_name": "Profile", "last_name": "Student", "primary_major": "Computer Science", "class_year": "2027", "majors": ["Computer Science"],
                 "interests": ["Music", "Cycling"], "bio": "Student profile",
                 "photo": SimpleUploadedFile("photo.png", image.getvalue(), content_type="image/png"),
             })
-            self.assertRedirects(response, "/profile/")
+            self.assertRedirects(response, "/home/")
             profile = Profile.objects.get(user=self.user)
             self.assertTrue(profile.is_complete)
             self.assertTrue(profile.photo.storage.exists(profile.photo.name))
@@ -48,7 +48,7 @@ class ProfileIntegrationTests(TestCase):
                 self.assertEqual(self.client.get(url).status_code, 200, url)
 
     def test_invalid_completion_keeps_user_on_edit_page(self):
-        response = self.client.post("/profile/edit/", {"class_year": "2027", "majors": ["Invalid major"]})
+        response = self.client.post("/profile/edit/", {"first_name": "Profile", "last_name": "Student", "primary_major": "Computer Science", "class_year": "2027", "majors": ["Invalid major"]})
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Only official BC majors and minors are allowed.")
         self.assertFalse(Profile.objects.get(user=self.user).is_complete)
@@ -56,12 +56,12 @@ class ProfileIntegrationTests(TestCase):
 
     def test_minors_school_pronouns_saved_and_shown(self):
         response = self.client.post("/profile/edit/", {
-            "class_year": "2032", "majors": ["Computer Science"], "minors": ["Economics", "Computer Science", "Fake"],
+            "first_name": "Profile", "last_name": "Student", "primary_major": "Computer Science", "class_year": "2032", "majors": ["Computer Science"], "minors": ["Economics", "Computer Science", "Fake"],
             "school": "csom", "pronouns": "  they/them ",
         })
         self.assertContains(response, "Only official BC majors and minors are allowed.")
         self.client.post("/profile/edit/", {
-            "class_year": "2032", "majors": ["Computer Science"], "minors": ["Economics", "Computer Science"],
+            "first_name": "Profile", "last_name": "Student", "primary_major": "Computer Science", "class_year": "2032", "majors": ["Computer Science"], "minors": ["Economics", "Computer Science"],
             "school": "csom", "pronouns": "  they/them ",
         })
         profile = Profile.objects.get(user=self.user)
@@ -73,8 +73,8 @@ class ProfileIntegrationTests(TestCase):
         self.assertContains(self.client.get("/home/"), "Class of 2032 · Computer Science · Minor in Economics")
 
     def test_bad_school_and_year_rejected(self):
-        for bad in ({"school": "harvard"}, {"class_year": "2050"}):
+        for bad in ({"school": "harvard"}, {"first_name": "Profile", "last_name": "Student", "primary_major": "Computer Science", "class_year": "2050"}):
             with self.subTest(bad=bad):
-                response = self.client.post("/profile/edit/", {"class_year": "2027", "majors": ["Computer Science"], **bad})
+                response = self.client.post("/profile/edit/", {"first_name": "Profile", "last_name": "Student", "primary_major": "Computer Science", "class_year": "2027", "majors": ["Computer Science"], **bad})
                 self.assertEqual(response.status_code, 200)
                 self.assertFalse(Profile.objects.get(user=self.user).is_complete)

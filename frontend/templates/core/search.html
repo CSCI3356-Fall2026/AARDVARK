@@ -1,4 +1,5 @@
 {% extends 'core/app_base.html' %}
+{% load profile_tags %}
 {% block page_header %}
 {% endblock %}
 {% block content %}
@@ -23,7 +24,7 @@
             {% for item in group.items %}
               <li>
                 <a class="search-card" href="{{ item.href }}"{% if item.external %} target="_blank" rel="noopener"{% endif %}>
-                  {% if item.image %}<img class="search-card-image" src="{{ item.image }}" alt="">{% endif %}
+                  {% if item.image %}<img class="search-card-image" src="{{ item.image }}" alt="">{% elif group.key == 'students' %}<span class="search-card-image avatar-initials">{{ item.initials }}</span>{% endif %}
                   <span class="search-card-text">
                     <strong>{{ item.title }}</strong>
                     {% if item.meta %}<span class="muted">{{ item.meta }}</span>{% endif %}

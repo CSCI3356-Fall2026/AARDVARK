@@ -1,4 +1,5 @@
 """Smoke checks for the prototype screens and bc.edu-only Google sign-in."""
+from accounts.test_utils import complete_student
 from html.parser import HTMLParser
 from urllib.parse import urlsplit
 
@@ -51,6 +52,7 @@ class PrototypeScreensTests(TestCase):
             "eagle", "eagle@bc.edu", first_name="Baldwin", last_name="Eagle")
         profile = Profile.objects.create(user=self.user, class_year=2027)
         profile.majors.add(Major.objects.create(name="Computer Science"))
+        complete_student(profile.user)
         self.client.force_login(self.user)
 
     def test_all_screens_render_with_resolvable_assets_and_links(self):
@@ -154,6 +156,7 @@ class HomeMapPinTests(TestCase):
 
         user = get_user_model().objects.create_user("pins", "pins@bc.edu")
         Profile.objects.create(user=user, class_year=2027).majors.add(Major.objects.create(name="Biology"))
+        complete_student(user)
         self.client.force_login(user)
         start = timezone.now() + timedelta(days=2)
         for title, x in (("First", 40), ("Second", 41)):

@@ -1,4 +1,5 @@
 {% extends 'core/app_base.html' %}
+{% load profile_tags %}
 {% load static %}
 {% block body_class %}reference-page{% endblock %}
 {% block extra_css %}<link rel="stylesheet" href="{% static 'core/css/reference-pages.css' %}"><link rel="stylesheet" href="{% static 'events/detail.css' %}?v=reference-2">{% endblock %}
@@ -28,7 +29,7 @@
       <section class="event-organizer">
         <h3>Organized by</h3>
         <a href="{% url 'accounts:student' event.organizer_id %}">
-          {% if event.organizer.profile.photo %}<img src="{{ event.organizer.profile.photo.url }}" alt="">{% else %}<span class="event-organizer-initial" aria-hidden="true">{{ event.organizer_name|first|upper }}</span>{% endif %}
+          {% if event.organizer.profile.photo %}<img src="{{ event.organizer.profile.photo.url }}" alt="">{% else %}<span class="event-organizer-initial" aria-hidden="true">{{ event.organizer|initials }}</span>{% endif %}
           <strong>{{ event.organizer_name }}</strong>
         </a>
         {% if event.club %}<p>Hosted by <a href="{% url 'clubs:detail' event.club.slug %}">{{ event.club.name }}</a></p>{% elif event.community %}<p>Hosted by <a href="{% url 'communities:detail' event.community.slug %}">{{ event.community.name }}</a></p>{% endif %}

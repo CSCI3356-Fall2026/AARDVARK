@@ -1,0 +1,16 @@
+/* Give student rows the same readable scale as the other social lists. */
+#connections-live .person-row { min-height:92px; gap:18px; padding-top:18px; padding-bottom:18px; }
+#connections-live .person-row .avatar { width:48px; height:48px; flex:0 0 48px; }
+#connections-live .person-name { flex:1; min-width:0; font-size:17px; font-weight:700; line-height:1.35; letter-spacing:-.02em; overflow-wrap:anywhere; }
+#connections-live .person-name .muted { margin-top:4px; font-size:14px; font-weight:400; line-height:1.5; letter-spacing:normal; }
+#connections-live .connection-date { font-size:13px; line-height:1.5; }
+#connections-live .connection-actions { gap:8px; }
+#connections-live .connection-actions .btn { min-height:36px; padding:8px 14px; font-size:12px; letter-spacing:.04em; }
+@media(max-width:700px) {
+  #connections-live .person-row { display:grid; grid-template-columns:44px minmax(0,1fr); gap:6px 14px; padding-top:18px; padding-bottom:18px; }
+  #connections-live .person-row .avatar { width:44px; height:44px; }
+  #connections-live .person-name { font-size:16px; }
+  #connections-live .person-name .muted { font-size:13px; }
+  #connections-live .connection-date { grid-column:2; margin-left:0!important; font-size:12px; text-align:left; }
+  #connections-live .connection-actions { grid-column:2; width:auto; flex-wrap:wrap; justify-content:flex-start; margin-top:6px; margin-left:0!important; }
+}

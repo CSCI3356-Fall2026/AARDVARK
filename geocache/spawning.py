@@ -3,7 +3,7 @@
 # Each chunk gets one roll per epoch. The roll is seeded from a server secret plus
 #(row, col, epoch), so every player sees the same spawns, nothing has to run on a
 # schedule, and nobody can predict spawns without the secret. A spawn is written to
-# the database the first time it is shown to someone, so catches can point at it. 
+# the database the first time it is shown to someone, so catches can point at it.
 
 
 import hashlib
@@ -68,7 +68,7 @@ def plan(row, col, epoch):
     # The spawn for this chunk and epoch, or None if the chunk rolled nothing
 
     # Always draws from the RNG in the same order so the result never change
-    
+
     center = geo.chunk_center(row, col)
     if not geo.in_play_area(*center):
         return None
@@ -100,15 +100,15 @@ def materialize(planned):
 
 
 def active_near(lat, lng, now, radius_m=config.VIEW_RADIUS_M):
-    
+
     # Spawns live right now within radius_m of a point, nearest first
-    
+
     current = epoch_of(now)
     found = []
     for row, col in geo.chunks_within(lat, lng, radius_m):
-        
+
         # A spawn from the previous epoch can still be running
-        
+
         for epoch in (current - 1, current):
             planned = plan(row, col, epoch)
             if planned is None or not planned.is_active(now):
@@ -121,7 +121,7 @@ def active_near(lat, lng, now, radius_m=config.VIEW_RADIUS_M):
 
 
 def purge_expired(before):
-    
+
     # Delete spawns that expired before `before` and that nobody caught. Safe to run any time
-    
+
     return Spawn.objects.filter(expires_at__lt=before, catches__isnull=True).delete()
