@@ -39,13 +39,15 @@ def index(request):
 @require_GET
 def detail(request, slug):
     community = get_object_or_404(Community, slug=slug)
+    visible_events = Event.objects.visible_to(request.user).filter(community=community)
     return _page(request, "clubs/community.html", "Community", "community",
                  groups=_my_communities_rail(request.user, current=community),
                  community=community,
                  member_count=community.memberships.count(),
                  is_member=community.memberships.filter(user=request.user).exists(),
                  is_manager=community.is_manager(request.user),
-                 upcoming_events=Event.objects.visible_to(request.user).filter(community=community).upcoming())
+                 event_count=visible_events.count(),
+                 upcoming_events=visible_events.upcoming())
 
 
 @require_POST

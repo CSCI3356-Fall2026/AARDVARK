@@ -107,3 +107,26 @@ class OwnershipTests(TestCase):
             group_id = group.pk
             group.delete()
         self.assertFalse(CommunityMembership.objects.filter(community_id=group_id).exists())
+
+    def test_reference_detail_uses_real_counts_and_respects_event_visibility(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        from events.models import Event
+        community = self.group(Community, name='Layout community', description='About this community', manager=self.owner)
+        Event.objects.create(title='Public upcoming', starts_at=timezone.now() + timedelta(days=2), location='Gasson Hall', description='Public', organizer=self.owner, community=community)
+        Event.objects.create(title='Past gathering', starts_at=timezone.now() - timedelta(days=2), location='Gasson Hall', description='Past', organizer=self.owner, community=community)
+        Event.objects.create(title='Private upcoming', starts_at=timezone.now() + timedelta(days=3), location='Gasson Hall', description='Private', organizer=self.owner, community=community, members_only=True)
+        url = reverse('communities:detail', args=[community.slug])
+        response = self.client.get(url)
+        self.assertEqual(response.context['member_count'], 1)
+        self.assertEqual(response.context['event_count'], 3)
+        self.assertContains(response, 'Community info')
+        self.assertContains(response, 'Private upcoming')
+        self.assertNotContains(response, '<h4>Past gathering</h4>')
+        self.client.force_login(self.outsider)
+        response = self.client.get(url)
+        self.assertEqual(response.context['event_count'], 2)
+        self.assertContains(response, 'Public upcoming')
+        self.assertNotContains(response, 'Private upcoming')
+        self.assertContains(response, 'Join Community')
+        self.assertNotContains(response, 'Edit Community')
