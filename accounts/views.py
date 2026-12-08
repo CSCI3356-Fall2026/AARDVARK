@@ -122,6 +122,8 @@ def profile_edit(request):
             with transaction.atomic():
                 profile = form.save(commit=False)
                 profile.primary_major = Major.objects.get_or_create(name=primary)[0]
+                if form.cleaned_data["remove_photo"] and not request.FILES.get("photo"):
+                    profile.photo = ""
                 profile.save()
                 request.user.first_name = form.cleaned_data["first_name"]
                 request.user.last_name = form.cleaned_data["last_name"]

@@ -46,7 +46,7 @@ def detail(request, slug):
                  member_count=community.memberships.count(),
                  is_member=community.memberships.filter(user=request.user).exists(),
                  is_manager=community.is_manager(request.user),
-                 event_count=visible_events.count(),
+                 event_count=visible_events.upcoming().count(),
                  upcoming_events=visible_events.upcoming())
 
 
@@ -108,13 +108,15 @@ def edit(request, slug):
     form = CommunityEditForm(request.POST or None, request.FILES or None,
                              instance=Community.objects.get(pk=community.pk))
     if request.method == "POST" and form.is_valid():
-        form.save()
+        with transaction.atomic():
+            form.save()
         messages.success(request, "Your changes were saved.")
         return redirect("communities:detail", slug=community.slug)
     transfer_form = TransferManagerForm(community=community)
     return _page(request, "clubs/community_edit.html", "Edit Community", "community",
                  form=form, community=community, transfer_form=transfer_form,
-                 can_transfer=transfer_form.fields["new_manager"].queryset.exists())
+                 can_transfer=transfer_form.fields["new_manager"].queryset.exists(),
+                 can_delete=not community.memberships.exclude(user=request.user).exists())
 
 @require_POST
 def transfer(request, slug):
@@ -164,3 +166,12 @@ def group_chat(request, slug):
     chat, _ = Conversation.objects.get_or_create(
         community=community, defaults={"kind": "groups", "name": community.name})
     return redirect(chat)
+
+@require_GET
+def manage_members(request, slug):
+    from django.core.exceptions import PermissionDenied
+    community = get_object_or_404(Community, slug=slug)
+    if not community.is_manager(request.user):
+        raise PermissionDenied
+    chat, _ = Conversation.objects.get_or_create(community=community, defaults={"kind": "groups", "name": community.name})
+    return redirect("messaging:manage", pk=chat.pk)

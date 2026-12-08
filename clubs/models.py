@@ -123,3 +123,22 @@ class ClubMembership(models.Model):
     @property
     def title(self):
         return "Owner" if self.club.manager_id == self.user_id else self.role.name if self.role else "Member"
+
+
+class ClubJoinRequest(models.Model):
+    """A membership request, separate from an application to register a club."""
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pending"
+        APPROVED = "approved", "Approved"
+        DECLINED = "declined", "Declined"
+        CANCELED = "canceled", "Canceled"
+
+    club = models.ForeignKey(Club, on_delete=models.CASCADE, related_name="join_requests")
+    student = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="club_join_requests")
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["created_at", "pk"]
+        constraints = [models.UniqueConstraint(fields=["club", "student"], name="unique_club_join_request")]

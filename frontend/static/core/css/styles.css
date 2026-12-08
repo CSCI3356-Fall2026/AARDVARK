@@ -640,3 +640,14 @@ a.event-card:hover, a.listing-card:hover, a.news-card:hover, a:hover > .event-ca
 /* The same initials treatment is used wherever a student has no photo. */
 .avatar-initials { display:inline-flex; align-items:center; justify-content:center; background:var(--bc-tint); color:var(--bc-maroon); font-family:var(--swiss); font-weight:700; font-size:16px; line-height:1; flex-shrink:0; }
 .profile-photo.avatar-initials { font-size:32px; }
+
+/* Club actions wrap inside the detail column on small screens. */
+.group-heading > div { min-width:0; }
+.group-heading h2 { overflow-wrap:anywhere; }
+.club-actions { max-width:100%; }
+@media(max-width:700px) {
+  .club-actions { width:100%; margin-left:0 !important; }
+  .club-actions .btn { padding:9px 12px; font-size:11px; }
+  .manage-row { flex-wrap:wrap; }
+  .manage-row form { max-width:100%; flex-wrap:wrap; }
+}

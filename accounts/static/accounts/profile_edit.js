@@ -94,9 +94,16 @@
     const photoInput = document.getElementById("id_photo");
     const photoPreview = document.getElementById("photo-preview");
     const photoBlank = document.getElementById("photo-blank");
+    const removePhoto = document.getElementById("id_remove_photo");
+    const savedPhoto = photoPreview.getAttribute("src");
+    removePhoto?.addEventListener("change", function () {
+        if (removePhoto.checked) { photoInput.value = ""; photoPreview.hidden = true; photoBlank.hidden = false; }
+        else { photoPreview.src = savedPhoto; photoPreview.hidden = !savedPhoto; photoBlank.hidden = !!savedPhoto; }
+    });
     photoInput.addEventListener("change", function() {
         const file = photoInput.files[0];
         if (!file) return;
+        if (removePhoto) removePhoto.checked = false;
         photoPreview.src = URL.createObjectURL(file);
         photoPreview.hidden = false;
         photoBlank.hidden = true;

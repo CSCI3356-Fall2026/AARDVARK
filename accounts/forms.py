@@ -5,6 +5,7 @@ from .constants import MAJORS
 MAX_PHOTO_MB = 5
 
 class ProfileForm(forms.ModelForm):
+    remove_photo = forms.BooleanField(required=False, label="Remove profile photo")
     first_name = forms.CharField(max_length=150)
     last_name = forms.CharField(max_length=150)
     primary_major = forms.ChoiceField(choices=[("", "Select primary major"), *[(m, m) for m in MAJORS]])

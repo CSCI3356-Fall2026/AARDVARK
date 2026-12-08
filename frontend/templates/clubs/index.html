@@ -44,9 +44,17 @@
       {% if is_manager %}<span class="chip chip-gold">Owner</span>{% endif %}
       <p class="muted">{{ member_count }} member{{ member_count|pluralize }}{% if club.founded_year %} · Founded {{ club.founded_year }}{% endif %}</p>
     </div>
-    <div class="ms-auto d-flex gap-2">
+    <div class="club-actions ms-auto d-flex flex-wrap gap-2">
       {% if is_member or is_manager %}
         <a class="btn btn-gold" href="{% url 'clubs:chat' club.slug %}">Open Group Chat</a>
+      {% endif %}
+      {% if not is_member and not is_manager and club.is_published and club.manager_id %}
+        {% if join_request.status == 'pending' %}
+          <span class="chip">Join request pending</span>
+          <form method="post" action="{% url 'clubs:cancel_join' club.slug %}">{% csrf_token %}<button class="btn btn-outline-maroon">Cancel request</button></form>
+        {% else %}
+          <form method="post" action="{% url 'clubs:request_join' club.slug %}">{% csrf_token %}<button class="btn btn-gold">Request to join</button></form>
+        {% endif %}
       {% endif %}
       {% if is_manager %}
       <a class="btn btn-outline-maroon" href="{% url 'clubs:manage' club.slug %}">Add Members</a>

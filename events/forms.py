@@ -160,6 +160,7 @@ class EventForm(forms.ModelForm):
 
 
 class EventFilterForm(forms.Form):
+    community = forms.ModelChoiceField(queryset=Community.objects.all(), required=False, widget=forms.HiddenInput)
     q = forms.CharField(required=False, max_length=160, label="Search events", widget=forms.SearchInput(attrs={"placeholder": "Search events, hosts, or keywords..."}))
     category = forms.ChoiceField(required=False, choices=[("", "All categories"), *Event.Category.choices])
     when = forms.ChoiceField(required=False, label="Date", choices=[("", "Any date"), ("today", "Today"), ("week", "Next 7 days"), ("month", "This month"), ("custom", "Custom dates")])

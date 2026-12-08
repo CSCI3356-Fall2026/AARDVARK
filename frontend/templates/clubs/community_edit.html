@@ -39,6 +39,7 @@
     <div class="alert alert-warning">{{ message }}</div>
   {% endfor %}
 
+  <p><a class="btn btn-outline-maroon" href="{% url 'communities:members' community.slug %}">Manage members</a></p>
   {% if can_transfer %}
     <p class="muted">Hand {{ community.name }} to another member. You'll stay a member and can leave afterward.</p>
     <form method="post" action="{% url 'communities:transfer' community.slug %}">
@@ -50,7 +51,9 @@
       </div>
     </form>
   {% else %}
-    <p class="muted">You're the only member, so there's no one to hand {{ community.name }} to yet. Once others join, you can transfer it here.</p>
+    <p class="muted">{% if can_delete %}You’re the only member. You can delete the community below.{% else %}No other member has completed their profile yet. You can manage existing memberships above, or transfer ownership once a member finishes their profile.{% endif %}</p>
+  {% endif %}
+  {% if can_delete %}
     <form method="post" action="{% url 'communities:delete' community.slug %}">
       {% csrf_token %}
       <div class="form-check">

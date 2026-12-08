@@ -14,7 +14,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 from frontend.views import _page
 from django.utils import timezone
 from .forms import ClubApplicationForm, ClubForm
-from .models import Club, ClubMembership, ClubRole
+from .models import Club, ClubMembership, ClubRole, ClubJoinRequest
 from events.models import Event
 from messaging.models import Conversation
 from notifications.services import notify
@@ -89,6 +89,7 @@ def detail(request, slug):
                  member_count=club.memberships.count(),
                  officers=officers,
                  is_member=is_member,
+                 join_request=club.join_requests.filter(student=request.user).first(),
                  is_manager=club.is_manager(request.user),
                  upcoming_events=Event.objects.visible_to(request.user).filter(club=club).upcoming(),
                  pending_review_count=_pending_review_count(request.user),
@@ -137,7 +138,8 @@ def manage(request, slug):
     )
     roles = club.roles.annotate(holder_count=Count("memberships"))
     transfer_choices = [m for m in memberships if m.user_id != club.manager_id and m.user_id in set(completed_students().values_list("pk", flat=True))]
-    return _page(request, "clubs/manage.html", f"Manage {club.name}", "clubs", club=club, query=query, results=results, memberships=memberships, roles=roles, transfer_choices=transfer_choices)
+    return _page(request, "clubs/manage.html", f"Manage {club.name}", "clubs", club=club, query=query, results=results, memberships=memberships, roles=roles, transfer_choices=transfer_choices,
+                 join_requests=club.join_requests.filter(status="pending", student_id__in=completed_students().values("pk")).select_related("student"))
 
 @require_POST
 def add_member(request, slug):
@@ -204,7 +206,8 @@ def edit(request, slug):
     if request.method == "POST":
         form = ClubForm(request.POST, request.FILES, instance=club)
         if form.is_valid():
-            form.save()
+            with transaction.atomic():
+                form.save()
             messages.success(request, "Club details saved.")
             return redirect("clubs:detail", slug=club.slug)
         # Errors: reload the saved club so the page shows its real current logo
@@ -397,3 +400,54 @@ def confirm_officer(request, slug):
         messages.info(request, f"Got it. We'll let the reviewers know you aren't involved with {club.name}.")
     club.save(update_fields=["officer_status"])
     return redirect("clubs:index")
+
+@require_POST
+@transaction.atomic
+def request_join(request, slug):
+    club = get_object_or_404(Club.objects.published().select_for_update(), slug=slug)
+    if club.is_manager(request.user) or club.memberships.filter(user=request.user).exists():
+        messages.info(request, "You are already a member of this club.")
+    elif not club.manager_id:
+        messages.error(request, "This club has no owner yet. Use its contact information to ask about joining.")
+    else:
+        join, created = ClubJoinRequest.objects.get_or_create(club=club, student=request.user)
+        if created or join.status != ClubJoinRequest.Status.PENDING:
+            join.status = ClubJoinRequest.Status.PENDING
+            join.save(update_fields=["status", "updated_at"])
+            notify(club.manager_id, request.user.pk, "club", f"club-join-request:{join.pk}", club=club, club_join_request=join)
+        messages.success(request, "Your request was sent to the club owner.")
+    return redirect("clubs:detail", slug=club.slug)
+
+
+@require_POST
+@transaction.atomic
+def cancel_join(request, slug):
+    club = get_object_or_404(Club.objects.published().select_for_update(), slug=slug)
+    club.join_requests.filter(student=request.user, status="pending").update(status="canceled", updated_at=timezone.now())
+    return redirect("clubs:detail", slug=club.slug)
+
+
+@require_POST
+@transaction.atomic
+def review_join(request, slug, request_id):
+    from django.http import HttpResponseBadRequest
+    club = _get_managed_club(request, slug)
+    club = Club.objects.select_for_update().get(pk=club.pk)
+    if not club.is_manager(request.user):
+        raise PermissionDenied
+    join = get_object_or_404(ClubJoinRequest.objects.select_for_update().select_related("student"), pk=request_id, club=club)
+    decision = request.POST.get("decision")
+    if decision not in {"approve", "decline"}:
+        return HttpResponseBadRequest("Choose approve or decline.")
+    if join.status != ClubJoinRequest.Status.PENDING:
+        messages.info(request, "This request has already been handled.")
+    elif decision == "approve" and not completed_students().filter(pk=join.student_id).exists():
+        messages.error(request, "This student must finish their profile before joining.")
+    else:
+        join.status = ClubJoinRequest.Status.APPROVED if decision == "approve" else ClubJoinRequest.Status.DECLINED
+        join.save(update_fields=["status", "updated_at"])
+        if decision == "approve":
+            ClubMembership.objects.get_or_create(club=club, user=join.student)
+        notify(join.student_id, request.user.pk, "club", f"club-join-result:{join.pk}", club=club, club_join_request=join)
+        messages.success(request, f"Membership request {join.get_status_display().lower()}.")
+    return redirect("clubs:manage", slug=club.slug)
