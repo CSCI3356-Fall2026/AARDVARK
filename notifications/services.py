@@ -21,7 +21,12 @@ def payload(notice,user):
     profile=getattr(notice.actor,"profile",None)
     photo=profile.photo.url if profile and profile.photo else ""
     url="";text=""
-    if notice.kind=="connection":
+    if notice.kind == "report":
+        if not user.is_staff or not user.has_perm("notifications.view_contentreport") or not notice.report_id:
+            return None
+        text = "A student submitted a content report for review."
+        url = reverse("admin:notifications_contentreport_change", args=[notice.report_id])
+    elif notice.kind=="connection":
         if not notice.connection or notice.connection.to_user_id!=user.pk or notice.connection.status!='pending':return None
         text=f"{actor} sent you a connection request."
         url=reverse('connections:index')+'?tab=received'

@@ -1,8 +1,8 @@
 {% extends 'core/app_base.html' %}
 {% load static %}
 {% block body_class %}reference-page{% endblock %}
-{% block main_class %}events-reference-main{% endblock %}
-{% block extra_css %}<link rel="stylesheet" href="{% static 'core/css/reference-pages.css' %}"><link rel="stylesheet" href="{% static 'events/browse.css' %}?v=filters-2">{% endblock %}
+{% block main_class %}browse-dashboard{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'core/css/browse-dashboard.css' %}"><link rel="stylesheet" href="{% static 'core/css/reference-pages.css' %}"><link rel="stylesheet" href="{% static 'events/browse.css' %}?v=filters-2">{% endblock %}
 {% block page_header %}{% include 'core/components/page_header.html' with action_url='events:create' action_label='+ New Event' %}{% endblock %}
 {% block content %}
 <div class="browse-content events-reference-content">
@@ -25,6 +25,6 @@
   </form>
   <nav class="events-tabs" aria-label="Event types">{% for key,label in event_tabs %}<a class="btn {% if event_tab == key %}btn-maroon{% else %}btn-outline-maroon{% endif %}" href="{% querystring tab=key %}" {% if event_tab == key %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>
   <h2 class="events-section-heading">{{ events_heading }}</h2>
-  <div class="events-card-grid">{% for event in events %}{% include 'events/components/event_card.html' with reference_card=True %}{% empty %}<p class="events-empty">No events found.</p>{% endfor %}</div>
+  <div class="browse-card-grid">{% for event in events %}{% include 'events/components/event_card.html' with reference_card=True %}{% empty %}<p class="events-empty">No events found.</p>{% endfor %}</div>
 </div>
 {% endblock %}
