@@ -5,18 +5,25 @@
 {% block content %}
   <div class="search-page{% if not query %} is-empty{% endif %}">
     <form class="search-hero" method="get" action="{% url 'search' %}" role="search">
+      {% if find_connection %}
+      <input type="hidden" name="scope" value="connections">
+      <label class="search-title" for="search-q">Find a student</label>
+      <p class="search-subtitle muted">Open a student’s profile to send a connection request.</p>
+      {% include 'core/components/search_bar.html' with input_id='search-q' value=query placeholder='Search by name, BC email, major or year' autofocus_empty=True external_label=True %}
+      {% else %}
       <label class="search-title" for="search-q">Search BC Social</label>
       <p class="search-subtitle muted">Students, clubs, communities, events, listings, found items and news</p>
       {% include 'core/components/search_bar.html' with input_id='search-q' value=query label='Search BC Social' placeholder='People, clubs, events, listings…' autofocus_empty=True autocomplete_off=True external_label=True %}
+      {% endif %}
     </form>
     {% if query and total %}
       <p class="search-count">{{ total }} result{{ total|pluralize }} for “{{ query }}”</p>
-      <nav class="search-tabs" aria-label="Filter results">
+      {% if not find_connection %}<nav class="search-tabs" aria-label="Filter results">
         <a class="btn {% if active_type == 'all' %}btn-maroon{% else %}btn-outline-maroon{% endif %}" href="?q={{ query|urlencode }}" {% if active_type == 'all' %}aria-current="page"{% endif %}>All <span class="search-tab-count">{{ total }}</span></a>
         {% for group in groups %}
           <a class="btn {% if active_type == group.key %}btn-maroon{% else %}btn-outline-maroon{% endif %}" href="?q={{ query|urlencode }}&amp;type={{ group.key }}" {% if active_type == group.key %}aria-current="page"{% endif %}>{{ group.label }} <span class="search-tab-count">{{ group.count }}</span></a>
         {% endfor %}
-      </nav>
+      </nav>{% endif %}
       {% for group in groups %}{% if group.items %}
         <section class="search-group" aria-labelledby="search-{{ group.key }}">
           <h2 id="search-{{ group.key }}"><span class="search-group-tile tile-{{ group.icon }}">{% include 'core/components/app_icon.html' with name=group.icon %}</span>{{ group.label }}</h2>
@@ -34,7 +41,7 @@
               </li>
             {% endfor %}
           </ul>
-          {% if group.more %}<a class="search-more" href="?q={{ query|urlencode }}&amp;type={{ group.key }}">Show all {{ group.count }} →</a>{% endif %}
+          {% if group.more and not find_connection %}<a class="search-more" href="?q={{ query|urlencode }}&amp;type={{ group.key }}">Show all {{ group.count }} →</a>{% endif %}
           {% if group.truncated %}<p class="muted small">Showing the first {{ group.items|length }}. Try a more specific search to narrow it down.</p>{% endif %}
         </section>
       {% endif %}{% endfor %}
