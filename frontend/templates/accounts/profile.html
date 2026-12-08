@@ -1,16 +1,22 @@
 {% extends 'core/app_base.html' %}
 {% load profile_tags %}
-{% load static %}
+{% load static geocache_tags %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'geocache/cosmetics.css' %}">{% endblock %}
 {% block content %}
+  {% player_flair request.user as flair %}
   <div class="profile-layout">
-    <aside class="profile-summary">
+    <aside class="profile-summary flair-banner {{ flair.banner_class }}">
+      <span class="flair-photo {{ flair.frame_class }}">
       {% if profile.photo_url %}
       <img class="profile-photo" src="{{ profile.photo_url }}" alt="{{ profile.name }}">
       {% else %}
       <span class="profile-photo avatar-initials" aria-label="{{ profile.name }}">{{ profile.initials }}</span>
       {% endif %}
+      </span>
       <h2>{{ profile.name }}</h2>
       <p class="muted">{{ profile.email }}</p>
+      {% include 'geocache/components/badge_row.html' with badges=flair.badges %}
+      <p class="muted"><a href="{% url 'geocache:shop' %}">{{ flair.points }} Campus Hunt points</a></p>
       <a class="btn btn-gold" href="{% url 'accounts:edit' %}">Edit Profile</a>
       <form method="post" action="{% url 'account_logout' %}" class="mt-2">
         {% csrf_token %}
