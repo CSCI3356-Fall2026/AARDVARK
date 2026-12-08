@@ -28,4 +28,4 @@ class CosmeticAdmin(admin.ModelAdmin):
     list_display = ("name", "kind", "price", "glyph", "css_class", "is_active", "sort_order")
     list_filter = ("kind", "is_active")
     list_editable = ("price", "is_active", "sort_order")
-    prepopulated_fields = {"slug":
+    prepopulated_fields = {"slug": ("name",)}
