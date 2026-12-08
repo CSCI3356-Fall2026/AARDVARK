@@ -1,3 +1,42 @@
 {% extends 'core/app_base.html' %}
 {% load profile_tags %}
-{% block content %}<div class="profile-layout"><aside class="profile-summary">{% if person.photo %}<img class="profile-photo" src="{{ person.photo }}" alt="{{ person.name }}">{% else %}<span class="profile-photo avatar-initials">{{ student|initials }}</span>{% endif %}<h2>{{ person.name }}</h2>{% if student.pk != request.user.pk %}{% if can_message %}<form method="post" action="{% url 'messaging:start' student.pk %}">{% csrf_token %}<button class="btn btn-gold">Message</button></form>{% elif relation.status == 'pending' %}<p>Request Pending</p><a href="{% url 'connections:index' %}?tab=received">View connection requests</a>{% else %}<form method="post" action="{% url 'connections:send' student.pk %}">{% csrf_token %}<button class="btn btn-gold">Connect</button></form>{% endif %}{% else %}<a href="{% url 'accounts:profile' %}">Your profile</a>{% endif %}</aside><section class="profile-fields"><h3 class="eyebrow">Class year</h3><p>{{ student_profile.class_year|default:'Not provided' }}</p><h3 class="eyebrow">Majors</h3><div class="chip-row">{% for major in student_profile.majors.all %}<span class="chip">{{ major.name }}</span>{% endfor %}</div><h3 class="eyebrow">Bio</h3>{{ student_profile.bio|linebreaks }}<h3 class="eyebrow">Interests</h3><div class="chip-row">{% for tag in student_profile.interests.all %}<span class="chip">{{ tag.name }}</span>{% endfor %}</div></section></div>{% endblock %}
+{% load static geocache_tags %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'geocache/cosmetics.css' %}">{% endblock %}
+{% block content %}
+  {% player_flair student as flair %}
+  <div class="profile-layout">
+    <aside class="profile-summary flair-banner {{ flair.banner_class }}">
+      <span class="flair-photo {{ flair.frame_class }}">
+      {% if person.photo %}
+        <img class="profile-photo" src="{{ person.photo }}" alt="{{ person.name }}">
+      {% else %}
+        <span class="profile-photo avatar-initials">{{ student|initials }}</span>
+      {% endif %}
+      </span>
+      <h2>{{ person.name }}</h2>
+      {% include 'geocache/components/badge_row.html' with badges=flair.badges %}
+      {% if student.pk != request.user.pk %}
+        {% if can_message %}
+          <form method="post" action="{% url 'messaging:start' student.pk %}">{% csrf_token %}<button class="btn btn-gold">Message</button></form>
+        {% elif relation.status == 'pending' %}
+          <p>Request Pending</p>
+          <a href="{% url 'connections:index' %}?tab=received">View connection requests</a>
+        {% else %}
+          <form method="post" action="{% url 'connections:send' student.pk %}">{% csrf_token %}<button class="btn btn-gold">Connect</button></form>
+        {% endif %}
+      {% else %}
+        <a href="{% url 'accounts:profile' %}">Your profile</a>
+      {% endif %}
+    </aside>
+    <section class="profile-fields">
+      <h3 class="eyebrow">Class year</h3>
+      <p>{{ student_profile.class_year|default:'Not provided' }}</p>
+      <h3 class="eyebrow">Majors</h3>
+      <div class="chip-row">{% for major in student_profile.majors.all %}<span class="chip">{{ major.name }}</span>{% endfor %}</div>
+      <h3 class="eyebrow">Bio</h3>
+      {{ student_profile.bio|linebreaks }}
+      <h3 class="eyebrow">Interests</h3>
+      <div class="chip-row">{% for tag in student_profile.interests.all %}<span class="chip">{{ tag.name }}</span>{% endfor %}</div>
+    </section>
+  </div>
+{% endblock %}

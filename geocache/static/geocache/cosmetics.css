@@ -1,0 +1,33 @@
+/* Campus Hunt profile rewards. Every css_class used by a Cosmetic must be defined here. */
+
+/* Photo frames: wrap the profile photo in .flair-photo plus a frame class. */
+.flair-photo { position: relative; display: inline-block; line-height: 0; }
+.frame-gold > :first-child { border: 4px solid var(--bc-gold) !important; }
+.frame-maroon > :first-child { border: 3px double var(--bc-maroon) !important; outline: 3px solid var(--bc-maroon); outline-offset: 2px; }
+.frame-ivy > :first-child { border: 4px solid #3f6b3a !important; box-shadow: 0 0 0 3px #a7c49a; }
+.frame-gasson > :first-child { border: 7px solid #b9ae9c !important; box-shadow: inset 0 0 0 2px #8d826f, 0 3px 0 #8d826f; }
+.frame-glow > :first-child { border: 3px solid var(--bc-gold) !important; animation: frame-glow 2.4s ease-in-out infinite; }
+@keyframes frame-glow {
+  0%, 100% { box-shadow: 0 0 6px 2px rgba(199,162,82,.55); }
+  50% { box-shadow: 0 0 18px 7px rgba(199,162,82,.95); }
+}
+
+/* Banners: a colored band across the top of the profile card. */
+.flair-banner { --banner: transparent; background-image: linear-gradient(var(--banner), var(--banner)); background-repeat: no-repeat; background-size: 100% 92px; }
+.banner-maroon { --banner: var(--bc-maroon); }
+.banner-gold { --banner: var(--bc-gold); }
+.banner-reservoir { background-image: linear-gradient(120deg, #1f5560, #5fa3b3); }
+.banner-sunset { background-image: linear-gradient(120deg, #b4532a, #e3a35b 60%, #f1d08a); }
+.banner-superfan { background-image: repeating-linear-gradient(135deg, var(--bc-maroon) 0 18px, var(--bc-gold) 18px 36px); }
+
+/* Badges */
+.badge-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 4px; }
+.flair-badge {
+  display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px 3px 5px; background: var(--bc-paper);
+  border: 1px solid var(--bc-gold); font-size: 11px; font-weight: 600; color: var(--bc-maroon-dark);
+}
+.flair-badge .glyph { font-size: 14px; line-height: 1; }
+.badge-row.compact .flair-badge { padding: 1px 3px; }
+.badge-row.compact .flair-badge .name { display: none; }
+
+@media (prefers-reduced-motion: reduce) { .frame-glow > :first-child { animation: none; } }

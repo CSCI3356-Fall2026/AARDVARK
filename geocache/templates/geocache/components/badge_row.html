@@ -1,0 +1,10 @@
+{# Showcased Campus Hunt badges. Pass badges; add compact=True for icon-only. #}
+{% if badges %}
+  <div class="badge-row{% if compact %} compact{% endif %}">
+    {% for badge in badges %}
+      <span class="flair-badge" role="img" aria-label="{{ badge.name }} badge" title="{{ badge.name }}: {{ badge.description }}">
+        <span class="glyph" aria-hidden="true">{{ badge.glyph }}</span><span class="name">{{ badge.name }}</span>
+      </span>
+    {% endfor %}
+  </div>
+{% endif %}
