@@ -6,7 +6,7 @@ from django.views.decorators.http import require_GET
 
 from frontend.views import _page
 from .models import Article, Topic, age_label
-from .refresh import is_refreshing, last_refreshed, refresh_if_stale
+from .refresh import is_refreshing, last_refreshed, refresh_if_stale, refresh_failed
 from .sources import SOURCES, SOURCES_BY_KEY
 
 PER_PAGE = 18
@@ -28,13 +28,13 @@ def index(request):
     source = source if source in SOURCES_BY_KEY else ""
 
     articles = search_articles(query) if query else Article.objects.all()
-    if source:
-        articles = articles.filter(source=source)
-    # Source counts follow the search and topic, so each chip says how many stories it would show.
-    counted = articles.filter(topic=topic) if topic else articles
-    counts = dict(counted.values_list("source").annotate(n=Count("id")))
     if topic:
         articles = articles.filter(topic=topic)
+    # Count before narrowing to one source, so the other source chips stay visible and say
+    # how many stories each would show for the current search and topic.
+    counts = dict(articles.values_list("source").annotate(n=Count("id")))
+    if source:
+        articles = articles.filter(source=source)
     page = Paginator(articles, PER_PAGE).get_page(request.GET.get("page"))
 
     def link(**changes):
@@ -55,5 +55,5 @@ def index(request):
         previous_url=link(page=page.previous_page_number()) if page.has_previous() else "",
         next_url=link(page=page.next_page_number()) if page.has_next() else "",
         filtered=bool(query or topic or source), has_any=Article.objects.exists(),
-        refreshing=is_refreshing(), last_checked=age_label(last_refreshed()) if last_refreshed() else "",
+        refreshing=is_refreshing(), refresh_failed=refresh_failed(), last_checked=age_label(last_refreshed()) if last_refreshed() else "",
     )

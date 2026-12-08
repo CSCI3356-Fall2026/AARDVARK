@@ -1,3 +1,5 @@
+from accounts.test_utils import complete_student
+from connections.models import Connection
 from uuid import uuid4
 from django.test import TestCase
 from django.contrib.auth import get_user_model
@@ -17,6 +19,9 @@ class UnifiedTests(TestCase):
         major=Major.objects.create(name='Computer Science')
         for user in [self.a,self.b,self.c]:
             p=Profile.objects.create(user=user,class_year=2027);p.majors.add(major)
+            complete_student(p.user)
+        Connection.objects.get_or_create(from_user=self.a,to_user=self.b,defaults={"status":Connection.Accepted})
+        Connection.objects.get_or_create(from_user=self.a,to_user=self.c,defaults={"status":Connection.Accepted})
         self.client.force_login(self.a)
         self.chat=services.start_conversation(self.a,self.b)
         self.message=services.send_message(self.chat,self.a,'hello',uuid4())
@@ -104,3 +109,38 @@ class UnifiedTests(TestCase):
         self.client.post(reverse('messaging:action',args=[chat.pk,message.pk]),{'action':'hide'})
         response=self.client.get(reverse('messaging:history',args=[chat.pk]),{'loaded':message.pk}).json()
         self.assertEqual(response['hidden'],[message.pk])
+
+    def test_club_manage_button_opens_existing_member_controls(self):
+        club = Club.objects.create(name='Managed club', description='Club', manager=self.a)
+        ClubMembership.objects.get_or_create(club=club, user=self.a)
+        unified.sync(self.a)
+        chat = Conversation.objects.get(club=club)
+        response = self.client.get(reverse('messaging:manage', args=[chat.pk]))
+        self.assertRedirects(response, reverse('clubs:manage', args=[club.slug]))
+        self.assertContains(self.client.get(chat.get_absolute_url()), 'Manage members')
+        ClubMembership.objects.create(club=club, user=self.b)
+        self.client.force_login(self.b)
+        self.assertEqual(self.client.get(reverse('messaging:manage', args=[chat.pk])).status_code, 403)
+
+    def test_community_chat_manage_members_updates_real_membership_and_access(self):
+        community = Community.objects.create(name='Managed community', description='Community', manager=self.a)
+        CommunityMembership.objects.get_or_create(community=community, user=self.a)
+        CommunityMembership.objects.create(community=community, user=self.b)
+        unified.sync(self.a)
+        chat = Conversation.objects.get(community=community)
+        url = reverse('messaging:manage', args=[chat.pk])
+        self.assertContains(self.client.get(url), 'Community members')
+        # An owner cannot accidentally remove their own membership.
+        response = self.client.post(url, {'members': [self.c.pk]})
+        self.assertContains(response, 'The owner must remain a member.')
+        self.assertTrue(community.memberships.filter(user=self.a).exists())
+        response = self.client.post(url, {'members': [self.a.pk, self.c.pk]})
+        self.assertRedirects(response, chat.get_absolute_url())
+        self.assertFalse(community.memberships.filter(user=self.b).exists())
+        self.assertTrue(community.memberships.filter(user=self.c).exists())
+        self.client.force_login(self.b)
+        self.assertEqual(self.client.get(chat.get_absolute_url()).status_code, 404)
+        self.client.force_login(self.c)
+        self.assertEqual(self.client.get(chat.get_absolute_url()).status_code, 200)
+        self.assertEqual(self.client.post(url, {'members': [self.c.pk]}).status_code, 403)
+        self.assertTrue(community.memberships.filter(user=self.a).exists())

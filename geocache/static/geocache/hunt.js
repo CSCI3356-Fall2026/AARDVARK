@@ -102,6 +102,8 @@
     map.removeLayer(spawns[id].marker);
     delete spawns[id];
     if (selectedId === id) select(null);
+    // If the camera is open on this code, it vanishes there too instead of staying catchable.
+    if (window.HuntCamera.currentSpawnId() === id) window.HuntCamera.vanish("This code vanished.");
   }
 
   function refresh(force) {

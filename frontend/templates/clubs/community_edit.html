@@ -34,7 +34,7 @@
   </div>
 </form>
 <section class="community-form transfer-section" id="transfer">
-  <p class="eyebrow">Transfer manager</p>
+  <p class="eyebrow">Transfer ownership</p>
   {% for message in messages %}
     <div class="alert alert-warning">{{ message }}</div>
   {% endfor %}
@@ -43,10 +43,10 @@
     <p class="muted">Hand {{ community.name }} to another member. You'll stay a member and can leave afterward.</p>
     <form method="post" action="{% url 'communities:transfer' community.slug %}">
       {% csrf_token %}
-      <label class="form-label" for="{{ transfer_form.new_manager.id_for_label }}">New manager</label>
+      <label class="form-label" for="{{ transfer_form.new_manager.id_for_label }}">New owner</label>
       {{ transfer_form.new_manager }}
       <div class="form-actions">
-        <button class="btn btn-maroon post-button" type="submit">Transfer Manager</button>
+        <button class="btn btn-maroon post-button" type="submit">Transfer Ownership</button>
       </div>
     </form>
   {% else %}

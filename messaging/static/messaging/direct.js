@@ -25,7 +25,7 @@
     const node = document.createElement(person.photo ? 'img' : 'span');
     node.className = 'dm-avatar' + (person.photo ? '' : ' dm-initial');
     if (person.photo) { node.src = person.photo; node.alt = ''; }
-    else node.textContent = person.name.slice(0,1).toUpperCase();
+    else node.textContent = person.initials || person.name.trim().split(/\s+/).filter(Boolean).map(s => s[0]).filter((_,i,a) => i===0 || i===a.length-1).join('').toUpperCase();
     return node;
   }
   function renderRows(rows) {
@@ -87,6 +87,7 @@
         // Bound each tick; subsequent polls continue from the last rendered message.
         for (let batch=0; more && batch<5; batch++) {
           const data=await request(log.dataset.history+'?after='+(seen.size ? Math.max(...seen) : 0)+'&loaded='+[...seen].slice(-1000).join(','));
+          if(typeof data.can_send==='boolean'){document.getElementById('dm-send-fields').disabled=!data.can_send;document.getElementById('dm-connection-required').hidden=data.can_send;}
           const scroll=log.scrollTop, bottom=atBottom();
           for(const id of data.hidden || []) log.querySelector(`[data-message-id="${id}"]`)?.remove();
           for(const message of data.changed || []){const old=log.querySelector(`[data-message-id="${message.id}"]`);if(old && !old.querySelector('details[open]') && !old.contains(document.activeElement))old.replaceWith(bubble(message));}

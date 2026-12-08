@@ -32,6 +32,8 @@ class Profile(models.Model):
     photo = models.ImageField(upload_to="profile_photos/", blank=True)
     class_year = models.PositiveIntegerField(choices=CLASS_YEAR_CHOICES, null=True, blank=True)
     majors = models.ManyToManyField(Major, blank=True)
+    primary_major = models.ForeignKey(Major, null=True, blank=True, on_delete=models.SET_NULL,
+                                      related_name="primary_profiles")
     minors = models.ManyToManyField(Major, blank=True, related_name="minor_profiles")
     school = models.CharField(max_length=20, choices=School.choices, blank=True)
     pronouns = models.CharField(max_length=40, blank=True)
@@ -39,7 +41,10 @@ class Profile(models.Model):
     interests = models.ManyToManyField(InterestTag, blank=True)
     @property
     def is_complete(self):
-        return self.class_year is not None and self.majors.exists()
+        from .constants import MAJORS
+        return bool(self.user.first_name.strip() and self.user.last_name.strip()
+                    and self.class_year in dict(self.CLASS_YEAR_CHOICES)
+                    and self.primary_major_id and self.primary_major.name in MAJORS)
     
     def __str__(self):
         return f"Profile of {self.user}"

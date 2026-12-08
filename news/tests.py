@@ -1,9 +1,11 @@
 """News tests. No test touches the internet: every download is replaced with a canned page."""
+from accounts.test_utils import complete_student
 from datetime import date, datetime, timedelta
 from unittest import mock
 
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
+from django.template import response
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
@@ -229,6 +231,7 @@ class NewsPageTests(TestCase):
         user = get_user_model().objects.create_user("eagle", "eagle@bc.edu")
         profile = Profile.objects.create(user=user, class_year=2027)
         profile.majors.add(Major.objects.create(name="Computer Science"))
+        complete_student(profile.user)
         self.client.force_login(user)
         now = timezone.now()
         self.game = make_article(source="bc-athletics", publisher="BC Athletics", title="Hockey sweeps BU",
@@ -260,6 +263,14 @@ class NewsPageTests(TestCase):
         self.assertContains(response, f'href="{self.game.url}" target="_blank" rel="noopener noreferrer"')
         self.assertContains(response, "<strong>BC Athletics</strong>")
 
+    def test_other_source_chips_stay_after_picking_one(self):
+        response = self.client.get(reverse("news:index"), {"source": "bc-news"})
+        chips = {chip["label"]: chip for chip in response.context["source_chips"]}
+        self.assertEqual(set(chips), {"All sources", "BC News", "BC Athletics", "The Heights"})
+        self.assertTrue(chips["BC News"]["active"])
+        self.assertEqual(chips["BC Athletics"]["count"], 1)
+        self.assertEqual(chips["BC Athletics"]["url"], "?source=bc-athletics")
+
     def test_tabs_keep_search(self):
         response = self.client.get(reverse("news:index"), {"q": "hall"})
         sports_tab = next(tab for tab in response.context["topic_tabs"] if tab["label"] == "Sports")
@@ -284,13 +295,16 @@ class NewsPageTests(TestCase):
 
     def test_site_search_finds_real_news(self):
         response = self.client.get(reverse("search"), {"q": "hockey"})
-        news = dict((label, items) for label, _, items in response.context["groups"])["News"]
+        news = {group["label"]: group["items"] for group in response.context["groups"]}["News"]
         self.assertEqual(news[0]["href"], self.game.url)
-
 
 class AutoRefreshTests(TestCase):
     def setUp(self):
         cache.clear()
+        # Run worker logic inline without closing TestCase's transaction connection.
+        cleanup = mock.patch.object(refresh.connections, 'close_all')
+        self.worker_cleanup = cleanup.start()
+        self.addCleanup(cleanup.stop)
 
     @override_settings(NEWS_AUTO_REFRESH=True)
     def test_starts_once_then_waits(self):
@@ -298,7 +312,7 @@ class AutoRefreshTests(TestCase):
             self.assertTrue(refresh.refresh_if_stale())
             self.assertFalse(refresh.refresh_if_stale())  # already running
         self.assertEqual(thread.call_count, 1)
-        with mock.patch.object(refresh, "refresh"):
+        with mock.patch.object(refresh, "refresh", return_value={"the-heights": 0}):
             refresh._run()
         with mock.patch.object(refresh.threading, "Thread") as thread:
             self.assertFalse(refresh.refresh_if_stale())  # just refreshed
@@ -309,3 +323,88 @@ class AutoRefreshTests(TestCase):
         with mock.patch.object(refresh.threading, "Thread") as thread:
             self.assertFalse(refresh.refresh_if_stale())
         thread.assert_not_called()
+
+
+class NewsReliabilityTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        # Run worker logic inline without closing TestCase's transaction connection.
+        cleanup = mock.patch.object(refresh.connections, 'close_all')
+        self.worker_cleanup = cleanup.start()
+        self.addCleanup(cleanup.stop)
+
+    def test_current_gavel_article_cards_are_real_and_deduplicated(self):
+        page = '''<a href="/articles/campus-report"><h2>Campus &amp; student report</h2>
+        <img src="/images/report.jpg"><time datetime="2026-12-07T10:00:00Z"></time></a>
+        <a href="/articles/campus-report"><h3>Duplicate</h3></a>'''
+        with mock.patch.object(feeds, 'get', return_value=mock.Mock(text=page)):
+            result = feeds.read_gavel(SOURCES_BY_KEY['the-gavel'])
+        self.assertEqual(len(result), 1)
+        self.assertEqual(result[0]['title'], 'Campus & student report')
+        self.assertEqual(result[0]['url'], 'https://www.thegavelbc.com/articles/campus-report')
+        self.assertIsNotNone(result[0]['published'])
+
+    def test_malformed_source_does_not_replace_cached_stories_or_block_good_source(self):
+        existing = make_article(title='Cached story')
+        broken, good = SOURCES_BY_KEY['bc-athletics'], SOURCES_BY_KEY['the-heights']
+        def get(url):
+            return mock.Mock(content=b'not XML' if url == broken['url'] else RSS)
+        with mock.patch.object(feeds, 'get', get), mock.patch.object(feeds, 'page_details', return_value={}):
+            result = feeds.refresh([broken, good])
+        self.assertTrue(result['bc-athletics'].startswith('failed'))
+        self.assertEqual(result['the-heights'], 2)
+        self.assertTrue(Article.objects.filter(pk=existing.pk).exists())
+
+    def test_all_failed_sources_retry_soon_and_are_not_marked_successful(self):
+        with mock.patch.object(refresh, 'refresh', return_value={'the-heights': 'failed: timeout'}):
+            refresh._run()
+        self.assertIsNone(cache.get(refresh.LAST_REFRESH_KEY))
+        self.assertIsNotNone(cache.get(refresh.RETRY_KEY))
+        with override_settings(NEWS_AUTO_REFRESH=True), mock.patch.object(refresh.threading, 'Thread') as thread:
+            self.assertFalse(refresh.refresh_if_stale())
+            thread.assert_not_called()
+        cache.delete(refresh.RETRY_KEY)
+        with override_settings(NEWS_AUTO_REFRESH=True), mock.patch.object(refresh.threading, 'Thread') as thread:
+            self.assertTrue(refresh.refresh_if_stale())
+            thread.assert_called_once()
+
+    def test_partial_success_even_with_zero_new_stories_updates_success_time(self):
+        with mock.patch.object(refresh, 'refresh', return_value={'the-heights': 0, 'the-gavel': 'failed: timeout'}):
+            refresh._run()
+        self.assertIsNotNone(cache.get(refresh.LAST_REFRESH_KEY))
+        self.assertIsNone(cache.get(refresh.RETRY_KEY))
+        self.assertFalse(refresh.is_refreshing())
+
+    def test_failed_background_refresh_releases_lock(self):
+        cache.set(refresh.LOCK_KEY, True)
+        with mock.patch.object(refresh, 'refresh', side_effect=RuntimeError('offline')):
+            refresh._run()
+        self.assertFalse(refresh.is_refreshing())
+        self.assertIsNone(cache.get(refresh.LAST_REFRESH_KEY))
+        self.worker_cleanup.assert_called_once()
+
+    def test_request_timeouts_are_bounded(self):
+        response = mock.Mock()
+        with mock.patch.object(feeds.requests, 'get', return_value=response) as get:
+            feeds.get('https://example.com/feed')
+        self.assertEqual(get.call_args.kwargs['timeout'], (3.05, 6))
+        response.raise_for_status.assert_called_once()
+
+    def test_bad_source_record_does_not_prevent_other_source_saving(self):
+        from django.db import DataError
+        first, second = SOURCES_BY_KEY['the-heights'], SOURCES_BY_KEY['bc-athletics']
+        def save(source, stories):
+            if source['key'] == first['key']:
+                raise DataError('Malformed source data')
+            return 1
+        with mock.patch.dict(feeds.READERS, {'rss': lambda source: []}), mock.patch.object(feeds, 'save_stories', side_effect=save):
+            result = feeds.refresh([first, second])
+        self.assertTrue(result[first['key']].startswith('failed'))
+        self.assertEqual(result[second['key']], 1)
+
+    def test_empty_failed_refresh_is_explained_without_breaking_the_page(self):
+        from accounts.test_onboarding import student
+        self.client.force_login(student('NewsViewer'))
+        cache.set(refresh.RETRY_KEY, timezone.now() + timedelta(minutes=1), timeout=60)
+        response = self.client.get(reverse('news:index'))
+        self.assertContains(response, 'News sources are temporarily unavailable.')

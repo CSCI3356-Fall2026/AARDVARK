@@ -46,8 +46,13 @@
       {% endif %}
     {% elif not has_any %}
       <div class="news-empty">
+        {% if refresh_failed %}
+        <p><strong>News sources are temporarily unavailable.</strong></p>
+        <p class="muted">Please try again in a minute.</p>
+        {% else %}
         <p><strong>Getting the latest stories…</strong></p>
         <p class="muted">This takes a few seconds the first time. Refresh the page in a moment.</p>
+        {% endif %}
       </div>
     {% else %}
       <div class="news-empty">

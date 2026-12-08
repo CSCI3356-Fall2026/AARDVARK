@@ -3,7 +3,7 @@
 <form class="community-form" method="post" enctype="multipart/form-data" novalidate>
   {% csrf_token %}
   <p class="eyebrow">Start a new community</p>
-  <p class="muted">Any BC student can join. You'll be the manager and can edit the community or hand it off to another member later.</p>
+  <p class="muted">Any BC student can join. You'll be the owner and can edit the community or hand it off to another member later.</p>
 
   {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors|join:" " }}</div>{% endif %}
 

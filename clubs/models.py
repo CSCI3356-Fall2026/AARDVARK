@@ -68,4 +68,4 @@ class ClubMembership(models.Model):
 
     @property
     def title(self):
-        return self.role.name if self.role else "Member"
+        return "Owner" if self.club.manager_id == self.user_id else self.role.name if self.role else "Member"

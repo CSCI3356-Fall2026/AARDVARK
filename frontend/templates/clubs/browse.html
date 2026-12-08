@@ -24,7 +24,7 @@
               <h2>{{ club.name }}</h2>
               <p class="muted">{{ club.member_count }} member{{ club.member_count|pluralize }}{% if club.founded_year %} · Founded {{ club.founded_year }}{% endif %}</p>
             </div>
-            {% if club.id in my_club_ids %}<span class="chip chip-gold ms-auto">Member</span>{% endif %}
+            {% if club.manager_id == request.user.pk %}<span class="chip chip-gold ms-auto">Owner</span>{% elif club.id in my_club_ids %}<span class="chip chip-gold ms-auto">Member</span>{% endif %}
           </header>
 
           <p>{{ club.description }}</p>

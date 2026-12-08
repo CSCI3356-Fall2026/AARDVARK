@@ -15,7 +15,7 @@ from messaging.models import Conversation
 
 def _my_communities_rail(user, current=None):
     """The communities this user belongs to, listed in the left column."""
-    communities = Community.objects.filter(memberships__user=user).order_by("name")
+    communities = Community.objects.filter(Q(memberships__user=user) | Q(manager=user)).distinct().order_by("name")
     return [
         {
             "name": community.name,
@@ -30,7 +30,7 @@ def _my_communities_rail(user, current=None):
 @require_GET
 def index(request):
     """Open the user's first community, or show an empty state if they have none."""
-    first = Community.objects.filter(memberships__user=request.user).order_by("name").first()
+    first = Community.objects.filter(Q(memberships__user=request.user) | Q(manager=request.user)).distinct().order_by("name").first()
     if first:
         return redirect("communities:detail", slug=first.slug)
     return _page(request, "clubs/community.html", "Community", "community", groups=[], community=None)
@@ -39,13 +39,15 @@ def index(request):
 @require_GET
 def detail(request, slug):
     community = get_object_or_404(Community, slug=slug)
+    visible_events = Event.objects.visible_to(request.user).filter(community=community)
     return _page(request, "clubs/community.html", "Community", "community",
                  groups=_my_communities_rail(request.user, current=community),
                  community=community,
                  member_count=community.memberships.count(),
                  is_member=community.memberships.filter(user=request.user).exists(),
                  is_manager=community.is_manager(request.user),
-                 upcoming_events=Event.objects.visible_to(request.user).filter(community=community).upcoming())
+                 event_count=visible_events.count(),
+                 upcoming_events=visible_events.upcoming())
 
 
 @require_POST
@@ -91,8 +93,8 @@ def create(request):
             community = form.save(commit=False)
             community.manager = request.user
             community.save()
-            CommunityMembership.objects.create(community=community, user=request.user)
-        messages.success(request, f"You created {community.name}. You're its manager.")
+            CommunityMembership.objects.get_or_create(community=community, user=request.user)
+        messages.success(request, f"You created {community.name}. You're its owner.")
         return redirect("communities:detail", slug=community.slug)
     return _page(request, "clubs/community_create.html", "Create Community", "community", form=form)
 
@@ -101,7 +103,7 @@ def edit(request, slug):
     """The manager can change the community's name, description and logo."""
     community = get_object_or_404(Community, slug=slug)
     if not community.is_manager(request.user):
-        messages.error(request, "Only the community's manager can edit it.")
+        messages.error(request, "Only the community's owner can edit it.")
         return redirect("communities:detail", slug=community.slug)
     form = CommunityEditForm(request.POST or None, request.FILES or None,
                              instance=Community.objects.get(pk=community.pk))
@@ -119,16 +121,16 @@ def transfer(request, slug):
     """The manager hands the community to another member."""
     community = get_object_or_404(Community, slug=slug)
     if not community.is_manager(request.user):
-        messages.error(request, "Only the community's manager can transfer it.")
+        messages.error(request, "Only the community's owner can transfer it.")
         return redirect("communities:detail", slug=community.slug)
     form = TransferManagerForm(request.POST, community=community)
     if not form.is_valid():
-        messages.error(request, "Choose a member to make the new manager.")
+        messages.error(request, "Choose a member to make the new owner.")
         return redirect(reverse("communities:edit", args=[community.slug]) + "#transfer")
     new_manager = form.cleaned_data["new_manager"]
     community.manager = new_manager
     community.save(update_fields=["manager"])
-    messages.success(request, f"{new_manager.get_full_name() or new_manager.email} is now the manager of {community.name}.")
+    messages.success(request, f"{new_manager.get_full_name() or new_manager.email} is now the owner of {community.name}.")
     return redirect("communities:detail", slug=community.slug)
 
 @require_POST
@@ -136,7 +138,7 @@ def delete(request, slug):
     """(delete) A manager who is the only member can delete the community."""
     community = get_object_or_404(Community, slug=slug)
     if not community.is_manager(request.user):
-        messages.error(request, "Only the community's manager can delete it.")
+        messages.error(request, "Only the community's owner can delete it.")
         return redirect("communities:detail", slug=community.slug)
     if community.memberships.exclude(user=request.user).exists():
         messages.error(request, "Other students are in this community. Transfer it instead.")

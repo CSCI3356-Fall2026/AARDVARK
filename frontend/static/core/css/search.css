@@ -26,3 +26,32 @@
 .connections-search > .btn, .search-toolbar > .btn { min-height:44px; display:inline-flex; align-items:center; font-size:12px; }
 /* Keep touch targets and iOS input text usable on narrow screens. */
 @media(max-width:700px) { .bc-search > input { font-size:16px; } }
+
+/* Search results: tabs and cards */
+.search-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 24px; }
+.search-tabs .btn { display: inline-flex; align-items: center; gap: 8px; margin: 0; }
+.search-tab-count { font-size: .8em; opacity: .75; }
+
+.search-group .search-results { list-style: none; margin: 0; padding: 18px 20px 20px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 12px; }
+.search-group .search-results li { margin: 0; padding: 0; border: 0; }
+.search-group .search-card { display: flex; align-items: center; justify-content: flex-start; gap: 14px; height: 100%; padding: 12px 14px; border: 1px solid rgba(0, 0, 0, .15); color: inherit; text-align: left; text-decoration: none; }
+.search-group .search-card:hover { border-color: currentColor; }
+.search-group .search-card:hover strong { text-decoration: underline; }
+.search-group .search-card-image { width: 56px; height: 56px; flex-shrink: 0; object-fit: cover; }
+.search-group .search-card-text { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; }
+.search-group .search-card-text strong { line-height: 1.25; }
+.search-group .search-card-text .muted { font-size: .9rem; line-height: 1.35; }
+.search-group .search-card-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.search-group .search-card-tags .chip { font-size: .75rem; padding: 2px 8px; }
+.search-more { display: inline-block; margin: 0 20px 18px; font-weight: 600; }
+/* Search: centered title and bar */
+.search-page { max-width: 1100px; margin-left: auto; margin-right: auto; }
+.search-hero { max-width: 640px; margin: 0 auto 32px; text-align: center; }
+.search-hero .search-title { display: block; margin: 0; font-size: clamp(2rem, 4vw, 3rem); font-weight: 800; letter-spacing: -.02em; line-height: 1.05; }
+.search-hero .search-title::after { content: ""; display: block; width: 56px; height: 4px; margin: 16px auto 14px; background: currentColor; }
+.search-hero .search-subtitle { margin: 0 0 22px; }
+.search-hero input { text-align: left; }
+.search-page.is-empty .search-hero { padding-top: 18vh; }
+.search-count { text-align: center; }
+.search-tabs { justify-content: center; }
+.search-empty { text-align: center; }

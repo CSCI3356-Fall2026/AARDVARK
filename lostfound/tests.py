@@ -1,3 +1,4 @@
+from accounts.test_utils import complete_student
 from datetime import timedelta
 from io import BytesIO
 from tempfile import TemporaryDirectory
@@ -31,6 +32,7 @@ class LostFoundTests(TestCase):
         major = Major.objects.create(name="Computer Science")
         for user in (cls.finder, cls.owner, cls.other):
             Profile.objects.create(user=user, class_year=2027).majors.add(major)
+            complete_student(user)
 
     def setUp(self):
         self.media = TemporaryDirectory()

@@ -1,3 +1,4 @@
+from accounts.test_utils import complete_student
 from datetime import timedelta
 from decimal import Decimal
 from io import BytesIO
@@ -38,6 +39,7 @@ class MarketplaceTests(TestCase):
         for user in (cls.seller, cls.buyer, cls.outsider):
             profile = Profile.objects.create(user=user, class_year=2027)
             profile.majors.add(major)
+            complete_student(profile.user)
 
     def setUp(self):
         self.media = TemporaryDirectory()

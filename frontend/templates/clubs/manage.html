@@ -50,7 +50,7 @@
       <div class="manage-row">
         <div class="manage-person">
           <strong>{{ m.user.get_full_name|default:m.user.email }}</strong>
-          {% if m.user_id == club.manager_id %}<span class="chip chip-gold ms-1">Manager</span>{% endif %}
+          {% if m.user_id == club.manager_id %}<span class="chip chip-gold ms-1">Owner</span>{% endif %}
           <p class="muted">{{ m.user.email }}</p>
         </div>
         <form method="post" action="{% url 'clubs:set_role' club.slug m.pk %}">
@@ -101,13 +101,13 @@
   </section>
 
   <section class="manage-section" id="transfer">
-    <h2 class="eyebrow">Transfer manager role</h2>
-    <p class="muted mb-2">The new manager can add members, set titles, and edit {{ club.name }}. You'll lose those abilities, and stay in the club as a regular member unless you choose to leave. Managers must transfer the role before leaving.</p>
+    <h2 class="eyebrow">Transfer ownership</h2>
+    <p class="muted mb-2">The new owner can add members, set titles, and edit {{ club.name }}. You'll lose those abilities, and stay in the club as a regular member unless you choose to leave. Owners must transfer ownership before leaving.</p>
     {% if transfer_choices %}
       <form class="d-flex flex-wrap align-items-center gap-2" method="post" action="{% url 'clubs:transfer' club.slug %}"
-            onsubmit="return confirm('Transfer the manager role? Only the new manager can give it back.');">
+            onsubmit="return confirm('Transfer ownership? Only the new owner can give it back.');">
         {% csrf_token %}
-        <select class="form-select w-auto" name="membership_id" required aria-label="New manager">
+        <select class="form-select w-auto" name="membership_id" required aria-label="New owner">
           <option value="">Choose a member</option>
           {% for m in transfer_choices %}
             <option value="{{ m.pk }}">{{ m.user.get_full_name|default:m.user.email }}</option>
@@ -120,7 +120,7 @@
         <button class="btn btn-maroon" type="submit">Transfer</button>
       </form>
     {% else %}
-      <p class="muted">Add at least one other member before you can transfer the manager role.</p>
+      <p class="muted">Add at least one other member before you can transfer ownership.</p>
     {% endif %}
   </section>
 

@@ -1,3 +1,4 @@
+from accounts.test_utils import complete_student
 from datetime import timedelta
 
 from django.contrib.auth import get_user_model
@@ -18,6 +19,7 @@ def make_student(username, first, last, majors, year=2027, interests=()):
     user = User.objects.create_user(username, f"{username}@bc.edu", first_name=first, last_name=last)
     profile = Profile.objects.create(user=user, class_year=year)
     profile.majors.set([Major.objects.get_or_create(name=name)[0] for name in majors])
+    complete_student(profile.user)
     profile.interests.set([InterestTag.objects.get_or_create(name=name)[0] for name in interests])
     return user
 

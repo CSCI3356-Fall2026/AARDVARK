@@ -1,3 +1,4 @@
+from accounts.discovery import completed_students
 from django.contrib import messages 
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError, transaction
@@ -97,7 +98,7 @@ def filter_and_sort(rows, query, sort):
     if query:
         ranked = []
         for row in rows:
-            rank = search_rank(row["person"], query)
+            rank = search_rank(row["person"], query) if profile_of(row["person"]) and profile_of(row["person"]).is_complete else None
             if rank is not None:
                 ranked.append((rank,row))
                 
@@ -132,7 +133,7 @@ def build_suggestions(me):
                 
     my_majors = set(majors_of(me))
     my_interests = {name.lower() for name in interests_of(me)}
-    candidates = (User.objects.filter(is_active=True)
+    candidates = (completed_students()
         .exclude(id=me.id).exclude(id__in=linked_ids).exclude(id__in=dismissed_ids)
         .select_related("profile").prefetch_related("profile__majors", "profile__interests")
         )
@@ -192,7 +193,7 @@ def back_to_page(request, default_tab="connections"):
 @require_POST
 def send_request(request, user_id):
     me = request.user
-    other = get_object_or_404(User, id=user_id, is_active=True)
+    other = get_object_or_404(completed_students(), id=user_id)
     
     if other == me:
         messages.error(request, "You can't send a connection request to yourself.")

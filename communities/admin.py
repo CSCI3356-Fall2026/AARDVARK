@@ -17,6 +17,11 @@ class CommunityAdmin(admin.ModelAdmin):
     readonly_fields = ["slug"]
     inlines = [CommunityMembershipInline]
 
+    def save_model(self, request, obj, form, change):
+        if not change and not obj.manager_id:
+            obj.manager = request.user
+        super().save_model(request, obj, form, change)
+
     def save_related(self, request, form, formsets, change):
         """After memberships are saved, make sure the manager is a member."""
         super().save_related(request, form, formsets, change)

@@ -24,7 +24,7 @@
               <h2>{{ community.name }}</h2>
               <p class="muted">{{ community.member_count }} BC student{{ community.member_count|pluralize }}</p>
             </div>
-            {% if community.id in my_community_ids %}
+            {% if community.manager_id == request.user.pk %}<span class="chip chip-gold ms-auto">Owner</span>{% elif community.id in my_community_ids %}
               <span class="chip chip-gold ms-auto">Member</span>
             {% else %}
               <form class="ms-auto" method="post" action="{% url 'communities:join' community.slug %}">
