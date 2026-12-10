@@ -11,7 +11,7 @@ class ClubForm(forms.ModelForm):
 
     class Meta:
         model = Club
-        fields = ["description", "logo", "founded_year", "contact_email",
+        fields = ["description", "category", "meeting_schedule", "logo", "founded_year", "contact_email",
                   "contact_link", "join_info", "join_link"]
         labels = {
             "description": "Description",
@@ -23,6 +23,8 @@ class ClubForm(forms.ModelForm):
             "join_link": "Application or interest form link",
         }
         widgets = {
+            "category": forms.Select(attrs={"class": "form-select"}),
+            "meeting_schedule": forms.TextInput(attrs={"class": "form-control"}),
             "description": forms.Textarea(attrs={"class": "form-control", "rows": 4}),
             "logo": forms.ClearableFileInput(attrs={"accept": "image/jpeg,image/png"}),
             "founded_year": forms.NumberInput(attrs={"class": "form-control"}),
@@ -31,6 +33,9 @@ class ClubForm(forms.ModelForm):
             "join_info": forms.Textarea(attrs={"class": "form-control", "rows": 3}),
             "join_link": forms.URLInput(attrs={"class": "form-control"}),
         }
+
+    def clean_category(self):
+        return self.cleaned_data.get("category") or Club.Category.OTHER
 
     def clean_founded_year(self):
         year = self.cleaned_data.get("founded_year")
@@ -53,7 +58,7 @@ class ClubApplicationForm(ClubForm):
     """Everything the club page shows, plus what reviewers need."""
 
     class Meta(ClubForm.Meta):
-        fields = ["name", "description", "logo", "founded_year", "contact_email", "contact_link",
+        fields = ["name", "description", "category", "meeting_schedule", "logo", "founded_year", "contact_email", "contact_link",
                   "join_info", "join_link", "applicant_role", "proof_link", "officer_email"]
         labels = {**ClubForm.Meta.labels, "name": "Club name", "applicant_role": "Your role in the club",
                   "proof_link": "Proof the club exists", "officer_email": "Second officer or advisor"}

@@ -113,11 +113,17 @@ def browse(request):
     clubs = Club.objects.published().annotate(member_count=Count("memberships")).order_by("name")
     if query:
         clubs = clubs.filter(Q(name__icontains=query) | Q(description__icontains=query))
+    category = request.GET.get("category", "")
+    if category not in Club.Category.values:
+        category = ""
+    if category:
+        clubs = clubs.filter(category=category)
+    pending_ids = set(ClubJoinRequest.objects.filter(student=request.user, status="pending").values_list("club_id", flat=True))
     my_club_ids = set(
         ClubMembership.objects.filter(user=request.user).values_list("club_id", flat=True)
     )
     return _page(request, "clubs/browse.html", "Browse Clubs", "clubs",
-                 clubs=clubs, query=query, my_club_ids=my_club_ids)
+                 clubs=clubs, query=query, my_club_ids=my_club_ids, category=category, categories=Club.Category.choices, pending_ids=pending_ids)
 
 @require_GET
 def manage(request, slug):

@@ -25,6 +25,16 @@ class Club(models.Model):
         CONFIRMED = "confirmed", "Confirmed"
         DECLINED = "declined", "Declined"
 
+    class Category(models.TextChoices):
+        ACADEMIC = "academic", "Academic"
+        ARTS = "arts", "Arts & Culture"
+        SPORTS = "sports", "Sports & Recreation"
+        SERVICE = "service", "Service"
+        PROFESSIONAL = "professional", "Professional"
+        OTHER = "other", "Other"
+
+    category = models.CharField(max_length=16, choices=Category.choices, default=Category.OTHER, blank=True)
+    meeting_schedule = models.CharField(max_length=60, blank=True, help_text="For example, Weekly or Monthly. Leave blank if there is no regular schedule.")
     name = models.CharField(max_length=150, unique=True)
     slug = models.SlugField(max_length=150, unique=True, blank=True, help_text="Used in the URL, filled in from the name.")
     description = models.TextField(max_length=1000)
