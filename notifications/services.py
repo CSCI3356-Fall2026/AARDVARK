@@ -21,7 +21,14 @@ def payload(notice,user):
     profile=getattr(notice.actor,"profile",None)
     photo=profile.photo.url if profile and profile.photo else ""
     url="";text=""
-    if notice.kind == "report":
+    if notice.kind == "invitation":
+        invite = notice.invitation
+        if not invite or invite.recipient_id != user.pk or invite.status != "pending":
+            return None
+        group = invite.club or invite.community
+        text = f"{actor} invited you to join {group.name}."
+        url = reverse("clubs:invitation", args=[invite.pk])
+    elif notice.kind == "report":
         if not user.is_staff or not user.has_perm("notifications.view_contentreport") or not notice.report_id:
             return None
         text = "A student submitted a content report for review."

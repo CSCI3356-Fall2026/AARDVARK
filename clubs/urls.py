@@ -29,3 +29,6 @@ urlpatterns = [
     path("<slug:slug>/reject/", views.reject, name="reject"),
     path("<slug:slug>/confirm-officer/", views.confirm_officer, name="confirm_officer"),
 ]
+from clubs import team
+urlpatterns += [path("<slug:slug>/team/", team.members, {"kind": "club"}, name="team")]
+urlpatterns += [path("invitations/<int:pk>/", team.invitation, name="invitation")]

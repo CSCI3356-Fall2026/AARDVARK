@@ -62,6 +62,6 @@ def visible(chat,user):
 
 
 def can_manage(chat,user):
-    if chat.club_id:return chat.club.manager_id==user.pk
-    if chat.community_id:return chat.community.manager_id==user.pk
+    if chat.club_id:return chat.club.manager_id==user.pk or chat.club.memberships.filter(user=user, is_admin=True).exists()
+    if chat.community_id:return chat.community.manager_id==user.pk or chat.community.memberships.filter(user=user, is_admin=True).exists()
     return chat.kind=='groups' and chat.memberships.filter(user=user,admin=True).exists()

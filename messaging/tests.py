@@ -35,6 +35,20 @@ class MessagingTests(TestCase):
     def send(self, body='Hello', token=None):
         return self.client.post(self.url('send'), {'body':body,'client_id':token or uuid4()}, HTTP_ACCEPT='application/json')
 
+    def test_empty_marketplace_inquiry_hidden_from_seller_until_message(self):
+        from marketplace.messaging import contact_listing
+        from .unified import sync
+        from .views import sidebar
+        listing = Listing.objects.create(seller=self.a, title="Jersey", price=35, category="clothing")
+        inquiry = contact_listing(listing_id=listing.pk, buyer=self.b)
+        sync(self.a)
+        chat = Conversation.objects.get(marketplace=inquiry)
+        self.assertNotIn(chat.pk, [row["id"] for row in sidebar(self.a, "")])
+        self.assertIn(chat.pk, [row["id"] for row in sidebar(self.b, "")])
+        Message.objects.create(conversation=chat, sender=self.b, body="Is it available?", client_id=uuid4())
+        self.assertIn(chat.pk, [row["id"] for row in sidebar(self.a, "")])
+        self.assertTrue(MarketplaceConversation.objects.filter(pk=inquiry.pk).exists())
+
     def test_canonical_pair_and_no_self(self):
         self.assertEqual(services.start_conversation(self.b, self.a).pk, self.thread.pk)
         with self.assertRaises(IntegrityError), transaction.atomic():

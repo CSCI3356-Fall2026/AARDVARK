@@ -1,0 +1,12 @@
+.team-page { max-width: 1160px; }
+.team-section { margin: 28px 0; }
+.team-avatar { width: 44px; height: 44px; flex: 0 0 44px; border-radius: 50%; object-fit: cover; display: inline-flex; align-items: center; justify-content: center; }
+.team-row { display: flex; align-items: center; gap: 14px; padding: 16px 0; border-bottom: 1px solid var(--bc-line); }
+.team-person { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.team-person span { display: block; font-size: 13px; margin-top: 3px; }
+.team-controls { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.team-controls summary { color: var(--bc-maroon); font-size: 13px; cursor: pointer; }
+.team-controls details[open] { flex-basis: 100%; padding: 12px; border: 1px solid var(--bc-line); }
+.team-controls details p { max-width: 380px; font-size: 14px; }
+.team-controls details button { display: block; margin-top: 12px; }
+@media(max-width:767px) { .team-row { flex-wrap: wrap; } .team-controls { flex-basis: 100%; } }

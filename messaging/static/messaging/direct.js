@@ -21,44 +21,80 @@
     if (!response.ok) throw new Error(data.error || (response.status === 404 ? 'This conversation is no longer available.' : 'Request failed. Please try again.'));
     return data;
   }
-  // Reuse photos already on screen so polling doesn't reload them (that made them flash white).
-  let photoCache = new Map();
   function avatar(person) {
-    const cached = person.photo && photoCache.get(person.photo);
-    if (cached) { photoCache.delete(person.photo); return cached; }
     const node = document.createElement(person.photo ? 'img' : 'span');
     node.className = 'dm-avatar' + (person.photo ? '' : ' dm-initial');
-    if (person.photo) { node.src = person.photo; node.alt = ''; }
+    if (person.photo) { node.dataset.photoKey = person.photo_key; node.src = person.photo; node.alt = ''; }
     else node.textContent = person.initials || person.name.trim().split(/\s+/).filter(Boolean).map(s => s[0]).filter((_,i,a) => i===0 || i===a.length-1).join('').toUpperCase();
     return node;
   }
-  let lastRows = '';
+  function updateAvatar(parent, person) {
+    const current = parent.querySelector('.dm-avatar');
+    if (person.photo && current?.tagName === 'IMG' && current.dataset.photoKey === person.photo_key) return;
+    const next = avatar(person);
+    if (!current) parent.prepend(next);
+    else if (!current.isEqualNode(next)) current.replaceWith(next);
+  }
+  function setText(node, text) {
+    if (node.textContent !== text) node.textContent = text;
+  }
   function renderRows(rows) {
-    const key = JSON.stringify(rows);
-    if (key === lastRows) return;   // nothing changed, leave the list alone
-    lastRows = key;
-    const container = document.getElementById('dm-threads');
-    photoCache = new Map([...container.querySelectorAll('img.dm-avatar')].map(img => [img.getAttribute('src'), img]));
-    const fragment = document.createDocumentFragment();
-    for (const row of rows) {
-      const a = document.createElement('a'); a.href = row.url; a.className = 'dm-row';
-      if (String(row.id) === app.dataset.thread) { a.classList.add('selected'); a.setAttribute('aria-current','page'); }
-      if (row.unread) a.classList.add('has-unread');
-      a.append(avatar(row.person));
-      const text = document.createElement('span'); text.className = 'dm-row-text';
-      const name = document.createElement('strong'); name.textContent = row.person.name;
-
-      const preview = document.createElement('span'); preview.textContent = row.preview; text.append(name); if(row.kind && row.kind!=="direct"){const type=document.createElement("small");type.textContent=row.label;text.append(type);} text.append(preview);
-      const meta = document.createElement('span'); meta.className = 'dm-row-meta';
-      const time = document.createElement('time'); time.dateTime = row.time; time.textContent = timeText(row.time); meta.append(time);
-      if (row.unread) { const badge = document.createElement('span'); badge.className='dm-unread'; badge.textContent=String(row.unread); badge.setAttribute('aria-label',row.unread+' unread messages'); meta.append(badge); }
-      a.append(text,meta); fragment.append(a);
+    const list = document.getElementById('dm-threads');
+    const existing = new Map([...list.querySelectorAll('.dm-row')].map(node => [node.dataset.rowId, node]));
+    if (rows.length) list.querySelector('.dm-empty')?.remove();
+    rows.forEach((row, index) => {
+      const id = String(row.id);
+      const link = existing.get(id) || document.createElement('a');
+      existing.delete(id);
+      if (!link.hasChildNodes()) {
+        link.className = 'dm-row';
+        link.dataset.rowId = id;
+        link.href = row.url;
+        link.innerHTML = '<span class="dm-row-text"><strong></strong><span></span></span><span class="dm-row-meta"><time></time></span>';
+        if (row.kind !== 'direct') link.querySelector('strong').after(document.createElement('small'));
+      }
+      link.classList.toggle('has-unread', !!row.unread);
+      if (id === app.dataset.thread) {
+        link.classList.add('selected');
+        link.setAttribute('aria-current','page');
+      }
+      updateAvatar(link, row.person);
+      const text = link.querySelector('.dm-row-text');
+      setText(text.firstElementChild, row.person.name);
+      if (text.querySelector('small')) setText(text.querySelector('small'), row.label);
+      setText(text.lastElementChild, row.preview);
+      const time = link.querySelector('time');
+      if (time.dateTime !== row.time) time.dateTime = row.time;
+      setText(time, timeText(row.time));
+      let badge = link.querySelector('.dm-unread');
+      if (row.unread) {
+        if (!badge) {
+          badge = document.createElement('span');
+          badge.className = 'dm-unread';
+          time.after(badge);
+        }
+        setText(badge,String(row.unread));
+        badge.setAttribute('aria-label',row.unread + ' unread messages');
+      } else badge?.remove();
+      if (list.children[index] !== link) list.insertBefore(link, list.children[index] || null);
+    });
+    for (const stale of existing.values()) stale.remove();
+    if (!rows.length && !list.querySelector('.dm-empty')) {
+      const empty = document.createElement('p');
+      empty.className = 'dm-empty';
+      empty.textContent = 'No conversations found. Search for a student to start a chat.';
+      list.append(empty);
     }
-    if (!rows.length) { const empty = document.createElement('p'); empty.className='dm-empty'; empty.textContent='No conversations found. Search for a student to start a chat.'; fragment.append(empty); }
-    container.replaceChildren(fragment);
-    photoCache = new Map();
   }
   const emojis = ["👍","❤️","😂","😮","😢","🔥"];
+  function reactionButton(reaction) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.react = reaction.emoji;
+    button.textContent = reaction.emoji + ' ' + reaction.count;
+    button.setAttribute('aria-pressed', String(reaction.mine));
+    return button;
+  }
   function bubble(message) {
     const article = document.createElement('article'); article.className = 'dm-bubble' + (message.mine ? ' mine' : ''); article.dataset.messageId=message.id; article.dataset.action=message.action_url;
     const body = document.createElement('p'); body.textContent=message.body;
@@ -67,7 +103,7 @@
     if (['clubs','groups'].includes(log.dataset.kind)) { const sender=document.createElement('div');sender.className='dm-sender';const name=document.createElement('strong');name.textContent=message.sender.name;sender.append(avatar(message.sender),name);article.append(sender); }
     article.append(body,time);
     const reactions=document.createElement('div');reactions.className='dm-reactions';
-    for(const reaction of message.reactions || []) {const button=document.createElement('button');button.type='button';button.dataset.react=reaction.emoji;button.textContent=reaction.emoji+' '+reaction.count;button.setAttribute('aria-pressed',String(reaction.mine));reactions.append(button);}
+    reactions.append(...message.reactions.map(reactionButton));
     const actions=document.createElement('details');actions.className='dm-actions';const summary=document.createElement('summary');summary.textContent='⋯';summary.setAttribute('aria-label','Message actions');const menu=document.createElement('div');
     for(const [action,label] of [['hide','Delete for me'],...(message.mine&&!message.deleted?[['delete','Delete for everyone']]:[])]){const button=document.createElement('button');button.type='button';button.dataset.action=action;button.textContent=label;menu.append(button);}
     if(!message.deleted)for(const emoji of emojis){const button=document.createElement('button');button.type='button';button.dataset.react=emoji;button.textContent=emoji;button.setAttribute('aria-label','React '+emoji);menu.append(button);}
@@ -99,10 +135,27 @@
         for (let batch=0; more && batch<5; batch++) {
           const data=await request(log.dataset.history+'?after='+(seen.size ? Math.max(...seen) : 0)+'&loaded='+[...seen].slice(-1000).join(','));
           if(typeof data.can_send==='boolean'){document.getElementById('dm-send-fields').disabled=!data.can_send;document.getElementById('dm-connection-required').hidden=data.can_send;}
-          const scroll=log.scrollTop, bottom=atBottom();
-          for(const id of data.hidden || []) log.querySelector(`[data-message-id="${id}"]`)?.remove();
-          for(const message of data.changed || []){const old=log.querySelector(`[data-message-id="${message.id}"]`);if(old && !old.querySelector('details[open]') && !old.contains(document.activeElement))old.replaceWith(bubble(message));}
-          if(bottom)log.scrollTop=log.scrollHeight;else log.scrollTop=scroll;
+          const pinned = log.scrollHeight - log.clientHeight - log.scrollTop <= 1;
+          for (const id of data.hidden || []) log.querySelector(`[data-message-id="${id}"]`)?.remove();
+          for (const message of data.changed || []) {
+            const article = log.querySelector(`[data-message-id="${message.id}"]`);
+            if (!article) continue;
+            const sender = article.querySelector('.dm-sender');
+            if (sender) {
+              updateAvatar(sender, message.sender);
+              setText(sender.querySelector('strong'), message.sender.name);
+            }
+            const body = article.querySelector('p');
+            setText(body, message.body);
+            body.classList.toggle('dm-deleted', message.deleted);
+            if (message.deleted) article.querySelectorAll('.dm-actions [data-react], .dm-actions [data-action="delete"]').forEach(button => button.remove());
+            const reactions = article.querySelector('.dm-reactions');
+            const current = [...reactions.children];
+            const matches = current.length === message.reactions.length && message.reactions.every((r,i) =>
+              current[i].dataset.react === r.emoji && current[i].textContent === r.emoji+' '+r.count && current[i].getAttribute('aria-pressed') === String(r.mine));
+            if (!matches) reactions.replaceChildren(...message.reactions.map(reactionButton));
+          }
+          if (pinned && !atBottom()) log.scrollTop = log.scrollHeight;
           append(data.messages,force); more=data.has_more;
         }
         await acknowledge();

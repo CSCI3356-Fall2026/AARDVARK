@@ -1,0 +1,10 @@
+{% extends 'core/app_base.html' %}
+{% block content %}
+<section class="browse-content">
+  <h2>{{ group.name }}</h2>
+  {% if invitation.status == 'pending' %}
+  <p>{{ invitation.sender.get_full_name }} invited you to join {{ group.name }}.</p>
+  <form method="post">{% csrf_token %}<button class="btn btn-maroon" name="decision" value="accept">Accept invitation</button> <button class="btn btn-outline-maroon" name="decision" value="decline">Decline</button></form>
+  {% else %}<p>This invitation is {{ invitation.get_status_display|lower }}.</p>{% endif %}
+</section>
+{% endblock %}

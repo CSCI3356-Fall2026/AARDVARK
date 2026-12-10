@@ -90,7 +90,7 @@ def detail(request, slug):
                  officers=officers,
                  is_member=is_member,
                  join_request=club.join_requests.filter(student=request.user).first(),
-                 is_manager=club.is_manager(request.user),
+                 can_manage_members=(club.is_manager(request.user) or club.memberships.filter(user=request.user, is_admin=True).exists()), is_manager=club.is_manager(request.user),
                  upcoming_events=Event.objects.visible_to(request.user).filter(club=club).upcoming(),
                  pending_review_count=_pending_review_count(request.user),
                  officer_requests=_officer_requests(request.user))
