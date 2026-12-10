@@ -46,7 +46,7 @@
     {% if club.logo %}<img src="{{ club.logo.url }}" alt="{{ club.name }}">{% endif %}
     <div>
       <h2>{{ club.name }}</h2>
-      {% if can_manage_members %}<a class="btn btn-outline-maroon" href="{% url 'clubs:team' club.slug %}">Manage members</a>{% endif %}{% if is_manager %}<span class="chip chip-gold">Owner</span>{% elif can_manage_members %}<span class="chip chip-gold">Admin</span>{% endif %}
+      {% if is_manager %}<span class="chip chip-gold">Owner</span>{% elif can_manage_members %}<span class="chip chip-gold">Admin</span>{% endif %}
       <p class="muted">{{ member_count }} member{{ member_count|pluralize }}{% if club.founded_year %} · Founded {{ club.founded_year }}{% endif %}</p>
     </div>
     <div class="club-actions ms-auto d-flex flex-wrap gap-2">
@@ -76,17 +76,20 @@
       {% endif %}
     </div>
   </header>
-  <div class="club-banner" aria-hidden="true"></div>
+  <div class="club-banner">
+    {% if club.banner %}<img src="{{ club.banner.url }}" alt="">{% endif %}
+    {% if can_manage_members %}<a class="club-edit-marker" href="{% url 'clubs:edit' club.slug %}#id_banner">✎ Change banner</a>{% endif %}
+  </div>
   <div class="club-panels">
-    <section class="club-panel"><h3>About {{ club.name }}</h3><p>{{ club.description|linebreaksbr }}</p></section>
-    <section class="club-panel"><h3>Members ({{ member_count }})</h3>
+    <section class="club-panel"><header class="club-panel-heading"><h3>About {{ club.name }}</h3>{% if can_manage_members and club.is_published %}<a class="club-edit-marker" href="{% url 'clubs:edit' club.slug %}#id_description">✎ Edit description</a>{% endif %}</header><p>{{ club.description|linebreaksbr }}</p></section>
+    <section class="club-panel"><header class="club-panel-heading"><h3>Members ({{ member_count }})</h3>{% if can_manage_members and club.is_published %}<a class="club-edit-marker" href="{% url 'clubs:team' club.slug %}">Manage members</a>{% endif %}</header>
       <div class="club-faces">{% for m in roster|slice:":6" %}<a href="/profile/{{ m.user_id }}/" aria-label="{{ m.user.get_full_name }}">{% include 'clubs/team_avatar.html' with student=m.user %}</a>{% endfor %}</div>
       <details><summary>View members</summary>{% for m in roster %}<p><a href="/profile/{{ m.user_id }}/">{{ m.user.get_full_name }}</a> · {{ m.title }}</p>{% empty %}<p>No visible members yet.</p>{% endfor %}</details>
     </section>
-    <section class="club-panel browse-dashboard"><h3>Upcoming Events</h3>
-      <div class="club-events">{% for event in upcoming_events %}{% include 'events/components/event_card.html' with reference_card=True %}{% empty %}<p>No upcoming events yet.</p>{% endfor %}</div>
+    <section class="club-panel browse-dashboard"><header class="club-panel-heading"><h3>Upcoming Events</h3>{% if can_manage_members and club.is_published %}<a class="club-edit-marker" href="{% url 'events:create' %}?host=club:{{ club.pk }}">+ Add event</a>{% endif %}</header>
+      <div class="club-events">{% for event in upcoming_events %}<div>{% include 'events/components/event_card.html' with reference_card=True %}{% if event.organizer_id == request.user.pk %}<a class="club-edit-marker" href="{% url 'events:edit' event.pk %}">✎ Edit event</a>{% endif %}</div>{% empty %}<p>No upcoming events yet.</p>{% endfor %}</div>
     </section>
-    <section class="club-panel"><h3>Club Info</h3><dl>
+    <section class="club-panel"><header class="club-panel-heading"><h3>Club Info</h3>{% if can_manage_members and club.is_published %}<a class="club-edit-marker" href="{% url 'clubs:edit' club.slug %}#id_category">✎ Edit info</a>{% endif %}</header><dl>
       {% if club.founded_year %}<dt>Founded</dt><dd>{{ club.founded_year }}</dd>{% endif %}
       <dt>Category</dt><dd>{{ club.get_category_display|default:"Other" }}</dd>
       <dt>Visibility</dt><dd>{% if club.is_published %}BC Students{% else %}Under review{% endif %}</dd>

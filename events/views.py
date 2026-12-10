@@ -89,6 +89,8 @@ def edit(request, pk):
 
 def edit_form(request, event=None):
     form = EventForm(request.POST if request.method == "POST" else None, files=request.FILES if request.method == "POST" else None, instance=event, user=request.user)
+    if event is None and request.method == "GET" and request.GET.get("host") in form._hosts:
+        form.initial["host"] = request.GET["host"]
     if request.method == "POST" and form.is_valid():
         saved = form.save(commit=False)
         if event is None:

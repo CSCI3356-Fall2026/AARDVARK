@@ -6,6 +6,7 @@ from datetime import datetime
 from django import forms
 from django.utils import timezone
 from .models import Event
+from django.db.models import Q
 from clubs.models import Club
 from communities.models import Community
 
@@ -54,7 +55,7 @@ class EventForm(forms.ModelForm):
             field.widget.attrs["class"] = "form-select" if isinstance(field.widget, forms.Select) else "form-control"
 
     def _set_host_choices(self, user):
-        clubs = list(Club.objects.published().filter(manager=user)) if user else []
+        clubs = list(Club.objects.published().filter(Q(manager=user) | Q(memberships__user=user, memberships__is_admin=True)).distinct()) if user else []
         communities = list(Community.objects.filter(memberships__user=user)) if user else []
         # Editing: keep the saved host selectable even if the organizer has since lost access.
         if self.instance.club and self.instance.club not in clubs:

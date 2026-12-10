@@ -10,3 +10,11 @@
 .club-panel summary { color:var(--bc-maroon); cursor:pointer; }
 .club-events { grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr)); }
 @media(max-width:900px){ .club-panels {grid-template-columns:minmax(0,1fr);} }
+.club-banner { position:relative; overflow:hidden; }
+.club-banner img { width:100%; height:100%; object-fit:cover; }
+.club-banner .club-edit-marker { position:absolute; right:12px; bottom:12px; }
+.club-edit-marker { display:inline-block; padding:5px 10px; border:1px solid var(--bc-maroon); background:var(--bc-paper); color:var(--bc-maroon); font-weight:600; font-size:13px; border-radius:4px; }
+.club-panel-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
+.club-panel-heading h3 { margin:0; }
+.club-events .event-card { height:auto; }
+.club-events .club-edit-marker { margin-top:8px; }
