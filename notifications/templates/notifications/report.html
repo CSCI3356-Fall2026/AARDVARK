@@ -1,0 +1,20 @@
+{% extends 'core/app_base.html' %}
+{% block content %}
+<section class="container-fluid py-3">
+  <div class="col-md-7 col-lg-5">
+    {% if submitted %}
+      <h2>Report received</h2>
+      <p>Your concern about “{{ post.title }}” is in the admin review queue.</p>
+    {% else %}
+      <h2>{{ post.title }}</h2>
+      <p>Your report goes privately to BC Social administrators.</p>
+      <form method="post" class="mb-3">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button class="btn btn-maroon" type="submit">Send report</button>
+      </form>
+    {% endif %}
+    <a href="{{ post.get_absolute_url }}">Back to post</a>
+  </div>
+</section>
+{% endblock %}

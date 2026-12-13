@@ -19,10 +19,14 @@ from . import services
 from accounts.templatetags.profile_tags import initials
 
 
+def photo_data(image):
+    return {"photo": image.url if image else "", "photo_key": image.name if image else ""}
+
+
 def person(user):
     profile = getattr(user, "profile", None)
     return {"id": user.pk, "initials": initials(user), "name": user.get_full_name() or user.username,
-            "photo": profile.photo.url if profile and profile.photo else "",
+            **photo_data(profile.photo if profile else None),
             "profile_url": f"/profile/{user.pk}/"}
 
 
@@ -31,13 +35,13 @@ def conversation_person(chat, user):
         return person(services.other_user(chat, user))
     result = {"name": unified.name(chat, user), "photo": "", "profile_url": None}
     if chat.club_id:
-        result.update(profile_url=reverse("clubs:detail", args=[chat.club.slug]), photo=chat.club.logo.url if chat.club.logo else "")
+        result.update(profile_url=reverse("clubs:detail", args=[chat.club.slug]), **photo_data(chat.club.logo))
     elif chat.community_id:
-        result.update(profile_url=reverse("communities:detail", args=[chat.community.slug]), photo=chat.community.logo.url if chat.community.logo else "")
+        result.update(profile_url=reverse("communities:detail", args=[chat.community.slug]), **photo_data(chat.community.logo))
     elif chat.marketplace_id:
         listing = chat.marketplace.listing
         if listing:
-            result.update(profile_url=listing.get_absolute_url(), photo=listing.photo.url if listing.photo else "")
+            result.update(profile_url=listing.get_absolute_url(), **photo_data(listing.photo))
     else:
         result["profile_url"] = reverse("messaging:members", args=[chat.pk])
     return result
@@ -70,6 +74,8 @@ def sidebar(user, query, tab="all"):
         title=unified.name(chat,user)
         if query and (chat.kind=="direct" or query.lower() not in title.lower()):continue
         last=unified.visible(chat,user).order_by("-pk").first()
+        if chat.marketplace_id and chat.marketplace.seller_id == user.pk and not chat.messages.exists():
+            continue
         recipient = conversation_person(chat, user)
         recipient["name"]=title
         rows.append({"id":chat.pk,"url":(chat.marketplace.get_absolute_url() if chat.marketplace_id else chat.get_absolute_url())+"?tab="+tab,"person":recipient,
@@ -256,7 +262,9 @@ def manage(request,pk):
     from django import forms
     chat=thread(request,pk)
     if not unified.can_manage(chat,request.user):raise PermissionDenied
-    if chat.club_id:return redirect("clubs:manage", slug=chat.club.slug)
+    if chat.club_id:return redirect("clubs:team", slug=chat.club.slug)
+    if chat.community_id and not chat.community.is_manager(request.user):
+        return redirect("communities:team", slug=chat.community.slug)
     if chat.community_id:
         from communities.models import Community, CommunityMembership
         class CommunityMembersForm(forms.Form):

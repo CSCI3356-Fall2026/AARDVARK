@@ -116,7 +116,7 @@ class UnifiedTests(TestCase):
         unified.sync(self.a)
         chat = Conversation.objects.get(club=club)
         response = self.client.get(reverse('messaging:manage', args=[chat.pk]))
-        self.assertRedirects(response, reverse('clubs:manage', args=[club.slug]))
+        self.assertRedirects(response, reverse('clubs:team', args=[club.slug]))
         self.assertContains(self.client.get(chat.get_absolute_url()), 'Manage members')
         ClubMembership.objects.create(club=club, user=self.b)
         self.client.force_login(self.b)

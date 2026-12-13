@@ -19,7 +19,7 @@
     <div class="community-actions">
       {% if is_member or is_manager %}
         <a class="btn btn-maroon" href="{% url 'communities:chat' community.slug %}">Open Group Chat</a>
-        {% if is_manager %}
+        {% if can_manage_members %}<a class="btn btn-outline-maroon" href="{% url 'communities:team' community.slug %}">Manage members</a>{% endif %}{% if is_manager %}
           <a class="btn btn-outline-maroon" href="{% url 'communities:edit' community.slug %}">Edit Community</a>
           <a class="btn btn-outline-maroon" href="{% url 'communities:edit' community.slug %}#transfer">Leave Community</a>
         {% else %}
@@ -41,7 +41,7 @@
     </div>
     <div class="community-summary-copy">
       <div class="community-membership-line">
-        {% if is_manager %}<span class="chip chip-gold">Owner</span>{% elif is_member %}<span class="chip chip-gold">Member</span>{% endif %}
+        {% if is_manager %}<span class="chip chip-gold">Owner</span>{% elif can_manage_members %}<span class="chip chip-gold">Admin</span>{% elif is_member %}<span class="chip chip-gold">Member</span>{% endif %}
         <span>{{ member_count }} BC student{{ member_count|pluralize }}</span>
       </div>
       <p>{{ community.description }}</p>

@@ -17,3 +17,5 @@ urlpatterns = [
     path("<slug:slug>/delete/", views.delete, name="delete"),
     path("<slug:slug>/chat/", views.group_chat, name="chat"),
 ]
+from clubs import team
+urlpatterns += [path("<slug:slug>/team/", team.members, {"kind": "community"}, name="team")]
