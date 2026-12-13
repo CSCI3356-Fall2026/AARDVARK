@@ -25,9 +25,20 @@ class Club(models.Model):
         CONFIRMED = "confirmed", "Confirmed"
         DECLINED = "declined", "Declined"
 
+    class Category(models.TextChoices):
+        ACADEMIC = "academic", "Academic"
+        ARTS = "arts", "Arts & Culture"
+        SPORTS = "sports", "Sports & Recreation"
+        SERVICE = "service", "Service"
+        PROFESSIONAL = "professional", "Professional"
+        OTHER = "other", "Other"
+
+    category = models.CharField(max_length=16, choices=Category.choices, default=Category.OTHER, blank=True)
+    meeting_schedule = models.CharField(max_length=60, blank=True, help_text="For example, Weekly or Monthly. Leave blank if there is no regular schedule.")
     name = models.CharField(max_length=150, unique=True)
     slug = models.SlugField(max_length=150, unique=True, blank=True, help_text="Used in the URL, filled in from the name.")
     description = models.TextField(max_length=1000)
+    banner = models.ImageField(upload_to="club_banners/", blank=True)
     logo = models.ImageField(upload_to="club_logos/", blank=True)
     founded_year = models.PositiveIntegerField(null=True, blank=True)
     contact_email = models.EmailField(blank=True)
@@ -105,6 +116,7 @@ class ClubMembership(models.Model):
     club = models.ForeignKey(Club, on_delete=models.CASCADE, related_name="memberships")
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="club_memberships")
     role = models.ForeignKey(ClubRole, null=True, blank=True, on_delete=models.SET_NULL, related_name="memberships")
+    is_admin = models.BooleanField(default=False)
     joined_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -122,7 +134,7 @@ class ClubMembership(models.Model):
 
     @property
     def title(self):
-        return "Owner" if self.club.manager_id == self.user_id else self.role.name if self.role else "Member"
+        return "Owner" if self.club.manager_id == self.user_id else "Admin" if self.is_admin else self.role.name if self.role else "Member"
 
 
 class ClubJoinRequest(models.Model):
@@ -142,3 +154,19 @@ class ClubJoinRequest(models.Model):
     class Meta:
         ordering = ["created_at", "pk"]
         constraints = [models.UniqueConstraint(fields=["club", "student"], name="unique_club_join_request")]
+
+
+class MemberInvitation(models.Model):
+    club = models.ForeignKey(Club, null=True, blank=True, on_delete=models.CASCADE)
+    community = models.ForeignKey("communities.Community", null=True, blank=True, on_delete=models.CASCADE)
+    sender = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="sent_member_invitations")
+    recipient = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="member_invitations")
+    status = models.CharField(max_length=10, choices=[("pending", "Pending"), ("accepted", "Accepted"), ("declined", "Declined"), ("canceled", "Canceled")], default="pending")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=(Q(club__isnull=False, community__isnull=True) | Q(club__isnull=True, community__isnull=False)), name="invitation_one_group"),
+            models.UniqueConstraint(fields=["club", "recipient"], name="one_club_invitation"),
+            models.UniqueConstraint(fields=["community", "recipient"], name="one_community_invitation"),
+        ]

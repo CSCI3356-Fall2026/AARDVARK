@@ -1,0 +1,2 @@
+{% load profile_tags %}
+{% if student.profile.photo %}<img class="team-avatar" src="{{ student.profile.photo.url }}" alt="">{% else %}<span class="team-avatar avatar-initials">{{ student|initials }}</span>{% endif %}

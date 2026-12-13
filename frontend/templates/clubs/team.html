@@ -1,0 +1,53 @@
+{% extends 'core/app_base.html' %}
+{% load static %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'core/css/team.css' %}">{% endblock %}
+{% block page_header %}
+<header class="page-header"><h1>Manage members</h1><a class="btn btn-outline-maroon" href="{{ back_url }}">Back to {{ group.name }}</a></header>
+{% endblock %}
+{% block content %}
+<div class="browse-content team-page">
+  <h2>{{ group.name }}</h2>
+  {% for message in messages %}<p role="status">{{ message }}</p>{% endfor %}
+  <section class="team-section" aria-labelledby="team-members">
+    <h3 id="team-members" class="eyebrow">Members</h3>
+    {% for member in memberships %}
+    <article class="team-row">
+      {% include 'clubs/team_avatar.html' with student=member.user %}
+      <div class="team-person"><strong>{{ member.user.get_full_name|default:member.user.email }}</strong><span>{{ member.title }}</span></div>
+      {% if member.user_id != group.manager_id %}
+      <div class="team-controls">
+        {% if owner %}
+        <form method="post">{% csrf_token %}<input type="hidden" name="membership_id" value="{{ member.pk }}">{% if member.is_admin %}<button class="btn btn-outline-maroon btn-small" name="action" value="demote">Make member</button>{% else %}<button class="btn btn-outline-maroon btn-small" name="action" value="promote">Make admin</button>{% endif %}</form>
+        {% endif %}
+        {% if owner or not member.is_admin %}
+        <details><summary>Remove</summary><form method="post">{% csrf_token %}<input type="hidden" name="membership_id" value="{{ member.pk }}"><p>Remove this member and their group chat access?</p><button class="btn btn-outline-maroon btn-small" name="action" value="remove">Confirm removal</button></form></details>
+        {% endif %}
+        {% if owner %}
+        <details><summary>Transfer ownership</summary><form method="post">{% csrf_token %}<input type="hidden" name="membership_id" value="{{ member.pk }}"><p>{{ member.user.get_full_name }} will manage ownership and admin roles. You will remain a member.</p><label><input type="checkbox" name="confirm" value="yes" required> Confirm transfer</label><button class="btn btn-maroon btn-small" name="action" value="transfer">Transfer ownership</button></form></details>
+        {% endif %}
+      </div>
+      {% endif %}
+    </article>
+    {% endfor %}
+  </section>
+  <section class="team-section" aria-labelledby="team-invite">
+    <h3 id="team-invite" class="eyebrow">Invite friends</h3>
+    <p>Invite a connected student. They choose whether to join.</p>
+    {% for friend in friends %}
+    <article class="team-row">
+      {% include 'clubs/team_avatar.html' with student=friend %}
+      <strong class="team-person">{{ friend.get_full_name|default:friend.email }}</strong>
+      <form method="post">{% csrf_token %}<input type="hidden" name="user_id" value="{{ friend.pk }}"><button class="btn btn-gold btn-small" name="action" value="invite">Invite</button></form>
+    </article>
+    {% empty %}<p>No friends available to invite. Connect with a student to invite them here.</p>{% endfor %}
+    {% for invite in invitations %}
+    <article class="team-row">
+      {% include 'clubs/team_avatar.html' with student=invite.recipient %}
+      <div class="team-person"><strong>{{ invite.recipient.get_full_name }}</strong><span>Invitation pending</span></div>
+      <form method="post">{% csrf_token %}<input type="hidden" name="invitation_id" value="{{ invite.pk }}"><button class="btn btn-outline-maroon btn-small" name="action" value="cancel">Cancel invitation</button></form>
+    </article>
+    {% endfor %}
+  </section>
+  {% if advanced_url %}<a class="btn btn-outline-maroon" href="{{ advanced_url }}">Membership requests and club titles</a>{% endif %}
+</div>
+{% endblock %}

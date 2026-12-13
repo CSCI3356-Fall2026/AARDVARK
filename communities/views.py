@@ -45,7 +45,7 @@ def detail(request, slug):
                  community=community,
                  member_count=community.memberships.count(),
                  is_member=community.memberships.filter(user=request.user).exists(),
-                 is_manager=community.is_manager(request.user),
+                 can_manage_members=(community.is_manager(request.user) or community.memberships.filter(user=request.user, is_admin=True).exists()), is_manager=community.is_manager(request.user),
                  event_count=visible_events.upcoming().count(),
                  upcoming_events=visible_events.upcoming())
 

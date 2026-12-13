@@ -4,8 +4,9 @@ from django.db import models
 class Notification(models.Model):
     recipient=models.ForeignKey(settings.AUTH_USER_MODEL,on_delete=models.CASCADE,related_name="notifications")
     actor=models.ForeignKey(settings.AUTH_USER_MODEL,on_delete=models.CASCADE,related_name="acted_notifications")
-    kind=models.CharField(max_length=12,choices=[("connection","Connection request"),("rsvp","Event RSVP"),("message","Message"),("club","Club"),("lostfound","Lost & Found"),("report","Content report")])
+    kind=models.CharField(max_length=12,choices=[("connection","Connection request"),("rsvp","Event RSVP"),("message","Message"),("club","Club"),("lostfound","Lost & Found"),("report","Content report"),("invitation","Invitation")])
     key=models.CharField(max_length=100)
+    invitation = models.ForeignKey("clubs.MemberInvitation", null=True, blank=True, on_delete=models.CASCADE)
     report = models.ForeignKey("ContentReport", null=True, blank=True, on_delete=models.CASCADE)
     connection=models.ForeignKey("connections.Connection",null=True,blank=True,on_delete=models.CASCADE)
     event=models.ForeignKey("events.Event",null=True,blank=True,on_delete=models.CASCADE)

@@ -53,6 +53,7 @@ class CommunityMembership(models.Model):
     community = models.ForeignKey(Community, on_delete=models.CASCADE, related_name="memberships")
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
                              related_name="community_memberships")
+    is_admin = models.BooleanField(default=False)
     joined_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -66,4 +67,4 @@ class CommunityMembership(models.Model):
 
     @property
     def title(self):
-        return "Owner" if self.community.manager_id == self.user_id else "Member"
+        return "Owner" if self.community.manager_id == self.user_id else "Admin" if self.is_admin else "Member"
