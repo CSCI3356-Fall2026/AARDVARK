@@ -6,7 +6,7 @@ from django.db.models import Q
 IMAGE_FIELDS = {
     "accounts.Profile": ("photo",),
     "events.Event": ("photo", "original_photo"),
-    "clubs.Club": ("logo",),
+    "clubs.Club": ("logo", "banner"),
     "communities.Community": ("logo",),
     "marketplace.Listing": ("photo",),
     "lostfound.FoundItem": ("photo",),

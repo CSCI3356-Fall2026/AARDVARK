@@ -1,0 +1,20 @@
+.club-banner { height:clamp(120px,14vw,210px); margin:20px 0; border-radius:12px; background:var(--bc-cream) url('../images/gasson_hall_engraving.png') center / auto 95% no-repeat; border:1px solid var(--bc-line); }
+.club-panels { display:grid; grid-template-columns:minmax(0,1.55fr) minmax(0,1fr); gap:20px; align-items:start; }
+.club-panel { min-width:0; padding:clamp(16px,2vw,28px); border:1.5px solid var(--ink); border-radius:10px; box-shadow:4px 4px 0 var(--ink); background:var(--bc-paper); overflow-wrap:anywhere; }
+.club-panel h3 { font-size:21px; margin-bottom:12px; }
+.club-panel dl { display:grid; grid-template-columns:1fr auto; margin:0; }
+.club-panel :is(dt,dd) { padding:8px 0; border-bottom:1px solid var(--bc-line); margin:0; }
+.club-faces,.club-events { display:grid; gap:12px; }
+.club-faces { display:flex; flex-wrap:wrap; margin-bottom:10px; }
+.club-faces .team-avatar { width:44px; height:44px; border-radius:50%; object-fit:cover; display:inline-grid; place-items:center; }
+.club-panel summary { color:var(--bc-maroon); cursor:pointer; }
+.club-events { grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr)); }
+@media(max-width:900px){ .club-panels {grid-template-columns:minmax(0,1fr);} }
+.club-banner { position:relative; overflow:hidden; }
+.club-banner img { width:100%; height:100%; object-fit:cover; }
+.club-banner .club-edit-marker { position:absolute; right:12px; bottom:12px; }
+.club-edit-marker { display:inline-block; padding:5px 10px; border:1px solid var(--bc-maroon); background:var(--bc-paper); color:var(--bc-maroon); font-weight:600; font-size:13px; border-radius:4px; }
+.club-panel-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
+.club-panel-heading h3 { margin:0; }
+.club-events .event-card { height:auto; }
+.club-events .club-edit-marker { margin-top:8px; }
