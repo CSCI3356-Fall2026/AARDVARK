@@ -88,10 +88,11 @@ def detail(request, slug):
                  club=club,
                  member_count=club.memberships.count(),
                  officers=officers,
+                 roster=club.memberships.filter(user_id__in=completed_students().values("pk")).select_related("user__profile", "role"),
                  is_member=is_member,
                  join_request=club.join_requests.filter(student=request.user).first(),
                  can_manage_members=(club.is_manager(request.user) or club.memberships.filter(user=request.user, is_admin=True).exists()), is_manager=club.is_manager(request.user),
-                 upcoming_events=Event.objects.visible_to(request.user).filter(club=club).upcoming(),
+                 upcoming_events=Event.objects.visible_to(request.user).filter(club=club).select_related("club", "organizer").annotate(attendee_count=Count("rsvps", distinct=True)).upcoming(),
                  pending_review_count=_pending_review_count(request.user),
                  officer_requests=_officer_requests(request.user))
 
@@ -113,11 +114,17 @@ def browse(request):
     clubs = Club.objects.published().annotate(member_count=Count("memberships")).order_by("name")
     if query:
         clubs = clubs.filter(Q(name__icontains=query) | Q(description__icontains=query))
+    category = request.GET.get("category", "")
+    if category not in Club.Category.values:
+        category = ""
+    if category:
+        clubs = clubs.filter(category=category)
+    pending_ids = set(ClubJoinRequest.objects.filter(student=request.user, status="pending").values_list("club_id", flat=True))
     my_club_ids = set(
         ClubMembership.objects.filter(user=request.user).values_list("club_id", flat=True)
     )
     return _page(request, "clubs/browse.html", "Browse Clubs", "clubs",
-                 clubs=clubs, query=query, my_club_ids=my_club_ids)
+                 clubs=clubs, query=query, my_club_ids=my_club_ids, category=category, categories=Club.Category.choices, pending_ids=pending_ids)
 
 @require_GET
 def manage(request, slug):
@@ -202,7 +209,9 @@ def delete_role(request, slug, role_id):
 
 @require_http_methods(["GET", "POST"])
 def edit(request, slug):
-    club = _get_managed_club(request, slug)
+    club = get_object_or_404(Club, slug=slug)
+    if not club.is_manager(request.user) and not (club.is_published and club.memberships.filter(user=request.user, is_admin=True).exists()):
+        raise PermissionDenied
     if request.method == "POST":
         form = ClubForm(request.POST, request.FILES, instance=club)
         if form.is_valid():

@@ -1,4 +1,6 @@
 {% extends 'core/app_base.html' %}
+{% load static %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'core/css/club-directory.css' %}">{% endblock %}
 {% block page_header %}
 <header class="page-header">
   <h1>Browse Clubs</h1>
@@ -6,49 +8,44 @@
 </header>
 {% endblock %}
 {% block content %}
-<form class="search-toolbar" method="get" action="{% url 'clubs:browse' %}" role="search">
-  {% include 'core/components/search_bar.html' with input_id='clubs-search' value=query label='Search clubs' placeholder='Search clubs by name or description' %}
-  {% if query %}<a class="btn btn-outline" href="{% url 'clubs:browse' %}">Clear</a>{% endif %}
-</form>
-<div class="browse-content">
-  {% if query and clubs %}
-    <p class="muted mb-3">{{ clubs|length }} club{{ clubs|length|pluralize }} matching "{{ query }}"</p>
-  {% endif %}
-  <div class="row g-3">
-    {% for club in clubs %}
-      <div class="col-md-6 col-xl-4">
-        <article class="club-card">
-          <header class="club-card-heading">
-            {% if club.logo %}<img src="{{ club.logo.url }}" alt="">{% endif %}
-            <div>
-              <h2>{{ club.name }}</h2>
-              <p class="muted">{{ club.member_count }} member{{ club.member_count|pluralize }}{% if club.founded_year %} · Founded {{ club.founded_year }}{% endif %}</p>
-            </div>
-            {% if club.manager_id == request.user.pk %}<span class="chip chip-gold ms-auto">Owner</span>{% elif club.id in my_club_ids %}<span class="chip chip-gold ms-auto">Member</span>{% endif %}
-          </header>
-
-          <p>{{ club.description }}</p>
-
-          {% if club.join_info or club.join_link %}
-            <h3 class="eyebrow">How to join</h3>
-            {% if club.join_info %}<p>{{ club.join_info|linebreaksbr }}</p>{% endif %}
-            {% if club.join_link %}
-              <a class="btn btn-outline-maroon btn-small align-self-start" href="{{ club.join_link }}" target="_blank" rel="noopener">Application or interest form</a>
-            {% endif %}
-          {% endif %}
-
-          {% if club.contact_email or club.contact_link %}
-            <h3 class="eyebrow">Contact</h3>
-            {% if club.contact_email %}<a href="mailto:{{ club.contact_email }}">{{ club.contact_email }}</a>{% endif %}
-            {% if club.contact_link %}<a href="{{ club.contact_link }}" target="_blank" rel="noopener">Website or social</a>{% endif %}
-          {% endif %}
-
-          <a class="club-card-link" href="{% url 'clubs:detail' club.slug %}">View club page →</a>
-        </article>
-      </div>
-    {% empty %}
-      <p class="muted">{% if query %}No clubs match "{{ query }}".{% else %}No clubs have been added yet.{% endif %}</p>
+<div class="browse-content club-directory">
+  <form method="get" action="{% url 'clubs:browse' %}" role="search">
+    <input type="hidden" name="category" value="{{ category }}">
+    {% include 'core/components/search_bar.html' with input_id='clubs-search' value=query label='Search clubs' placeholder='Search clubs by name or description...' %}
+  </form>
+  <nav class="club-category-tabs" aria-label="Club categories">
+    <a class="btn {% if not category %}btn-maroon{% else %}btn-outline-maroon{% endif %}" href="{% querystring category=None %}" {% if not category %}aria-current="page"{% endif %}>All Clubs</a>
+    {% for key,label in categories %}
+    <a class="btn {% if category == key %}btn-maroon{% else %}btn-outline-maroon{% endif %}" href="{% querystring category=key %}" {% if category == key %}aria-current="page"{% endif %}>{{ label }}</a>
     {% endfor %}
+  </nav>
+  {% if query or category %}<p class="club-directory-count">{{ clubs|length }} club{{ clubs|length|pluralize }}{% if query %} matching “{{ query }}”{% endif %} <a href="{% url 'clubs:browse' %}">Clear filters</a></p>{% endif %}
+  <div class="club-directory-grid">
+    {% for club in clubs %}
+    <article class="club-directory-card">
+      <a class="club-directory-cover" href="{% url 'clubs:detail' club.slug %}" aria-label="View {{ club.name }}">
+        {% if club.logo %}<img src="{{ club.logo.url }}" alt="">{% else %}<img class="club-directory-fallback" src="{% static 'core/images/gasson_hall_engraving.png' %}" alt="">{% endif %}
+        <span class="club-directory-category">{{ club.get_category_display|default:"Other" }}</span>
+      </a>
+      <div class="club-directory-copy">
+        <h2><a href="{% url 'clubs:detail' club.slug %}">{{ club.name }}</a></h2>
+        <p class="club-directory-description">{{ club.description }}</p>
+        <footer>
+          <span class="club-directory-fact">{% include 'core/components/app_icon.html' with name='connections' %}{{ club.member_count }} member{{ club.member_count|pluralize }}</span>
+          {% if club.meeting_schedule %}<span class="club-directory-fact">{% include 'core/components/app_icon.html' with name='events' %}{{ club.meeting_schedule }}</span>{% endif %}
+          {% if club.manager_id == request.user.pk or club.id in my_club_ids %}
+          <a class="btn btn-outline-maroon btn-small" href="{% url 'clubs:detail' club.slug %}">Joined ✓</a>
+          {% elif club.id in pending_ids %}
+          <a class="btn btn-outline-maroon btn-small" href="{% url 'clubs:detail' club.slug %}">Requested</a>
+          {% elif club.manager_id %}
+          <form method="post" action="{% url 'clubs:request_join' club.slug %}">{% csrf_token %}<button class="btn btn-maroon btn-small" type="submit">Request to join</button></form>
+          {% else %}
+          <a class="btn btn-outline-maroon btn-small" href="{% url 'clubs:detail' club.slug %}">How to join</a>
+          {% endif %}
+        </footer>
+      </div>
+    </article>
+    {% empty %}<p>No clubs match your filters.</p>{% endfor %}
   </div>
 </div>
 {% endblock %}
