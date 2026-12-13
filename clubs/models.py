@@ -38,6 +38,7 @@ class Club(models.Model):
     name = models.CharField(max_length=150, unique=True)
     slug = models.SlugField(max_length=150, unique=True, blank=True, help_text="Used in the URL, filled in from the name.")
     description = models.TextField(max_length=1000)
+    banner = models.ImageField(upload_to="club_banners/", blank=True)
     logo = models.ImageField(upload_to="club_logos/", blank=True)
     founded_year = models.PositiveIntegerField(null=True, blank=True)
     contact_email = models.EmailField(blank=True)
